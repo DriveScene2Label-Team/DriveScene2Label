@@ -252,3 +252,10 @@ Spring 정적 리소스는 `Cache-Control: no-cache`로 재검증한다. 이미 
 - [ ] GPU 전체 실행(Grounding DINO·SAM·DINOv2)을 1·2대 데이터로 끝까지 실행하고 정확도 측정. 5060 Ti 또는 Colab 필요.
 - [ ] 프론트 카메라 화면을 감지된 카메라 수에 맞게 배치(현재 nuScenes 6대 기준).
 - 참고: macOS에서는 `tests/test_vespa_ssh.py` 6개가 GNU `stat -c` 때문에 실패함(이전부터, Linux에서는 해당 없음).
+
+### 사용자 데이터 → nuScenes 변환 ① LiDAR + 카메라 (2026-12-01, `ai-server/ingest/`)
+
+- [x] 폴더·rig.json 읽기, 2 Hz 키프레임과 카메라 짝짓기, LiDAR(.bin KITTI/nuScenes·.pcd ascii/binary·.npy) 변환, 왜곡 펴기·크기 조정과 K 보정, poses.json 보간, nuScenes 13개 테이블 쓰기(결정적 token), CLI `python -m ingest.convert_folder`.
+- [x] 검증(Mac, v1.0-mini scene-0061 왕복, poses.json 사용): 키프레임 39개(원본과 같음), sweep 380개. sensor_setup 카메라 6대·쌍 6개, nuscenes-devkit 로드, 키프레임 LiDAR world 좌표가 원본과 0.01 m 이내. 카메라 1대 사본도 통과. 6개 카메라 LiDAR 투영 오버레이를 눈으로 확인함.
+- [ ] KISS-ICP odometry(poses.json 없음): macOS Python 3.14에서 빌드되지 않아 미실행. Linux에서 `pytest tests/test_ingest_odometry.py tests/test_ingest_roundtrip.py -s`로 합성 장면 ATE < 0.05 m와 scene-0061 ATE(기록)를 확인해야 함.
+- [ ] 변환 zip을 업로드해 VESPA job COMPLETED까지 실행하고, 원본 scene-0061 결과와 `tools/compare_scene.py`로 비교(GPU 필요).

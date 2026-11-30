@@ -140,3 +140,28 @@ workers=1에서 VESPA 동시 실행은 1개로 제한됩니다. 이 lock은 다�
 |0002-visibility-filter|마스크에 투영된 LiDAR 점 중 ①8px 칸마다 가장 가까운 점보다 1.5 m 이상 뒤의 점(가려진 점) ②물체 앞면(깊이 5백분위)에서 클래스 `hypot(length_max,width_max)`보다 깊은 점을 box fit 전에 제거. 전부 제거되면 원래 마스크 유지. 로직은 numpy만 쓰는 `src/pointcloud/visibility_filter.py`|`reprojection.visibility_filter.{enabled,cell_px,occlusion_margin_m,near_percentile}`; 키가 없으면 upstream 동작|
 
 patch를 바꿀 때는 VESPA clone에서 commit을 만든 뒤 `git format-patch --no-signature --zero-commit acb2b6e..HEAD`로 다시 내보내고 `tests/test_vespa_patches.py`를 실행합니다(`VESPA_SRC=<clone>`이면 깨끗한 checkout 적용까지 확인). reprojection 단계 결과는 npz로 캐시되므로 patch를 바꾼 뒤에는 이전 work/output 폴더를 재사용하지 않습니다.
+
+## 사용자 센서 데이터 변환 (`ingest/`)
+
+nuScenes 형식이 아닌 사용자 데이터를 VESPA와 Spring importer가 읽는 nuScenes 씬으로 바꾼다. 설계: `docs/superpowers/specs/2026-12-01-sensor-input-design.md`.
+
+입력 폴더:
+```
+rig.json                                  카메라 K·dist·크기·extrinsic(카메라→LiDAR, [w,x,y,z]), lidar, camera_height_m
+images/<CHANNEL>/<timestamp_us>.jpg       카메라별 프레임
+lidar/<timestamp_us>.(bin|pcd|npy)        LiDAR 스캔(x 앞, y 왼쪽, z 위, m)
+poses.json                                선택: [{timestamp_us, translation, rotation}] world←LiDAR. 없으면 KISS-ICP
+```
+
+```bash
+cd ai-server
+pip install -r requirements-ingest.txt          # kiss-icp는 poses.json이 없을 때만 필요
+python -m ingest.convert_folder --input USER_DIR --out OUT_DIR --scene NAME [--zip OUT.zip]
+# 검증용: nuScenes 씬을 사용자 형식으로 내보내기
+python tools/export_user_format.py --data-root ../v1.0-mini --version v1.0-mini --scene scene-0061 --out /tmp/u [--with-poses]
+```
+
+- 키프레임은 LiDAR 시각 기준 2 Hz 격자. 칸마다 반 주기(250 ms) 안에서 모든 카메라 사진이 ±50 ms 안에 있는 첫 스캔을 고른다. 없으면 그 칸은 버린다.
+- ego 좌표계는 LiDAR 좌표계와 같다(`LIDAR_TOP` 보정은 항등). 키프레임 사이 sweep도 모두 체인에 넣는다.
+- 사진에 왜곡 계수가 있으면 펴고, 긴 변이 1920 px를 넘으면 줄인다. K도 같은 변환으로 바꾼다.
+- 출력: `<version>/` 13개 테이블(라벨 테이블은 빈 배열), `samples/`, `sweeps/`, `ingest.json`, `ingest_overlay/<CHANNEL>.png`(LiDAR 투영 확인용, zip에는 포함하지 않음).

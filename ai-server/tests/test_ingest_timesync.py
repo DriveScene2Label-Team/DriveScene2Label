@@ -34,8 +34,16 @@ def test_drop_keyframe_missing_one_camera():
     images = {**cams(range(0, 2_000_000, 83_333), "CAM_FRONT"),
               **cams([t for t in range(0, 2_000_000, 83_333) if abs(t - 1_000_000) > 100_000], "CAM_BACK")}
     kfs = select_keyframes(LIDAR_20HZ, images)
-    assert [k.timestamp_us for k in kfs] == [0, 500_000, 1_500_000]
+    # 1.0 s has no CAM_BACK image; scans up to half a period later are tried (1.15 s matches); 1.5 s stays on the grid.
+    assert [k.timestamp_us for k in kfs] == [0, 500_000, 1_150_000, 1_500_000]
     assert all(set(k.images) == {"CAM_FRONT", "CAM_BACK"} for k in kfs)
+
+
+def test_gap_longer_than_half_period_drops_the_slot():
+    images = {**cams(range(0, 2_000_000, 83_333), "CAM_FRONT"),
+              **cams([t for t in range(0, 2_000_000, 83_333) if not 900_000 < t < 1_400_000], "CAM_BACK")}
+    kfs = select_keyframes(LIDAR_20HZ, images)
+    assert [k.timestamp_us for k in kfs] == [0, 500_000, 1_500_000]
 
 
 def test_no_keyframes_left_raises():
