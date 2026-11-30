@@ -8,6 +8,9 @@ Folder (docs/superpowers/specs/2026-12-01-sensor-input-design.md):
   images/<CHANNEL>/<timestamp_us>.jpg     every camera frame of the scene (about 12 Hz), symlinks unless --copy
   lidar/<timestamp_us>.bin                every LIDAR_TOP sweep (about 20 Hz), already in the LiDAR frame
   poses.json                              only with --with-poses: world <- LIDAR_TOP per sweep (nuScenes ego pose)
+
+--no-lidar exports a camera-only folder (for ingest/convert_camera_only.py): no lidar/ or poses.json, "lidar": null,
+and the rig frame is the nuScenes ego frame (origin on the ground), so cameras keep their nuScenes calibration.
 """
 import argparse
 import json
@@ -35,7 +38,7 @@ def _link(src, dst, copy):
         os.symlink(Path(src).resolve(), dst)
 
 
-def export_user_format(data_root, version, scene, out, cameras=None, with_poses=False, copy=False):
+def export_user_format(data_root, version, scene, out, cameras=None, with_poses=False, copy=False, no_lidar=False):
     src, out = Path(data_root), Path(out)
     J = lambda n: json.loads((src / version / f"{n}.json").read_text())
     scene_row = next((s for s in J("scene") if s["name"] == scene), None)
@@ -59,8 +62,8 @@ def export_user_format(data_root, version, scene, out, cameras=None, with_poses=
     lidar_rows = sorted(rows.pop(LIDAR), key=lambda r: r["timestamp"])
     lidar_calib = calib[lidar_rows[0]["calibrated_sensor_token"]]
     ego_from_lidar = pose_matrix(lidar_calib["translation"], lidar_calib["rotation"])
-    lidar_from_ego = np.linalg.inv(ego_from_lidar)
-    rig = {"cameras": {}, "lidar": {"channel": LIDAR}, "camera_height_m": None}
+    lidar_from_ego = np.eye(4) if no_lidar else np.linalg.inv(ego_from_lidar)
+    rig = {"cameras": {}, "lidar": None if no_lidar else {"channel": LIDAR}, "camera_height_m": None}
     for channel, cam_rows in sorted(rows.items()):
         cam_rows.sort(key=lambda r: r["timestamp"])
         c = calib[cam_rows[0]["calibrated_sensor_token"]]
@@ -72,10 +75,11 @@ def export_user_format(data_root, version, scene, out, cameras=None, with_poses=
             rig["camera_height_m"] = float(c["translation"][2])  # nuScenes ego origin is on the ground
         for r in cam_rows:
             _link(src / r["filename"], out / "images" / channel / f"{r['timestamp']}.jpg", copy)
-    for r in lidar_rows:
-        _link(src / r["filename"], out / "lidar" / f"{r['timestamp']}.bin", copy)
+    if not no_lidar:
+        for r in lidar_rows:
+            _link(src / r["filename"], out / "lidar" / f"{r['timestamp']}.bin", copy)
     (out / "rig.json").write_text(json.dumps(rig, indent=2))
-    if with_poses:
+    if with_poses and not no_lidar:
         poses = []
         for r in lidar_rows:
             e = ego[r["ego_pose_token"]]
@@ -95,8 +99,9 @@ def main():
     ap.add_argument("--cameras", nargs="*")
     ap.add_argument("--with-poses", action="store_true")
     ap.add_argument("--copy", action="store_true", help="copy files instead of symlinking them")
+    ap.add_argument("--no-lidar", action="store_true", help="camera-only folder (rig frame = nuScenes ego)")
     a = ap.parse_args()
-    print(export_user_format(a.data_root, a.version, a.scene, a.out, a.cameras, a.with_poses, a.copy))
+    print(export_user_format(a.data_root, a.version, a.scene, a.out, a.cameras, a.with_poses, a.copy, a.no_lidar))
 
 
 if __name__ == "__main__":
