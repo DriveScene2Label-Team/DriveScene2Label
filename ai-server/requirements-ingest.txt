@@ -1,0 +1,6 @@
+# User sensor data -> nuScenes conversion (ai-server/ingest). CPU only.
+# kiss-icp builds from source on platforms without a wheel (needs a C++ toolchain); it is only needed when the
+# upload has no poses.json. Tested on Linux; does not build on macOS Python 3.14 (2026-12-01).
+numpy>=1.26
+opencv-python-headless>=4.9
+kiss-icp>=1.0
