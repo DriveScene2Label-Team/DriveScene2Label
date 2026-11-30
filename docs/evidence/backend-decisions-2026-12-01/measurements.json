@@ -1,0 +1,654 @@
+{
+  "db_insert": {
+    "cases": [
+      {
+        "method": "executemany",
+        "rows": 512,
+        "seconds": 0.0822734000012133
+      },
+      {
+        "method": "copy",
+        "rows": 512,
+        "seconds": 0.03749720000087109
+      },
+      {
+        "method": "copy",
+        "rows": 512,
+        "seconds": 0.028759799999534152
+      },
+      {
+        "method": "executemany",
+        "rows": 512,
+        "seconds": 0.031684699999459554
+      }
+    ],
+    "median_seconds": {
+      "copy": 0.03312850000020262,
+      "executemany": 0.05697905000033643
+    },
+    "scope": "512 native annotation JSON rows; same TLS connection; temp table; excludes connection, foreign keys and commit; all rolled back"
+  },
+  "s3_parallel_get": {
+    "cases": [
+      {
+        "bytes": 74843774,
+        "mib_per_second": 16.223812082879558,
+        "seconds": 4.399495300000126,
+        "workers": 1
+      },
+      {
+        "bytes": 74843774,
+        "mib_per_second": 21.880467890038254,
+        "seconds": 3.262114199998905,
+        "workers": 4
+      },
+      {
+        "bytes": 74843774,
+        "mib_per_second": 24.812849223479198,
+        "seconds": 2.876597700000275,
+        "workers": 4
+      },
+      {
+        "bytes": 74843774,
+        "mib_per_second": 17.62473678467649,
+        "seconds": 4.049795800001448,
+        "workers": 1
+      }
+    ],
+    "median_seconds": {
+      "1": 4.224645550000787,
+      "4": 3.06935594999959
+    },
+    "scope": "same six stored archives; full GET plus SHA-256; no S3 mutations; download comparison only"
+  },
+  "a2d2_s3_put": {
+    "median_upload_seconds": {
+      "1": 4.500756549999096,
+      "4": 2.611012700000174
+    },
+    "s3": [
+      {
+        "bytes": 34910628,
+        "total_seconds": 5.9496885999997176,
+        "upload_seconds": 4.649442899999485,
+        "verify_seconds": 1.2999992000004568,
+        "workers": 1
+      },
+      {
+        "bytes": 34910628,
+        "total_seconds": 3.9193261999989772,
+        "upload_seconds": 2.690696300000127,
+        "verify_seconds": 1.2279075000005832,
+        "workers": 4
+      },
+      {
+        "bytes": 34910628,
+        "total_seconds": 3.669399800000974,
+        "upload_seconds": 2.531329100000221,
+        "verify_seconds": 1.1372902000002796,
+        "workers": 4
+      },
+      {
+        "bytes": 34910628,
+        "total_seconds": 5.467601000000286,
+        "upload_seconds": 4.352070199998707,
+        "verify_seconds": 1.115108499998314,
+        "workers": 1
+      }
+    ]
+  },
+  "uploads": {
+    "camvid_first": {
+      "bytes": 851322,
+      "status": "COMPLETED",
+      "total_seconds": 1.2862821999988228,
+      "transfer_seconds": 0.03783769999972719,
+      "result": {
+        "catalog_id": "catalog-4",
+        "created": true,
+        "family": "CAMVID",
+        "frame_count": 4
+      },
+      "metrics": {
+        "database_seconds": 0.286876600001051,
+        "processing_seconds": 1.1699853999998595,
+        "s3_store_verify_seconds": 0.558899300000121,
+        "s3_upload_seconds": 0.44882439999855706,
+        "s3_verify_seconds": 0.10982900000090012,
+        "validation_seconds": 0.13287700000000768
+      }
+    },
+    "camvid_new": {
+      "bytes": 422594,
+      "status": "COMPLETED",
+      "total_seconds": 1.8695388000014646,
+      "transfer_seconds": 0.0477007000008598,
+      "result": {
+        "catalog_id": "catalog-5",
+        "created": true,
+        "family": "CAMVID",
+        "frame_count": 2
+      },
+      "metrics": {
+        "database_seconds": 0.2647335000001476,
+        "processing_seconds": 1.5407307999994373,
+        "s3_store_verify_seconds": 0.4933063000025868,
+        "s3_upload_seconds": 0.3991122000006726,
+        "s3_verify_seconds": 0.0937197000021115,
+        "validation_seconds": 0.17057560000102967
+      },
+      "cache": {
+        "generation_changed": true,
+        "source_loads_after_completion": 1,
+        "next_read_hit": true,
+        "datasets_before": 6,
+        "datasets_after": 7
+      },
+      "upload_scratch_removed": true
+    },
+    "camvid_repeat": {
+      "bytes": 422594,
+      "status": "COMPLETED",
+      "total_seconds": 0.4853562999996939,
+      "transfer_seconds": 0.05894629999966128,
+      "result": {
+        "catalog_id": "catalog-5",
+        "created": false,
+        "family": "CAMVID",
+        "frame_count": 2
+      },
+      "metrics": {
+        "deduplicated": true,
+        "processing_seconds": 0.20211600000038743,
+        "validation_seconds": 0.0906369000003906
+      },
+      "cache": {
+        "generation_changed": true,
+        "source_loads_after_completion": 1,
+        "next_read_hit": true,
+        "datasets_before": 7,
+        "datasets_after": 7
+      },
+      "upload_scratch_removed": true
+    },
+    "a2d2_repeat": {
+      "bytes": 34910584,
+      "status": "COMPLETED",
+      "total_seconds": 1.2739858999993885,
+      "transfer_seconds": 0.3020808000001125,
+      "result": {
+        "catalog_id": "catalog-3",
+        "created": false,
+        "family": "A2D2",
+        "frame_count": 8
+      },
+      "metrics": {
+        "deduplicated": true,
+        "processing_seconds": 0.8300987000002351,
+        "validation_seconds": 0.7056150999997044
+      },
+      "cache": {
+        "generation_changed": true,
+        "source_loads_after_completion": 1,
+        "next_read_hit": true,
+        "datasets_before": 7,
+        "datasets_after": 7
+      },
+      "upload_scratch_removed": true
+    },
+    "camvid_checksum": {
+      "bytes": 633994,
+      "status": "COMPLETED",
+      "total_seconds": 1.3951790999999503,
+      "transfer_seconds": 0.0346099000016693,
+      "result": {
+        "catalog_id": "catalog-6",
+        "created": true,
+        "family": "CAMVID",
+        "frame_count": 3
+      },
+      "metrics": {
+        "database_seconds": 0.2784365000006801,
+        "processing_seconds": 1.167322299999796,
+        "s3_store_verify_seconds": 0.3877599999977974,
+        "s3_upload_seconds": 0.35953109999900335,
+        "s3_verified_download_bytes": 0,
+        "s3_verify_seconds": 0.027892999998584855,
+        "validation_seconds": 0.15071709999756422
+      },
+      "cache": {
+        "generation_changed": true,
+        "source_loads_after_completion": 1,
+        "next_read_hit": true,
+        "datasets_before": 7,
+        "datasets_after": 8
+      },
+      "upload_scratch_removed": true
+    }
+  },
+  "catalog_cache": {
+    "dataset_instances": 6,
+    "cold_seconds": [
+      0.22309999999924912,
+      0.12985260000095877,
+      0.13109959999928833,
+      0.134212099999786,
+      0.16096180000022287
+    ],
+    "warm_seconds": [
+      0.003919700000551529,
+      0.023838099999920814,
+      0.015350499999840395,
+      0.0046542999989469536,
+      0.01727260000006936,
+      0.01755840000078024,
+      0.002839200000380515,
+      0.029313999999430962,
+      0.017518799999379553,
+      0.0029549000009865267,
+      0.0028703000007226365,
+      0.003509699999995064,
+      0.014529899999615736,
+      0.014832400000159396,
+      0.015618399998857058,
+      0.004193799999484327,
+      0.015302900001188391,
+      0.00401400000009744,
+      0.004032700000607292,
+      0.005048500001066714
+    ],
+    "cold_median_seconds": 0.134212099999786,
+    "warm_median_seconds": 0.009789200000341225,
+    "concurrent_requests": 10,
+    "concurrent_source_loads": 1,
+    "responses_equal": true
+  },
+  "clip_initial": {
+    "real_gpu_inferences": 1,
+    "first_seconds": 1.3697524420003901,
+    "local_hit_median_seconds": 0.002374855999732972,
+    "identical_responses": 11
+  },
+  "clip_restart": {
+    "redis_hit_seconds": 0.13140881099934631,
+    "redis_hit_inferences": 0,
+    "response_identical": true,
+    "distinct_concurrent_requests": 10,
+    "real_gpu_inferences": 10
+  },
+  "redis_outage": {
+    "catalog_seconds": 0.2932123999999021,
+    "catalog_equal": true,
+    "ai": {
+      "dimension": 768,
+      "valid": true
+    },
+    "recovered": true
+  },
+  "spring_tests": [
+    {
+      "name": "com.example.demo.AutoLabelTests",
+      "tests": "12",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "7.291"
+    },
+    {
+      "name": "com.example.demo.WorkerConcurrencyTests",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.067"
+    }
+  ],
+  "transfer": {
+    "medians": [
+      {
+        "mode": "multipart",
+        "part_mib": 16,
+        "total_seconds": 6.213656749998336,
+        "upload_MBps": 43.46379447544525,
+        "upload_seconds": 6.191892549999466,
+        "verify_seconds": 0.021295499998814194,
+        "workers": 4
+      },
+      {
+        "mode": "multipart",
+        "part_mib": 32,
+        "total_seconds": 5.9528182499998366,
+        "upload_MBps": 45.337985360290624,
+        "upload_seconds": 5.927253899999414,
+        "verify_seconds": 0.02511295000113023,
+        "workers": 4
+      },
+      {
+        "mode": "multipart",
+        "part_mib": 16,
+        "total_seconds": 7.035306149999087,
+        "upload_MBps": 38.32504001033628,
+        "upload_seconds": 7.004490949999308,
+        "verify_seconds": 0.02979474999847298,
+        "workers": 8
+      },
+      {
+        "mode": "multipart",
+        "part_mib": 32,
+        "total_seconds": 7.191595349999261,
+        "upload_MBps": 37.53791147262429,
+        "upload_seconds": 7.153430300000764,
+        "verify_seconds": 0.036222900000211666,
+        "workers": 8
+      },
+      {
+        "mode": "shards",
+        "part_mib": 16,
+        "total_seconds": 3.3268717499977356,
+        "upload_MBps": 41.113766997351476,
+        "upload_seconds": 3.2735882999986643,
+        "verify_seconds": 0.05262140000195359,
+        "workers": 4
+      },
+      {
+        "mode": "shards",
+        "part_mib": 16,
+        "total_seconds": 4.492061950000789,
+        "upload_MBps": 30.214486355138654,
+        "upload_seconds": 4.4598787000013544,
+        "verify_seconds": 0.03092110000034154,
+        "workers": 8
+      }
+    ],
+    "trials": [
+      {
+        "audit_readback_bytes": 268435456,
+        "audit_readback_seconds": 9.044938300001377,
+        "bytes": 268435456,
+        "mode": "multipart",
+        "part_mib": 16,
+        "total_seconds": 6.525767699997232,
+        "upload_MBps": 41.26670260167433,
+        "upload_seconds": 6.504892299999483,
+        "verification_methods": [
+          "s3_sha256_composite"
+        ],
+        "verified_download_bytes": 0,
+        "verify_seconds": 0.02037189999828115,
+        "workers": 4
+      },
+      {
+        "bytes": 268435456,
+        "mode": "multipart",
+        "part_mib": 32,
+        "total_seconds": 7.075083300002007,
+        "upload_MBps": 38.222755320933715,
+        "upload_seconds": 7.0229227000018,
+        "verification_methods": [
+          "s3_sha256_composite"
+        ],
+        "verified_download_bytes": 0,
+        "verify_seconds": 0.05053000000043539,
+        "workers": 8
+      },
+      {
+        "bytes": 268435456,
+        "mode": "multipart",
+        "part_mib": 16,
+        "total_seconds": 6.987816599998041,
+        "upload_MBps": 38.58063572001625,
+        "upload_seconds": 6.957776899998862,
+        "verification_methods": [
+          "s3_sha256_composite"
+        ],
+        "verified_download_bytes": 0,
+        "verify_seconds": 0.028986199999053497,
+        "workers": 8
+      },
+      {
+        "bytes": 268435456,
+        "mode": "multipart",
+        "part_mib": 32,
+        "total_seconds": 6.1468257000015,
+        "upload_MBps": 43.8376254563852,
+        "upload_seconds": 6.123403199999302,
+        "verification_methods": [
+          "s3_sha256_composite"
+        ],
+        "verified_download_bytes": 0,
+        "verify_seconds": 0.02301380000062636,
+        "workers": 4
+      },
+      {
+        "bytes": 134217728,
+        "mode": "shards",
+        "part_mib": 16,
+        "total_seconds": 3.4994645999977365,
+        "upload_MBps": 38.95280481052755,
+        "upload_seconds": 3.445649899997079,
+        "verification_methods": [
+          "s3_sha256_full_object"
+        ],
+        "verified_download_bytes": 0,
+        "verify_seconds": 0.053011700001661666,
+        "workers": 4
+      },
+      {
+        "bytes": 134217728,
+        "mode": "shards",
+        "part_mib": 16,
+        "total_seconds": 4.772308600000542,
+        "upload_MBps": 28.310294602676446,
+        "upload_seconds": 4.7409513000020524,
+        "verification_methods": [
+          "s3_sha256_full_object"
+        ],
+        "verified_download_bytes": 0,
+        "verify_seconds": 0.02992409999933443,
+        "workers": 8
+      },
+      {
+        "bytes": 134217728,
+        "mode": "shards",
+        "part_mib": 16,
+        "total_seconds": 4.211815300001035,
+        "upload_MBps": 32.11867810760086,
+        "upload_seconds": 4.178806100000656,
+        "verification_methods": [
+          "s3_sha256_full_object"
+        ],
+        "verified_download_bytes": 0,
+        "verify_seconds": 0.03191810000134865,
+        "workers": 8
+      },
+      {
+        "bytes": 134217728,
+        "mode": "shards",
+        "part_mib": 16,
+        "total_seconds": 3.1542788999977347,
+        "upload_MBps": 43.27472918417539,
+        "upload_seconds": 3.1015267000002495,
+        "verification_methods": [
+          "s3_sha256_full_object"
+        ],
+        "verified_download_bytes": 0,
+        "verify_seconds": 0.05223110000224551,
+        "workers": 4
+      },
+      {
+        "bytes": 268435456,
+        "mode": "multipart",
+        "part_mib": 32,
+        "total_seconds": 5.758810799998173,
+        "upload_MBps": 46.83834526419605,
+        "upload_seconds": 5.731104599999526,
+        "verification_methods": [
+          "s3_sha256_composite"
+        ],
+        "verified_download_bytes": 0,
+        "verify_seconds": 0.0272121000016341,
+        "workers": 4
+      },
+      {
+        "bytes": 268435456,
+        "mode": "multipart",
+        "part_mib": 16,
+        "total_seconds": 7.082795700000133,
+        "upload_MBps": 38.06944430065632,
+        "upload_seconds": 7.051204999999754,
+        "verification_methods": [
+          "s3_sha256_composite"
+        ],
+        "verified_download_bytes": 0,
+        "verify_seconds": 0.030603299997892464,
+        "workers": 8
+      },
+      {
+        "bytes": 268435456,
+        "mode": "multipart",
+        "part_mib": 32,
+        "total_seconds": 7.308107399996516,
+        "upload_MBps": 36.85306762431487,
+        "upload_seconds": 7.283937899999728,
+        "verification_methods": [
+          "s3_sha256_composite"
+        ],
+        "verified_download_bytes": 0,
+        "verify_seconds": 0.02191579999998794,
+        "workers": 8
+      },
+      {
+        "audit_readback_bytes": 268435456,
+        "audit_readback_seconds": 8.485218199999508,
+        "bytes": 268435456,
+        "mode": "multipart",
+        "part_mib": 16,
+        "total_seconds": 5.90154579999944,
+        "upload_MBps": 45.66088634921616,
+        "upload_seconds": 5.8788927999994485,
+        "verification_methods": [
+          "s3_sha256_composite"
+        ],
+        "verified_download_bytes": 0,
+        "verify_seconds": 0.022219099999347236,
+        "workers": 4
+      }
+    ],
+    "cleanup_complete": true
+  },
+  "disk_guard": {
+    "available_bytes": 12424617984,
+    "reclaimed_pip_http_cache_gib": 4.594,
+    "disk_guard_http_status": 400
+  },
+  "http_asset_integrity": [
+    {
+      "id": 161,
+      "kind": "camera",
+      "bytes": 204632,
+      "sha256_equal": true
+    },
+    {
+      "id": 162,
+      "kind": "camera",
+      "bytes": 205107,
+      "sha256_equal": true
+    },
+    {
+      "id": 163,
+      "kind": "segmentation",
+      "bytes": 4398,
+      "sha256_equal": true
+    },
+    {
+      "id": 164,
+      "kind": "segmentation",
+      "bytes": 4436,
+      "sha256_equal": true
+    },
+    {
+      "id": 165,
+      "kind": "metadata",
+      "bytes": 3341,
+      "sha256_equal": true
+    }
+  ],
+  "database_roundtrip": [
+    {
+      "frames": 16,
+      "files": 67,
+      "annotations": 88,
+      "all_fields_equal": true
+    },
+    {
+      "frames": 8,
+      "files": 35,
+      "annotations": 62,
+      "all_fields_equal": true
+    },
+    {
+      "frames": 24,
+      "files": 49,
+      "annotations": 24,
+      "all_fields_equal": true
+    },
+    {
+      "frames": 2,
+      "files": 5,
+      "annotations": 2,
+      "all_fields_equal": true
+    },
+    {
+      "frames": 4,
+      "files": 9,
+      "annotations": 4,
+      "all_fields_equal": true
+    },
+    {
+      "frames": 3,
+      "files": 7,
+      "annotations": 3,
+      "all_fields_equal": true
+    }
+  ],
+  "existing_rows": {
+    "existing_kitti_counts": {
+      "camera_annotation_gt": 349,
+      "camera_asset": 150,
+      "camera_dataset": 1,
+      "camera_frame": 50
+    },
+    "existing_nuscenes_counts": {
+      "auto_label_job": 1,
+      "dataset": 1,
+      "gt_annotation": 18538,
+      "predicted_annotation": 1308,
+      "sample": 404,
+      "scene": 10
+    }
+  },
+  "camvid_pixels": {
+    "frames_checked": 33,
+    "pixels_checked": 5702400,
+    "matched_all_frames": true
+  },
+  "source_sha256": {
+    "data-catalog-2026-11-30/performance.json": "8279982216586af0116a62db15c32768adc5937338112c2f36b1c39be9b7df26",
+    "data-catalog-2026-11-30/upload-measurement.json": "95885cc247a6e4808886809d75349a4886b987947f912c35e03430e341d1734e",
+    "data-catalog-2026-11-30/upload-camvid-first.json": "a17efb0efe512ce0adf602d15fe4f17f70599163874c408cab050628d470d52b",
+    "upload-cache-2026-12-01/upload-camvid-new.json": "55b9a5c1cbc022a5325c4b77a5f39d930a0c3ac82ea174abb43cf3b9589ef34f",
+    "upload-cache-2026-12-01/upload-camvid-repeat.json": "006e9ea2fff4d1633fb1c82894e3beeaf4308b23af609a5be05a27f5794db37a",
+    "upload-cache-2026-12-01/upload-a2d2-repeat.json": "1716e7a6f8b06a71f3cfb4552e51dee8602806b7f01c2599430abb4eba7f60d4",
+    "s3-transfer-2026-12-01/upload-checksum-new.json": "805e50c4e8f3781e77322ce5653a6a68fee74041cfb5ff532454012ac035dd67",
+    "redis-serving-2026-11-30/catalog-benchmark.json": "7a5f23e1b21e74d862f428fd6216f08c5f0d7ec46efd5144ebb3881c90bbb825",
+    "redis-serving-2026-11-30/ai-cold.json": "833cc4d1ffe525240176437581b3266ba64bff556bc4a1ed7eddc1a7ad185346",
+    "redis-serving-2026-11-30/ai-warm.json": "ac4553efa83fa2d8fc8b237e0576661107f476cfffbc6bde763643c3a2055fa9",
+    "redis-serving-2026-11-30/outage.json": "228a5ecfe43b96126e6b427b5af57bbcf150574713d45e9f7f6daad4e19b168c",
+    "redis-serving-2026-11-30/java-summary.json": "bc6e5f2a67d5260a727408313719ba65eee16cf2473c5b123544de61cd990ebe",
+    "s3-transfer-2026-12-01/transfer-benchmark.json": "c7bafb21a7a6cd6989d3dc88702d7746be47fff9f90d056ff99e2cd89d00c371",
+    "upload-cache-2026-12-01/storage-check.json": "4f9c966563d1ae6c7b5ae1ff97180a8803550fb99b8ed6a6875c7846b41bd6f7",
+    "upload-cache-2026-12-01/upload-file-http-check.json": "8c966c972961980252532fe7a00f40c512667beaee245b33b232668d095f9a86",
+    "s3-transfer-2026-12-01/verification.json": "635235f6be228e101678d0b3a9281a3191619e05c80d272c2d15f941d28972b5",
+    "gt-camvid-2026-12-01/verification.json": "37162ce9ce92217aa7abb459efd5c6154a73c568dcf81403dd34b59d5e5679e5"
+  }
+}

@@ -258,6 +258,7 @@ GitHub 저장소를 기존 Vercel 프로젝트에 연결하고 **Production Bran
 |[11월 18일 재배포·직접 시험](docs/manual-test-deployment-2026-11-18.md)|현재 서비스 상태, 앱 초기화·복원, 새 사용자 시험 로그 위치|
 |[Java S3 최적화 비교](docs/s3-java-optimization-2026-11-18.md)|4.17GB 왕복·장애·재부팅 복구·기본 적용을 보류한 이유|
 |[구조 선택·인증·DB·병목 분석](docs/architecture-and-measurement-2026-11-12.md)|장단점, 코드 근거, 측정 해석, 면접·학습|
+|[백엔드 실험과 선택 이유](docs/backend-decisions-2026-12-01.md)|업로드·DB·캐시·GPU 대기열의 가설, 전후 값, 복잡성을 감수할 조건|
 |[11월 12일 직접 업로드 실측](docs/upload-measurement-2026-11-12.md)|공개 전송·S3·RDS·CLIP 시간과 실행 순서 문제|
 |[현재 실행 설정](docs/hybrid-setup.md)|보호된 설정·GPU·로그인·터널·재부팅|
 |[트러블슈팅](docs/troubleshooting-2026-11-11.md)|업로드 오류, 저장·3D·모델·실측 사례|
