@@ -17,8 +17,8 @@ def main():
     p.add_argument("--source-run", type=Path)
     p.add_argument("--references", type=Path)
     p.add_argument("--job-id", type=int)
-    p.add_argument("--grounding-preprocess", choices=("baseline", "reuse"),
-                   default=os.environ.get("VESPA_GROUNDING_PREPROCESS", "baseline"))
+    p.add_argument("--grounding-preprocess", choices=("baseline", "reuse", "backbone"),
+                   default=os.environ.get("VESPA_GROUNDING_PREPROCESS", "backbone"))
     p.add_argument("--experiment-seed", type=int)
     p.add_argument("--detector-trace", action="store_true")
     a = p.parse_args()

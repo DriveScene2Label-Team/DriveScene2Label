@@ -163,8 +163,10 @@ class VespaService:
         try:
             command = [str(self.python), str(Path(__file__).with_name("vespa_runner.py")),
                        "--repo", str(self.repo), "--config", str(self.repo / "configs/vlm/p_final.yaml"),
-                       "--scene", request.scene_name, "--class-mode", str(request.class_mode), "--job-id", str(request.job_id),
+                       "--scene", request.scene_name, "--class-mode", str(request.class_mode),
                        "--output-root", str(run_dir), "--data-root", str(self.data_root), "--dataset-version", self.version]
+            if request.job_id is not None:
+                command += ["--job-id", str(request.job_id)]
             if os.environ.get("VESPA_RIGID_ENABLED", "true").lower() == "true":
                 command += ["--rigid"]
             if request.source_artifact_path:

@@ -19,6 +19,11 @@ def service(tmp_path,monkeypatch):
     (repo/'main_pseudo_union.py').write_text("from pathlib import Path\nEXP_PSEUDO_OUT_PATH=Path('outs')\ndef get_out_dir(config,module):\n p=EXP_PSEUDO_OUT_PATH/config['type']/config['exp_name']/module\n p.mkdir(parents=True,exist_ok=True)\n return p\n")
     (repo/'main_pseudo_vlm.py').write_text("""import os,time
 from main_pseudo_union import get_out_dir
+from src.image import unused_stage
+from stage_timing import VESPA_STAGES
+
+# The runner instruments each upstream stage before it calls our synthetic process_scene.
+globals().update(dict.fromkeys(VESPA_STAGES, unused_stage))
 
 def process_scene(scene,infos,config,args):
  mode=os.environ.get('TEST_VESPA_MODE','ok')
@@ -34,8 +39,22 @@ def process_scene(scene,infos,config,args):
   results[mapping]={token:[box],'sample-empty':[]}
  return results,'mini_train'
 """)
-    for package in ('src','src/labeling'):
+    for package in ('src','src/image','src/labeling'):
         p=repo/package; p.mkdir(exist_ok=True); (p/'__init__.py').write_text('')
+    (repo/'src/image/__init__.py').write_text('''def unused_stage(*args, **kwargs):
+    raise AssertionError("Synthetic process_scene must not run a real detection stage")
+''')
+    (repo/'src/image/grounding_sam.py').write_text('''from . import unused_stage
+_vlm_detection = _sam_segmentation = _refine_masks = _non_max_suppression = unused_stage
+class _VlmDetectorSingleton:
+    get_model_instance = staticmethod(unused_stage)
+class _SamSegmentatorSingleton:
+    get_model_instance = staticmethod(unused_stage)
+''')
+    (repo/'src/image/appearance_embedding.py').write_text('''from . import unused_stage
+class _ImgEmbedderSingleton:
+    get_model_instance = staticmethod(unused_stage)
+''')
     (repo/'src/labeling/prior_info.py').write_text('def get_common_object_infos_sam(classes): return {}\n')
     (repo/'src/labeling/submission.py').write_text('def _get_annotation_dict(box,token): return box\n')
     data=tmp_path/'data/v1.0-mini'; data.mkdir(parents=True)
@@ -102,6 +121,8 @@ def test_api(service):
             r=client.post('/auto-label',json={'scene_name':'scene-0061','class_mode':8,'job_id':7,'execution_token':'00000000-0000-0000-0000-000000000001'})
             assert r.status_code==200,r.text
             assert r.json()['job_id']==7
+            events = service.output_root / r.json()['run_id'] / 'stage-events.jsonl'
+            assert {json.loads(line)['job_id'] for line in events.read_text().splitlines()} == {7}
             assert r.json()['results']['sample-empty']==[]
             for body in [{'scene_name':'../bad'},{'scene_name':'scene-0061','class_mode':2},{'scene_name':'scene-0061','job_id':1}]:
                 assert client.post('/auto-label',json=body).status_code==422
