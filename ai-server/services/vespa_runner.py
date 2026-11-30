@@ -78,6 +78,9 @@ def main():
     config["data"]["root_path"] = a.data_root
     config["data"]["dataset_version"] = a.dataset_version
     main_pseudo_union.EXP_PSEUDO_OUT_PATH = Path(a.output_root).resolve() / "outs"
+    if not a.source_run:  # a rigid re-run reuses the source run's cached scene and config
+        with timer.stage("sensor_setup"):
+            configure_sensors(config, a)
     with timer.stage("class_prior_preparation"):
         infos = get_common_object_infos_sam(config["grounding_sam"]["class_names"])
     tracks = None
@@ -118,6 +121,29 @@ def main():
     output = main_pseudo_union.get_out_dir(config, "#out_labels") / f"vlm_{config['exp_name']}_{a.scene}_{mapping}.json"
     with timer.stage("result_json_write"):
         output.write_text(json.dumps(payload, indent=2, allow_nan=False))
+
+SENSOR_SETUP_EXIT = 3  # VespaService maps this exit code + sensor-setup.json to a 422 with the error code
+
+
+def configure_sensors(config, a):
+    """Checks the scene's cameras/LiDAR and sets the neighbouring-camera pairs (services/sensor_setup.py).
+
+    Uses VESPA's cached nuScenes instance, so process_scene() does not load the metadata again."""
+    from sensor_setup import SensorSetupError, analyze, apply_to_config, from_nuscenes
+    from src.data.nuscenes import _NuscenesSingleton
+    out = Path(a.output_root) / "sensor-setup.json"
+    try:
+        nusc = _NuscenesSingleton.get_nuscenes_instance(a.dataset_version, a.data_root)
+        setup = analyze(from_nuscenes(nusc, a.scene))
+    except SensorSetupError as error:
+        out.write_text(json.dumps({"error": error.code, "message": str(error)}))
+        print(f"sensor setup refused: {error.code}: {error}", flush=True)
+        sys.exit(SENSOR_SETUP_EXIT)
+    before = apply_to_config(config, setup)
+    setup["config_pairs_replaced"] = before
+    out.write_text(json.dumps(setup, indent=2))
+    print(f"sensor setup: cameras {setup['cameras']} | pairs {setup['camera_pairs_left_right']}", flush=True)
+
 
 if __name__ == "__main__":
     main()

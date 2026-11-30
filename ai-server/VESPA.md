@@ -10,6 +10,34 @@ T1/frame0, T3/frame18은 팀의 특정 씬 예시이며 기본값으로 강제�
 
 혼합 Compose는 `AI_REQUIRE_GPU=true`다. NVML 조회에 실패하면 capability와 새 GPU 연산 요청을 `GPU_UNAVAILABLE`로 표시한다. 이 검사는 드라이버 장애를 수리하거나 긴 작업의 안정성을 보장하지 않는다. 후처리 알고리즘/캐시 재실행은 실제 VESPA 클래스 기반 fixture에서 확인했고, 신규 전체 씬의 검출 정확도·성능은 별도로 검증해야 한다.
 
+## 센서 구성: 카메라 1~6대 + LIDAR_TOP (2026-12-01)
+
+**local executor**에서는 씬에 있는 카메라를 자동으로 감지합니다. 따라서 LiDAR에 사진 1장 또는 2장만 있는 데이터셋(업로드 포함)도 라벨링할 수 있습니다. VESPA 코드와 patch는 바꾸지 않았습니다.
+
+- **VESPA 로더가 원래 하는 일**: `src/data/nuscenes.py`는 키프레임에 있는 카메라만 읽습니다. 카메라 보정값은 씬의 첫 키프레임에서 가져오고, LiDAR는 `LIDAR_TOP` 하나만 읽습니다. 재투영(`segmentation_reprojection.py`) 같은 이후 단계는 보정값이 있는 카메라만 순회합니다.
+- **새로 바꾸는 설정**: `p_final.yaml`의 `multicam_object_merge.camera_pairs_left_right`는 nuScenes 6대의 이웃 쌍으로 고정돼 있습니다. `vespa_runner.py`가 이 값을 바꿉니다.
+  - VESPA가 캐시한 nuScenes 인스턴스로 씬을 검사하고(`services/sensor_setup.py`), 카메라가 보는 방향(extrinsic)과 가로 화각(intrinsic·이미지 폭)이 겹치는 카메라끼리 쌍을 만듭니다.
+  - 결과 예: 앞 1대 → 쌍 없음, 앞·뒤 → 쌍 없음, 앞왼쪽·앞 → 1쌍. nuScenes 6대에서는 기존 6쌍과 같게 나옵니다(mini 10개 씬 테스트).
+- **기록**: 감지 결과는 `VESPA_OUTPUT_ROOT/<run_id>/sensor-setup.json`과 로그 `[VESPA] ... cameras=... camera_pairs=N`에 남습니다. 응답 계약은 그대로입니다.
+- **GPU 단계 전에 거절하는 경우**: runner가 종료 코드 3과 `sensor-setup.json`의 오류를 남기면 서비스가 422로 응답합니다. Spring은 job을 FAILED로 두고 `AI reported <code> (HTTP 422)`를 기록합니다.
+
+|code|조건|
+|---|---|
+|`SENSOR_LIDAR_REQUIRED`|키프레임 중 하나라도 `LIDAR_TOP`이 없음. LiDAR 없는 데이터(깊이 추정으로 대체)는 아직 지원하지 않음|
+|`SENSOR_LIDAR_UNSUPPORTED`|`LIDAR_TOP` 외에 다른 LiDAR가 있음. 로더가 마지막 LiDAR의 보정값을 기준으로 써서 결과가 틀어질 수 있음|
+|`SENSOR_CAMERA_REQUIRED`|키프레임에 카메라 사진이 없음|
+|`SENSOR_CAMERA_SET_CHANGES`|키프레임마다 카메라 구성이 다름. 보정값은 첫 키프레임 기준이라 빠진 카메라를 조회하다 실패함|
+|`SENSOR_CALIBRATION_INVALID`|카메라 intrinsic이 3×3이 아니거나 fx·이미지 폭이 없음|
+|`SENSOR_SCENE_EMPTY`|씬에 키프레임이 없음|
+
+**검사하지 않는 경우와 한계**
+- rigid 후처리 재실행은 원본 run의 캐시 config를 그대로 쓰므로 다시 검사하지 않습니다.
+- SSH executor는 원격 `p_final` 설정을 그대로 씁니다. 업로드 데이터셋은 원래 local 전용이라 해당 없습니다.
+- 카메라가 없는 방향의 물체는 LiDAR 점이 있어도 라벨이 생기지 않습니다. 정확도 저하는 아직 실제 GPU로 재지 않았습니다.
+- 프론트 카메라 화면은 nuScenes 6대 배치를 기준으로 합니다(`frontend/src/api/mappers.ts`의 `CAMERA_CHANNELS`).
+
+**검증용 데이터 만들기**: `tools/make_camera_subset.py`로 카메라 일부만 남긴 사본을 만듭니다. `--copy --zip`을 주면 업로드할 수 있는 zip이 됩니다.
+
 ## 구조
 
 `POST /auto-label` -> router -> VespaService -> 별도 VESPA Python subprocess -> vespa_runner.py -> upstream process_scene() -> upstream _get_annotation_dict() -> 최종 JSON -> schema 검증 -> Spring 응답.

@@ -241,3 +241,14 @@ Spring 정적 리소스는 `Cache-Control: no-cache`로 재검증한다. 이미 
 - [x] 2026-11-17 5060 Ti CLIP 단독 실측(`878297b`): 캐시 이미지 2,424장 순차 `/embedding/image`, 185.016초(13.10장/초), 요청 p50/p95 72.3/92.7 ms, 내부 p50 전처리 20.6·GPU 39.8 ms, `handler_ms` 합 170.1초. 업로드·S3·RDS·스케줄러는 미포함.
 - [x] 2026-11-18 배치 임베딩: AI `POST /embedding/images`(1~64장, 이미지별 오류, 구버전 404 시 Spring이 단일 호출로 후퇴), Spring 검색 인덱싱이 64장당 AI 호출 1회(C2 스위치 `EMBEDDING_INDEX_BATCH_ENABLED`, 기본 false, C1 prefetch와 함께 동작). 실제 ViT-L/14 가중치·v1.0-mini keyframe 256장으로 단일 대비 최소 cosine 0.99999982(Apple M5 MPS). M5에서는 GPU 계산이 장당 약 170 ms로 포화돼 속도 차이 없음(HTTP 포함 256장 단일 47.9초/배치 50.8초). AI pytest CLIP·텍스트 캐시 21개, Spring 전체 169개 통과(배치 켠 `BatchedSceneSearchTests` 15개 포함). **5060 Ti 배치 실측은 미실행.**
 - [ ] Mac/Safari 실기기 검증. 브라우저 사용자와 CUDA 서버 운영 환경을 구분해 안내.
+
+### VESPA 센서 구성: 카메라 1~6대 자동 감지 + LIDAR_TOP (2026-12-01)
+
+- [x] AI `services/sensor_setup.py`: 씬의 카메라·LiDAR를 감지하고 이웃 카메라 쌍을 extrinsic·화각으로 계산. `vespa_runner.py`가 VESPA의 캐시된 nuScenes 인스턴스로 검사한 뒤 `camera_pairs_left_right`만 바꿈. VESPA patch 변경 없음.
+- [x] 지원하지 않는 구성은 GPU 단계 전에 422 `SENSOR_*`로 거절(LiDAR 없음·여러 LiDAR·카메라 없음·키프레임마다 카메라 구성이 다름·보정값 오류). Spring 변경 없음(기존 실패 코드 기록 경로).
+- [x] `tools/make_camera_subset.py`: 카메라 일부만 남긴 nuScenes 사본(업로드용 zip 선택).
+- [x] 검증(Mac, v1.0-mini): pytest 센서 10개 + wrapper 21개 통과. mini 10개 씬 자동 쌍 = `p_final.yaml` 6쌍. scene-0061을 1대(CAM_FRONT)·2대(FRONT+BACK, FRONT_LEFT+FRONT)로 줄인 사본에서 실제 nuScenes devkit + VESPA 로더가 키프레임 39개·카메라 1/2대로 읽고, devkit 경로와 JSON 경로의 감지 결과가 같음.
+- [x] 기존 테스트 보완: wrapper fixture에 runner가 계측하는 VESPA 함수 추가(이전부터 실패), `job_id` 없는 직접 호출에서 `--job-id None`을 넘기던 문제 수정.
+- [ ] GPU 전체 실행(Grounding DINO·SAM·DINOv2)을 1·2대 데이터로 끝까지 실행하고 정확도 측정. 5060 Ti 또는 Colab 필요.
+- [ ] 프론트 카메라 화면을 감지된 카메라 수에 맞게 배치(현재 nuScenes 6대 기준).
+- 참고: macOS에서는 `tests/test_vespa_ssh.py` 6개가 GNU `stat -c` 때문에 실패함(이전부터, Linux에서는 해당 없음).
