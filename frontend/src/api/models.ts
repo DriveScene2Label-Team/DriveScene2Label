@@ -170,6 +170,7 @@ export interface Recording {
   compareJobId: number | null;
   status: RecordingStatusValue;
   sdkVersion: string;
+  exportVersion: string;
   rerunRecordingId: string;
   timeline: string;
   entities: { lidar: string; ego: string; gt: string; prediction: string | null; comparison?: string | null };
@@ -198,6 +199,25 @@ export interface LabelEdit {
   createdAt: number;
   revertedAt: number | null;
   revertible: boolean;
+}
+
+export interface LabelRevisionSummary {
+  jobId: number;
+  sceneName: string;
+  version: number;
+  baseVersion: number | null;
+  createdAt: number;
+  note: string | null;
+  boxCount: number;
+  deletedCount: number;
+}
+
+export interface LabelRevisionChange { predictionId: number; sampleToken: string; action: 'DELETE'; }
+
+export interface LabelRevision extends JobResults {
+  revision: LabelRevisionSummary;
+  deletedPredictionIds: number[];
+  changes: LabelRevisionChange[];
 }
 
 /** GT instances of a scene: instanceToken → sample tokens where the instance has a (not deleted) box. */

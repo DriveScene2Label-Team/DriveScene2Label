@@ -84,6 +84,22 @@ class RecordingRequest(Strict):
         return self
 
 
+class RecordingBlueprintRequest(Strict):
+    excluded_prediction_ids: list[int] = Field(default_factory=list, max_length=10000)
+    show_gt: bool = True
+    show_predictions: bool = True
+    show_names: bool = True
+    show_comparison: bool = True
+
+    @model_validator(mode="after")
+    def valid_exclusions(self):
+        if any(value <= 0 for value in self.excluded_prediction_ids):
+            raise ValueError("excluded_prediction_ids must be positive")
+        if len(set(self.excluded_prediction_ids)) != len(self.excluded_prediction_ids):
+            raise ValueError("excluded_prediction_ids must be unique")
+        return self
+
+
 class RecordingEntities(BaseModel):
     lidar: Literal["world/lidar"] = "world/lidar"
     ego: Literal["world/ego"] = "world/ego"
@@ -108,7 +124,7 @@ class RecordingResponse(BaseModel):
     size_bytes: int = Field(gt=0)
     checksum: str = Field(pattern=r"^[0-9a-f]{64}$", description="SHA-256 of the .rrd file bytes.")
     sdk_version: str
-    export_version: Literal["ds2l-rrd-v3"] = "ds2l-rrd-v3"
+    export_version: Literal["ds2l-rrd-v4"] = "ds2l-rrd-v4"
     application_id: Literal["drivescene2label"] = "drivescene2label"
     rerun_recording_id: str
     timeline: Literal["sample"] = "sample"

@@ -16,12 +16,24 @@ export function indexForSample(rec: Recording, sampleToken: string | null): numb
  */
 export function boxKeyForSelection(rec: Recording, entity: string, instance: number, sampleIndex: number): string | null {
   const s = rec.samples.find((x) => x.index === sampleIndex);
-  if (!s || instance < 0) return null;
+  if (!s) return null;
   if (entity === normalizeEntity(rec.entities.gt)) {
+    if (instance < 0) return null;
     const id = s.gtAnnotationIds[instance];
     return id == null ? null : `GT:${rec.datasetId}:${s.sampleToken}:${id}`;
   }
+  if (rec.entities.prediction && rec.jobId != null) {
+    const root = normalizeEntity(rec.entities.prediction);
+    const prefix = `${root}/`;
+    if (entity.startsWith(prefix)) {
+      const suffix = entity.slice(prefix.length);
+      const id = /^\d+$/.test(suffix) ? Number(suffix) : NaN;
+      if (!Number.isSafeInteger(id)) return null;
+      return s.predictionIds.includes(id) ? `VESPA:${rec.jobId}:${rec.datasetId}:${s.sampleToken}:${id}` : null;
+    }
+  }
   if (rec.entities.prediction && entity === normalizeEntity(rec.entities.prediction) && rec.jobId != null) {
+    if (instance < 0) return null;
     const id = s.predictionIds[instance];
     return id == null ? null : `VESPA:${rec.jobId}:${rec.datasetId}:${s.sampleToken}:${id}`;
   }

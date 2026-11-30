@@ -53,8 +53,8 @@ export default function SceneComparePage() {
   const sceneB = useScene(paneB.datasetId, paneB.sceneId);
   const framesA = usePaneFrames('A');
   const framesB = usePaneFrames('B');
-  const predA = usePredictions(paneA.resultJobId, framesA.displayed.sample);
-  const predB = usePredictions(paneB.resultJobId, framesB.displayed.sample);
+  const predA = usePredictions(paneA.resultJobId, framesA.displayed.sample, 'A', sceneA.scene?.id ?? null);
+  const predB = usePredictions(paneB.resultJobId, framesB.displayed.sample, 'B', sceneB.scene?.id ?? null);
   const undo = useUndoLast();
   usePlaybackLifecycle();
   const activeFrames = active === 'A' ? framesA : framesB;

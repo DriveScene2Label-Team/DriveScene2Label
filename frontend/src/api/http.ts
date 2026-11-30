@@ -93,6 +93,41 @@ export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T>
   return (await requestJson<T>(path, { signal })).data;
 }
 
+export async function postJson<T>(path: string, body: unknown): Promise<T> {
+  return (await requestJson<T>(path, { method: 'POST', body })).data;
+}
+
+export async function requestBinary(path: string, body?: unknown, signal?: AbortSignal): Promise<Uint8Array> {
+  if (!path.startsWith('/api/')) throw new ApiError('format', path, 'Only Spring /api/* may be called');
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { Accept: 'application/octet-stream, application/json', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+      body: body === undefined ? undefined : JSON.stringify(body), signal,
+    });
+  } catch (e) {
+    if (signal?.aborted || (e instanceof DOMException && e.name === 'AbortError')) throw new ApiError('aborted', path, 'Request aborted');
+    throw new ApiError('network', path, '서버에 연결할 수 없어요');
+  }
+  if (!res.ok) throw await toApiError(res, path);
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+export async function downloadBlob(path: string): Promise<{ blob: Blob; filename: string | null }> {
+  if (!path.startsWith('/api/')) throw new ApiError('format', path, 'Only Spring /api/* may be called');
+  let res: Response;
+  try { res = await fetch(path, { headers: { Accept: 'application/json' } }); }
+  catch { throw new ApiError('network', path, '서버에 연결할 수 없어요'); }
+  if (!res.ok) throw await toApiError(res, path);
+  const header = res.headers.get('content-disposition') ?? '';
+  const encoded = header.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  const plain = header.match(/filename="?([^";]+)"?/i)?.[1];
+  let filename = plain ?? null;
+  if (encoded) { try { filename = decodeURIComponent(encoded); } catch { filename = encoded; } }
+  return { blob: await res.blob(), filename };
+}
+
 export function qs(params: Record<string, string | number | boolean | undefined | null>): string {
   const sp = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') sp.set(k, String(v));

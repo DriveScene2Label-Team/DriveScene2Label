@@ -3,7 +3,7 @@ import { useMemo, useState, type KeyboardEvent } from 'react';
 import type { EditScope } from '@/api/dto';
 import { describeError } from '@/api/http';
 import type { BoxView, Scene } from '@/api/models';
-import { sceneInstancesQuery } from '@/api/queries';
+import { recordingsQuery, sceneInstancesQuery } from '@/api/queries';
 import { Icon } from '@/components/Icon';
 import { cameraKo } from '@/features/cameras/cameraMeta';
 import type { PaneFrames } from '@/features/frames/usePaneFrames';
@@ -18,6 +18,7 @@ import { useLayout } from '@/stores/layout';
 import { useOverlay } from '@/stores/overlay';
 import { announce, snack, toast } from '@/stores/toast';
 import { useWorkspace, type PaneId } from '@/stores/workspace';
+import { useLabelRevision } from '@/stores/labelRevision';
 
 export interface ObjectRow {
   box: BoxView;
@@ -171,6 +172,9 @@ export function ObjectsPanel({ paneId, scene, frames, pred, rows }: Props) {
 function ObjectEditor({ paneId, scene, frames, rows }: { paneId: PaneId; scene: Scene; frames: PaneFrames; rows: ObjectRow[] }) {
   const pane = useWorkspace((s) => s.panes[paneId]);
   const toggleHidden = useWorkspace((s) => s.toggleHidden);
+  const revision = useLabelRevision((s) => s.panes[paneId]);
+  const stageDelete = useLabelRevision((s) => s.deleteBox);
+  const recordingList = useQuery({ ...recordingsQuery(scene.id), enabled: !!pane.resultJobId });
   const openOverlay = useOverlay((s) => s.open);
   const qc = useQueryClient();
   const [allFrames, setAllFrames] = useState(true);
@@ -199,6 +203,9 @@ function ObjectEditor({ paneId, scene, frames, rows }: { paneId: PaneId; scene: 
   }
   const { box } = row;
   const gt = box.source === 'GT';
+  const revisionRecordingReady = recordingList.data?.some((r) => r.jobId === box.jobId && r.status === 'READY' && r.exportVersion === 'ds2l-rrd-v4') ?? false;
+  const revisionMode = !gt && pane.resultJobId === box.jobId && revisionRecordingReady && revision.jobId === box.jobId && revision.version != null;
+  const alreadyStaged = revision.jobId === box.jobId && revision.deletedPredictionIds.includes(box.id);
   const hid = pane.hidden.includes(row.key);
   const n = gt && box.instanceToken ? instances.data?.get(box.instanceToken)?.size ?? null : 1;
   const cams = row.cams.length ? (row.cams.length > 2 ? `${cameraKo(row.cams[0]!)} 외 ${row.cams.length - 1}곳` : row.cams.map(cameraKo).join(', ')) : '카메라에 안 보여요';
@@ -235,7 +242,7 @@ function ObjectEditor({ paneId, scene, frames, rows }: { paneId: PaneId; scene: 
       <div className="ed-form">
         <div className="ed-row">
           <label className="ed-row-l" htmlFor={`ed-cls-${paneId}`}>클래스</label>
-          <select id={`ed-cls-${paneId}`} className="popup" value={box.cls} disabled={busy} onChange={(e) => void rename(e.currentTarget.value)}>
+          <select id={`ed-cls-${paneId}`} className="popup" value={box.cls} disabled={busy || revisionMode} onChange={(e) => void rename(e.currentTarget.value)}>
             {options.map((c) => <option key={c} value={c} disabled={!(LABEL_OPTIONS as readonly string[]).includes(c)}>{c}</option>)}
           </select>
         </div>
@@ -248,9 +255,15 @@ function ObjectEditor({ paneId, scene, frames, rows }: { paneId: PaneId; scene: 
       </div>
       <div className="ed-actions">
         <button type="button" className="btn" onClick={() => toggleHidden(paneId, row.key)}>{hid ? '다시 보이기' : '숨기기'}</button>
-        <button type="button" className="btn destructive" disabled={busy} data-testid="ask-delete"
-          onClick={() => openOverlay({ kind: 'confirm', paneId, box, instanceFrames: n ?? 1, frameIndex: frames.displayedIndex })}>삭제</button>
+        {revisionMode ? (
+          <button type="button" className="btn destructive" disabled={!revisionRecordingReady || revision.version == null || alreadyStaged}
+            onClick={() => stageDelete(paneId, box.jobId!, box.id)} data-testid="stage-delete-prediction">선택 박스 삭제</button>
+        ) : (
+          <button type="button" className="btn destructive" disabled={busy} data-testid="ask-delete"
+            onClick={() => openOverlay({ kind: 'confirm', paneId, box, instanceFrames: n ?? 1, frameIndex: frames.displayedIndex })}>삭제</button>
+        )}
       </div>
+      {revisionMode && <p className="muted small">수정본 검수 중에는 클래스 이름과 저장 삭제를 바꾸지 않아요. 박스 삭제는 저장 전 되돌릴 수 있어요.</p>}
       <details className="disclosure ed-more">
         <summary>좌표와 ID</summary>
         <dl>

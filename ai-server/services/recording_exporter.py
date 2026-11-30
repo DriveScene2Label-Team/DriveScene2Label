@@ -10,7 +10,7 @@ from uuid import uuid4
 import numpy as np
 
 APPLICATION_ID = "drivescene2label"
-EXPORT_VERSION = "ds2l-rrd-v3"
+EXPORT_VERSION = "ds2l-rrd-v4"
 ENTITIES = {"lidar": "world/lidar", "ego": "world/ego", "gt": "world/gt", "prediction": "world/prediction",
             "comparison": "world/comparison"}  # comparison: boxes of compare_job_id (only when the request has one)
 # Text layers. Not part of the response entities: they hold no box instances, so viewer selection on them maps to nothing.
@@ -205,16 +205,34 @@ def export(request, data_root, output, rr):
             if predictions and not with_predictions:
                 raise ExportError(EXIT_INVALID, "predictions require job_id")
             if with_predictions:
-                rec.log(ENTITIES["prediction"], boxes(rr, predictions, PREDICTION_COLOR, [b["detection_name"] for b in predictions]))
+                # Remove the preceding sample before logging boxes at their per-prediction paths.
+                rec.log(ENTITIES["prediction"], rr.Clear(recursive=True))
+                rec.log(LABEL_ENTITIES["pred"], rr.Clear(recursive=True))
+                # A stable entity path per DB prediction id lets a version blueprint hide one box without hiding the
+                # other boxes in the same Rerun batch. Sample maps still carry the ordered IDs for older recordings.
+                for prediction in predictions:
+                    entity = f"{ENTITIES['prediction']}/{prediction['id']}"
+                    rec.log(entity, boxes(rr, [prediction], PREDICTION_COLOR, [prediction["detection_name"]]))
             comparisons = sample.get("comparison_predictions") or []
             if comparisons and not with_comparison:
                 raise ExportError(EXIT_INVALID, "comparison_predictions require compare_job_id")
             if with_comparison:
                 rec.log(ENTITIES["comparison"], boxes(rr, comparisons, COMPARISON_COLOR, [f"compare {b['detection_name']}" for b in comparisons]))
-            # Written every sample (also empty) so latest-at never keeps the previous sample's labels.
-            layer = label_layer(gt, predictions if with_predictions else [], ego_xy)
-            for source, entity in LABEL_ENTITIES.items():
-                rec.log(entity, labels_archetype(rr, [r for r in layer if r[3] == source]))
+            # Keep decluttered GT labels; prediction labels use their stable box IDs so revision blueprints can hide
+            # only deleted boxes and never leave a stale name on the point cloud.
+            gt_layer = label_layer(gt, [], ego_xy)
+            rec.log(LABEL_ENTITIES["gt"], labels_archetype(rr, gt_layer))
+            rec.log(LABEL_ENTITIES["both"], labels_archetype(rr, []))
+            rec.log(LABEL_ENTITIES["pred"], labels_archetype(rr, []))
+            if with_predictions and ego_xy is not None:
+                ex, ey = ego_xy
+                for prediction in predictions:
+                    x, y, z = finite(prediction["center"], 3, "prediction center")
+                    h = finite(prediction["size_wlh"], 3, "prediction size_wlh")[2]
+                    if math.hypot(x-ex, y-ey) > LABEL_RADIUS_M:
+                        continue
+                    label = ([x, y, z+h/2+LABEL_LIFT_M], prediction["detection_name"], PREDICTION_COLOR, "pred")
+                    rec.log(f"{LABEL_ENTITIES['pred']}/{prediction['id']}", labels_archetype(rr, [label]))
             counts.append({"index": sample["index"], "sample_token": sample["sample_token"], "lidar_points": points,
                            "gt_boxes": len(gt), "prediction_boxes": len(predictions), "comparison_boxes": len(comparisons)})
         rec.flush()

@@ -11,7 +11,7 @@ import sys
 import zipfile
 from pathlib import Path, PurePosixPath
 
-from schemas.recording import RecordingEntities, RecordingRequest, RecordingResponse
+from schemas.recording import RecordingBlueprintRequest, RecordingEntities, RecordingRequest, RecordingResponse
 from services.recording_exporter import APPLICATION_ID, ENTITIES, EXIT_LIDAR_MISSING, EXIT_SDK_MISSING, EXPORT_VERSION
 from services.uploaded_dataset import UploadedDatasetCache
 from botocore.exceptions import BotoCoreError, ClientError
@@ -130,3 +130,46 @@ class RecordingService:
             raise RecordingError(502, "RECORDING_INVALID_RESULT", "Exporter output is missing or invalid.") from exc
         logger.info("[RECORDING] recording=%s completed bytes=%s", request.recording_id, response.size_bytes)
         return response
+
+    def blueprint(self, request: RecordingBlueprintRequest):
+        if not self.configured():
+            raise RecordingError(503, "RECORDING_NOT_CONFIGURED", "Install rerun-sdk and configure the recording environment first.")
+        import tempfile
+
+        try:
+            self.output_root.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(prefix="blueprint-", dir=self.output_root) as work:
+                run_dir = Path(work)
+                request_path = run_dir / "request.json"
+                output = run_dir / "revision.rbl"
+                request_path.write_text(request.model_dump_json())
+                command = [str(self.python), str(Path(__file__).with_name("recording_blueprint.py")),
+                           "--request", str(request_path), "--output", str(output)]
+                with (run_dir / "execution.log").open("wb") as log:
+                    with subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, start_new_session=(os.name == "posix")) as process:
+                        try:
+                            code = process.wait(timeout=self.timeout)
+                        except subprocess.TimeoutExpired as exc:
+                            if os.name == "posix":
+                                try:
+                                    os.killpg(process.pid, signal.SIGKILL)
+                                except ProcessLookupError:
+                                    pass
+                            else:
+                                process.kill()
+                            process.wait()
+                            raise RecordingError(504, "RECORDING_TIMEOUT", "Blueprint export exceeded the configured runtime limit.") from exc
+                if code == EXIT_SDK_MISSING:
+                    raise RecordingError(503, "RECORDING_SDK_UNAVAILABLE", "rerun-sdk is not installed in the exporter environment.")
+                if code != 0 or not output.is_file():
+                    execution_log = (run_dir / "execution.log").read_text(errors="replace")[-4000:]
+                    logger.error("Revision blueprint exporter exited with %s: %s", code, execution_log)
+                    raise RecordingError(502, "RECORDING_BLUEPRINT_FAILED", "Could not create a revision blueprint.")
+                data = output.read_bytes()
+                if len(data) < 8 or not data.startswith(b"RRF2"):
+                    raise RecordingError(502, "RECORDING_BLUEPRINT_INVALID", "Revision blueprint output is invalid.")
+                return data
+        except RecordingError:
+            raise
+        except OSError as exc:
+            raise RecordingError(503, "RECORDING_LAUNCH_FAILED", "Could not launch the blueprint exporter or write its run files.") from exc

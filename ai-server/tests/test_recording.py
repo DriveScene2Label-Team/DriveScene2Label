@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from routers import recording
-from schemas.recording import RecordingRequest
+from schemas.recording import RecordingBlueprintRequest, RecordingRequest
 from services.recording_service import RecordingError, RecordingService
 from recording_fixtures import SENSOR_ROTATION, SENSOR_TRANSLATION, make_request, write_lidar
 
@@ -98,7 +98,7 @@ def test_real_export_with_predictions(service, tmp_path):
     assert result.relative_path == "5-5a3e0000-0000-4000-8000-000000000001/scene-0000.rrd"
     assert result.size_bytes == len(data) and result.checksum == hashlib.sha256(data).hexdigest()
     assert result.sdk_version == rerun.__version__ == "0.38.1"
-    assert (result.export_version, result.application_id, result.rerun_recording_id) == ("ds2l-rrd-v3", "drivescene2label", "ds2l-recording-5")
+    assert (result.export_version, result.application_id, result.rerun_recording_id) == ("ds2l-rrd-v4", "drivescene2label", "ds2l-recording-5")
     assert result.entities.model_dump() == {"lidar": "world/lidar", "ego": "world/ego", "gt": "world/gt", "prediction": "world/prediction",
                                             "comparison": None}
     points = write_lidar(tmp_path/"count.bin")
@@ -109,21 +109,24 @@ def test_real_export_with_predictions(service, tmp_path):
 
     stores, counts, timelines, rows = read_back(path)
     assert [(s.application_id, s.recording_id) for s in stores] == [("drivescene2label", "ds2l-recording-5")]
-    assert {"/world", "/world/lidar", "/world/ego", "/world/gt", "/world/prediction"} <= set(rows)
+    assert {"/world", "/world/lidar", "/world/ego", "/world/gt", "/world/prediction/501", "/world/prediction/502"} <= set(rows)
     assert timelines == {"sample", "timestamp"}
     assert counts["/world/gt"] == {0: 3, 1: 3, 2: 0, 3: 3}
-    assert counts["/world/prediction"] == {0: 2, 1: 2, 2: 0, 3: 2}
+    assert counts["/world/prediction/501"] == {0: 1}
+    assert counts["/world/prediction/502"] == {0: 1}
+    assert counts["/world/prediction/1501"] == {1: 1}
+    assert counts["/world/prediction/1502"] == {1: 1}
     assert counts["/world/lidar"] == {0: points, 1: points, 2: points, 3: 0}
     assert column(rows, "/world/gt", "timestamp", 1).replace(tzinfo=timezone.utc).timestamp() == pytest.approx((1700000000000000 + 500000) / 1e6)
     assert column(rows, "/world/gt", "Boxes3D:labels", 0) == ["vehicle.car", "human.pedestrian.adult", "vehicle.car"]
-    assert column(rows, "/world/prediction", "Boxes3D:labels", 0) == ["car", "pedestrian"]
-    # v2: box names are data only; the decluttered text layer draws them (GT+prediction pairs share one label).
+    assert column(rows, "/world/prediction/501", "Boxes3D:labels", 0) == ["car"]
+    assert column(rows, "/world/prediction/502", "Boxes3D:labels", 0) == ["pedestrian"]
+    # v4: box names are data only; per-source text layers draw them with stable prediction IDs.
     assert column(rows, "/world/gt", "Boxes3D:show_labels", 0) == [False]
-    assert column(rows, "/world/prediction", "Boxes3D:show_labels", 0) == [False]
-    # GT+prediction pairs share one label in the "both" layer; the app hides gt/pred layers with its toggles.
-    assert sorted(column(rows, "/world/labels/both", "Points3D:labels", 0)) == ["car", "pedestrian"]
-    assert column(rows, "/world/labels/gt", "Points3D:labels", 0) == ["car"]  # third GT box has no matching prediction
-    assert column(rows, "/world/labels/pred", "Points3D:labels", 0) == []
+    assert column(rows, "/world/prediction/501", "Boxes3D:show_labels", 0) == [False]
+    assert column(rows, "/world/labels/gt", "Points3D:labels", 0) == ["car", "pedestrian", "car"]
+    assert column(rows, "/world/labels/pred/501", "Points3D:labels", 0) == ["car"]
+    assert column(rows, "/world/labels/pred/502", "Points3D:labels", 0) == ["pedestrian"]
     for entity in ("/world/labels/gt", "/world/labels/pred", "/world/labels/both"):
         assert column(rows, entity, "Points3D:labels", 2) == [] and column(rows, entity, "Points3D:labels", 3) == []  # empty sample / no lidar
 
@@ -176,6 +179,29 @@ def test_uploaded_recording_uses_only_its_dataset_root(client, service, tmp_path
     for patch in ({"dataset_key": "../escape"}, {"dataset_version": None}):
         response = client.post("/recordings", json={**body, **patch})
         assert response.status_code == 422
+
+
+def test_version_blueprint_endpoint_hides_only_selected_prediction(client, service, tmp_path):
+    response = client.post("/recordings/blueprints", json={
+        "excluded_prediction_ids": [501], "show_gt": True, "show_predictions": True, "show_names": True,
+    })
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"].startswith("application/octet-stream")
+    path = tmp_path / "revision.rbl"
+    path.write_bytes(response.content)
+    reader = RrdReader(path)
+    assert not list(reader.recordings()) and len(list(reader.blueprints())) == 1
+
+
+def test_blueprint_contents_use_stable_prediction_entity_paths():
+    from services.recording_blueprint import make_contents
+
+    contents = make_contents(RecordingBlueprintRequest(excluded_prediction_ids=[501]))
+    assert "+ /**" in contents
+    assert "- /world/prediction/501" in contents
+    assert "- /world/prediction/501/**" in contents
+    assert "- /world/labels/pred/501" in contents
+    assert "- /world/prediction/502" not in contents
 
 
 def test_invalid_requests(client, tmp_path):

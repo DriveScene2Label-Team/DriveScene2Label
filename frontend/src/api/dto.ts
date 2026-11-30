@@ -348,3 +348,42 @@ export interface LabelEditDto {
 export interface EditResultDto {
   edit: LabelEditDto;
 }
+
+/** Immutable completed-job label revisions. Version 0 is the VESPA snapshot at completedAt. */
+export interface LabelRevisionSummaryDto {
+  jobId: number;
+  sceneName: string;
+  version: number;
+  baseVersion: number | null;
+  createdAt: string;
+  note: string | null;
+  boxCount: number;
+  deletedCount: number;
+}
+
+export interface LabelRevisionListDto { revisions: LabelRevisionSummaryDto[]; latestVersion: number; }
+export interface LabelRevisionChangeDto { predictionId: number; sampleToken: string; action: 'DELETE'; }
+
+export interface LabelRevisionDetailDto {
+  revision: LabelRevisionSummaryDto;
+  datasetId: number;
+  mappingName: string;
+  coordinateFrame: string;
+  scoreType: string;
+  sampleTokens: string[];
+  boxes: PredictionDto[];
+  /** All boxes absent from this version compared with the original v0 snapshot. */
+  deletedPredictionIds: number[];
+  /** Deletions made directly from this revision's base version. */
+  changes: LabelRevisionChangeDto[];
+  artifacts: ArtifactDto[];
+}
+
+export interface SaveLabelRevisionRequestDto {
+  baseVersion: number;
+  expectedLatestVersion: number;
+  deletedPredictionIds: number[];
+  note: string | null;
+}
+
+export interface SavedLabelRevisionDto { revision: LabelRevisionSummaryDto; latestVersion: number; }
