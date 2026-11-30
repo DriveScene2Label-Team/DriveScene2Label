@@ -19,7 +19,7 @@ from .folder import read_folder
 from .image_ops import prepare_image
 from .lidar_io import read_points, write_bin
 from .model import CameraCalib, IngestError
-from .nuscenes_writer import LIDAR, CameraRecord, SceneRecords, SweepRecord, write_scene
+from .nuscenes_writer import DEFAULT_SCENE, LIDAR, CameraRecord, SceneRecords, SweepRecord, write_scene
 from .odometry import interpolate_poses, lidar_odometry
 from .timesync import select_keyframes
 
@@ -49,7 +49,7 @@ def convert_folder(root, out_root, version="v1.0-user", scene_name=None, overlay
     if not data.rig.lidar_channel:
         raise IngestError("INGEST_LIDAR_MISSING",
                           "rig.json has no LiDAR; use ingest.convert_camera_only for camera-only data")
-    scene = scene_name or root.name
+    scene = scene_name or DEFAULT_SCENE
     lidar_ts = [t for t, _ in data.lidar]
     keyframes = select_keyframes(lidar_ts, data.images)
 

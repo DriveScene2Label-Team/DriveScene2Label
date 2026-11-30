@@ -30,7 +30,7 @@ def records():
               for t in (0, 100_000, 200_000, 300_000, 500_000)]
     kf_cams = [[CameraRecord(c, t + 10_000, f"samples/{c}/{t}.jpg", 1600, 900, K, pose(t / 1e6)) for c in cams]
                for t in (0, 500_000)]
-    return SceneRecords("user-scene-1", "test-site", cams, sweeps, kf_cams)
+    return SceneRecords("scene-0001", "test-site", cams, sweeps, kf_cams)
 
 
 @pytest.fixture()
@@ -76,7 +76,7 @@ def test_lidar_calibration_is_identity(out):
 def test_sample_chain_and_scene_counts(out):
     (scene,) = load(out, "scene")
     samples = load(out, "sample")
-    assert scene["nbr_samples"] == 2 and scene["name"] == "user-scene-1"
+    assert scene["nbr_samples"] == 2 and scene["name"] == "scene-0001"
     assert scene["first_sample_token"] == samples[0]["token"] and scene["last_sample_token"] == samples[1]["token"]
     assert samples[0]["next"] == samples[1]["token"] and samples[1]["prev"] == samples[0]["token"]
     assert samples[0]["timestamp"] == 0 and samples[1]["timestamp"] == 500_000
@@ -86,7 +86,7 @@ def test_sample_chain_and_scene_counts(out):
 
 
 def test_sensor_setup_accepts_output(out):
-    setup = analyze(from_tables(out, VERSION, "user-scene-1"))
+    setup = analyze(from_tables(out, VERSION, "scene-0001"))
     assert set(setup["cameras"]) == {"CAM_FRONT", "CAM_BACK"} and setup["camera_pairs_left_right"] == []
 
 
@@ -112,3 +112,12 @@ def test_nuscenes_devkit_loads_output(out):
     assert set(sample["data"]) == {"LIDAR_TOP", "CAM_FRONT", "CAM_BACK"}
     cam = nusc.get("sample_data", sample["data"]["CAM_FRONT"])
     assert cam["sensor_modality"] == "camera" and cam["width"] == 1600
+
+
+def test_scene_name_must_match_the_auto_label_api(tmp_path):
+    from ingest.model import IngestError
+    r = records()
+    r.scene_name = "my drive"
+    with pytest.raises(IngestError) as e:
+        write_scene(tmp_path, VERSION, r, {})
+    assert e.value.code == "INGEST_SCENE_NAME"

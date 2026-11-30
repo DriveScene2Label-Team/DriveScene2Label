@@ -150,3 +150,32 @@ def apply_to_config(config, setup):
     before = merge.get("camera_pairs_left_right")
     merge["camera_pairs_left_right"] = [list(p) for p in setup["camera_pairs_left_right"]]
     return before
+
+
+CAMERA_ONLY_ACC_M = 2  # pseudo LiDAR exists only at 2 Hz keyframes: acc_M 5 would accumulate +-2.5 s instead of +-0.25 s
+
+
+def read_ingest_manifest(data_root, scene_name):
+    """<data_root>/ingest.json written by ai-server/ingest for this scene, or None (plain nuScenes data)."""
+    path = Path(data_root) / "ingest.json"
+    if not path.is_file():
+        return None
+    try:
+        manifest = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+    return manifest if manifest.get("scene") == scene_name else None
+
+
+def apply_ingest_manifest(config, manifest):
+    """VESPA config changes for converted data; returns what the run records (sensor-setup.json, result meta)."""
+    if not manifest:
+        return {"use_lidar": True}
+    info = {"input_kind": manifest.get("input_kind")}
+    if manifest.get("input_kind") == "camera_only":
+        config.setdefault("remove_ground", {})["acc_M"] = CAMERA_ONLY_ACC_M
+        info.update(depth_source=manifest.get("depth_source"), pose_source=manifest.get("pose_source"),
+                    acc_M=CAMERA_ONLY_ACC_M, use_lidar=False)
+    else:
+        info["use_lidar"] = True
+    return info

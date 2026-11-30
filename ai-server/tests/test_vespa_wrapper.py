@@ -76,7 +76,7 @@ def write_sensor_tables(meta,cameras,lidar=('LIDAR_TOP',),samples=('sample-a','s
 def service(tmp_path,monkeypatch):
     monkeypatch.setenv('VESPA_RIGID_ENABLED','false')  # Legacy subprocess fixture has no tracklet implementation.
     repo=tmp_path/'repo'; (repo/'configs/vlm').mkdir(parents=True)
-    (repo/'configs/vlm/p_final.yaml').write_text('type: vlm\ndata:\n  dataset: nuscenes\ngrounding_sam:\n  class_names: [car]\n')
+    (repo/'configs/vlm/p_final.yaml').write_text('type: vlm\ndata:\n  dataset: nuscenes\ngrounding_sam:\n  class_names: [car]\nremove_ground:\n  acc_M: 5\n')
     (repo/'main_pseudo_union.py').write_text("from pathlib import Path\nEXP_PSEUDO_OUT_PATH=Path('outs')\ndef get_out_dir(config,module):\n p=EXP_PSEUDO_OUT_PATH/config['type']/config['exp_name']/module\n p.mkdir(parents=True,exist_ok=True)\n return p\n")
     (repo/'main_pseudo_vlm.py').write_text("""import os,time
 from main_pseudo_union import get_out_dir
@@ -87,6 +87,7 @@ def process_scene(scene,infos,config,args):
  if mode=='exit': raise RuntimeError('synthetic failure')
  get_out_dir(config,'01_remove_ground').joinpath('test.npz').write_text('not returned')
  import json; get_out_dir(config,'seen').joinpath('merge.json').write_text(json.dumps(config.get('multicam_object_merge')))
+ get_out_dir(config,'seen').joinpath('remove_ground.json').write_text(json.dumps(config.get('remove_ground')))
  results={}
  for mapping,cls in [('1class','vehicle'),('3class','pedestrian'),('8class','car')]:
   box={'sample_token':'sample-a','translation':[1,2,3],'size':[2,4,1],'rotation':[1,0,0,0],
@@ -222,3 +223,22 @@ def test_unsupported_sensors_are_422_before_vespa(service,tables,code):
     assert not list(service.output_root.glob('*/outs/vlm/p_final/seen'))  # process_scene never ran
     assert service.lock.acquire(blocking=False)
     service.lock.release()
+
+
+def test_camera_only_sets_acc_m_and_meta(service):
+    (service.data_root/'ingest.json').write_text(json.dumps({'input_kind':'camera_only','scene':'scene-0061',
+        'depth_source':'unidepth-v2-vitl14','pose_source':'droid-slam-rgbd'}))
+    result=service.generate(AutoLabelRequest(scene_name='scene-0061',class_mode=8))
+    run=service.output_root/result.artifact_path.split('/')[0]
+    assert json.loads((run/'outs/vlm/p_final/seen/remove_ground.json').read_text())=={'acc_M':2}
+    assert result.meta['use_lidar'] is False
+    setup=json.loads((run/'sensor-setup.json').read_text())
+    assert setup['ingest']['depth_source']=='unidepth-v2-vitl14' and setup['ingest']['acc_M']==2
+
+
+def test_no_manifest_keeps_defaults(service):
+    result=service.generate(AutoLabelRequest(scene_name='scene-0061',class_mode=8))
+    run=service.output_root/result.artifact_path.split('/')[0]
+    assert json.loads((run/'outs/vlm/p_final/seen/remove_ground.json').read_text())=={'acc_M':5}
+    assert result.meta['use_lidar'] is True
+    assert 'ingest' not in json.loads((run/'sensor-setup.json').read_text())

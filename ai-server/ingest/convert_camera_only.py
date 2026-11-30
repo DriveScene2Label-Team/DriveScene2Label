@@ -24,7 +24,7 @@ from .gpu_runner import load_depth, rig_poses, run_droid, run_unidepth
 from .image_ops import prepare_image
 from .lidar_io import write_bin
 from .model import CameraCalib, IngestError
-from .nuscenes_writer import LIDAR, CameraRecord, SceneRecords, SweepRecord, write_scene
+from .nuscenes_writer import DEFAULT_SCENE, LIDAR, CameraRecord, SceneRecords, SweepRecord, write_scene
 from .pseudo_cloud import CloudSettings, keyframe_cloud
 from .scale_check import scale_check
 from .timesync import select_keyframes
@@ -43,7 +43,7 @@ def convert_camera_only(root, out_root, version="v1.0-user", scene_name=None, po
     root, out_root = Path(root), Path(out_root)
     settings = settings or CloudSettings()
     data = read_folder(root)
-    scene = scene_name or root.name
+    scene = scene_name or DEFAULT_SCENE
     pose_cam = pose_camera or ("CAM_FRONT" if "CAM_FRONT" in data.rig.cameras else next(iter(data.rig.cameras)))
     if pose_cam not in data.rig.cameras:
         raise IngestError("INGEST_UNKNOWN_CAMERA", f"pose camera {pose_cam} is not in rig.json")

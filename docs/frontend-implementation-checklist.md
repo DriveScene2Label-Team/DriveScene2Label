@@ -259,3 +259,10 @@ Spring 정적 리소스는 `Cache-Control: no-cache`로 재검증한다. 이미 
 - [x] 검증(Mac, v1.0-mini scene-0061 왕복, poses.json 사용): 키프레임 39개(원본과 같음), sweep 380개. sensor_setup 카메라 6대·쌍 6개, nuscenes-devkit 로드, 키프레임 LiDAR world 좌표가 원본과 0.01 m 이내. 카메라 1대 사본도 통과. 6개 카메라 LiDAR 투영 오버레이를 눈으로 확인함.
 - [ ] KISS-ICP odometry(poses.json 없음): macOS Python 3.14에서 빌드되지 않아 미실행. Linux에서 `pytest tests/test_ingest_odometry.py tests/test_ingest_roundtrip.py -s`로 합성 장면 ATE < 0.05 m와 scene-0061 ATE(기록)를 확인해야 함.
 - [ ] 변환 zip을 업로드해 VESPA job COMPLETED까지 실행하고, 원본 scene-0061 결과와 `tools/compare_scene.py`로 비교(GPU 필요).
+
+### 사용자 데이터 → nuScenes 변환 ② 카메라 전용 가짜 LiDAR (2026-12-01)
+
+- [x] 깊이로 점군 만들기(`pseudo_cloud.py`), 지면 높이 스케일 검사, UniDepth·DROID-SLAM subprocess 실행기(`gpu_runner.py`, `gpu/*.py`), CLI `python -m ingest.convert_camera_only`. runner가 `ingest.json`(camera_only)을 보고 acc_M=2, `meta.use_lidar=false`로 실행. scene 이름 `scene-NNNN` 검사(auto-label API 제약).
+- [x] 검증(Mac, CPU): GPU 모델을 가짜로 바꿈(깊이 = 실제 LiDAR 투영, pose = nuScenes 정답). scene-0061에서 키프레임 38/39, 가짜 점과 실제 LiDAR world 최근접 거리 중앙값 < 0.3 m, 스케일 비율 0.958, `eval_converted.py` ATE < 0.05 m. sensor_setup manifest 판단 테스트 통과.
+- [ ] `ingest/gpu/unidepth_infer.py`, `droid_poses.py`는 문법 검사만 함. 5070 Ti에서 `scripts/verify_ingest_gpu.sh`로 설치·실행하고 ATE·점 거리·recall/precision을 기록해야 함.
+- [ ] `tests/test_vespa_wrapper.py`의 camera_only 테스트 2개: runner가 torch를 import해서 Mac(torch 없음)에서 미실행. GPU 환경 pytest에서 확인.

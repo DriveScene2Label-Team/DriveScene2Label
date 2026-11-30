@@ -103,3 +103,14 @@ def test_front_only_subset(tmp_path):
     convert_folder(user, tmp_path / "out", VERSION, SCENE, overlay=False)
     setup = analyze(from_tables(tmp_path / "out", VERSION, SCENE))
     assert setup["cameras"] == ["CAM_FRONT"] and setup["camera_pairs_left_right"] == []
+
+
+def test_eval_tool_near_zero_error_with_gt_poses(converted):
+    import subprocess
+    out, _ = converted
+    proc = subprocess.run([sys.executable, str(AI / "tools" / "eval_converted.py"), "--data-root", str(MINI),
+                           "--version", "v1.0-mini", "--scene", SCENE, "--converted", str(out)],
+                          capture_output=True, text=True, check=True)
+    report = json.loads(proc.stdout)
+    assert report["input_kind"] == "lidar_camera" and report["ate_m"] < 0.01, report
+    assert all(b["median"] is None or b["median"] < 0.05 for b in report["point_to_real_lidar_m"]), report

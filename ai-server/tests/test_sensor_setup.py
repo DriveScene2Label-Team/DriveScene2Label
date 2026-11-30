@@ -73,3 +73,28 @@ def test_real_nuscenes_mini_gives_the_p_final_pairs():
         assert setup["cameras"] == ["CAM_FRONT_LEFT", "CAM_FRONT", "CAM_FRONT_RIGHT", "CAM_BACK_RIGHT", "CAM_BACK", "CAM_BACK_LEFT"]
         assert {tuple(p) for p in setup["camera_pairs_left_right"]} == NUSCENES_PAIRS, scene
         assert setup["keyframes"] > 0
+
+
+def test_camera_only_manifest_sets_acc_m_and_marks_no_lidar(tmp_path):
+    from sensor_setup import apply_ingest_manifest, read_ingest_manifest
+    (tmp_path / "ingest.json").write_text('{"input_kind": "camera_only", "scene": "s1", '
+                                          '"depth_source": "unidepth-v2-vitl14", "pose_source": "droid-slam-rgbd"}')
+    manifest = read_ingest_manifest(tmp_path, "s1")
+    config = {"remove_ground": {"acc_M": 5, "other": 1}}
+    info = apply_ingest_manifest(config, manifest)
+    assert config == {"remove_ground": {"acc_M": 2, "other": 1}}
+    assert info == {"input_kind": "camera_only", "depth_source": "unidepth-v2-vitl14",
+                    "pose_source": "droid-slam-rgbd", "acc_M": 2, "use_lidar": False}
+
+
+def test_no_or_other_manifest_keeps_defaults(tmp_path):
+    from sensor_setup import apply_ingest_manifest, read_ingest_manifest
+    assert read_ingest_manifest(tmp_path, "s1") is None
+    config = {"remove_ground": {"acc_M": 5}}
+    assert apply_ingest_manifest(config, None) == {"use_lidar": True}
+    (tmp_path / "ingest.json").write_text('{"input_kind": "camera_only", "scene": "other-scene"}')
+    assert read_ingest_manifest(tmp_path, "s1") is None    # manifest of another scene is ignored
+    (tmp_path / "ingest.json").write_text('{"input_kind": "lidar_camera", "scene": "s1"}')
+    assert apply_ingest_manifest(config, read_ingest_manifest(tmp_path, "s1")) == {"input_kind": "lidar_camera",
+                                                                                    "use_lidar": True}
+    assert config == {"remove_ground": {"acc_M": 5}}

@@ -156,3 +156,16 @@ def test_scale_check_recorded(converted):
     _, manifest, _, _ = converted
     check = manifest["scale_check"]
     assert check is not None and 0.8 <= check["ratio"] <= 1.25, check
+
+
+def test_eval_tool_reports_near_zero_error_with_ground_truth_inputs(converted):
+    """eval_converted must compare like frames: camera-only rig = nuScenes ego, so GT poses give ATE ~0."""
+    import subprocess
+    out, _, _, _ = converted
+    proc = subprocess.run([sys.executable, str(AI / "tools" / "eval_converted.py"), "--data-root", str(MINI),
+                           "--version", "v1.0-mini", "--scene", SCENE, "--converted", str(out)],
+                          capture_output=True, text=True, check=True)
+    report = json.loads(proc.stdout)
+    assert report["ate_m"] < 0.05, report
+    near = next(b for b in report["point_to_real_lidar_m"] if b["range_m"] == "10-20")
+    assert near["median"] < 0.3, report

@@ -11,6 +11,7 @@ Conventions (docs/superpowers/specs/2026-12-01-sensor-input-design.md):
 - annotation tables are empty and one map record covers the log (nuscenes-devkit links every log to a map).
 """
 import json
+import re
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -18,9 +19,11 @@ from pathlib import Path
 
 import numpy as np
 
-from .model import quaternion
+from .model import IngestError, quaternion
 
 LIDAR = "LIDAR_TOP"
+SCENE_NAME = re.compile(r"^scene-[0-9]{4}$")  # schemas/auto_label.py accepts only this form
+DEFAULT_SCENE = "scene-0001"
 _NS = uuid.UUID("6f1d2c3e-6b0a-4e55-9d7e-1f6a2b3c4d5e")
 
 
@@ -59,6 +62,8 @@ def _pose_row(token, timestamp, m):
 
 def write_scene(out_root, version, records, manifest):
     out_root, scene = Path(out_root), records.scene_name
+    if not SCENE_NAME.match(scene):
+        raise IngestError("INGEST_SCENE_NAME", f"scene name {scene!r} must look like scene-0001 (auto-label API)")
     tok = lambda table, key: uuid.uuid5(_NS, f"{scene}/{table}/{key}").hex
     keys = [s for s in records.sweeps if s.is_key_frame]
     if not keys or len(keys) != len(records.keyframe_cameras):
