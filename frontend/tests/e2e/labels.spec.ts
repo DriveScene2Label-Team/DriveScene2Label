@@ -116,6 +116,6 @@ test('업로드 화면은 원본만 받고 등록한 씬으로 연결한다', as
   await expect(page.getByText('저장한 라벨', { exact: true })).toHaveCount(0);
   await page.getByLabel('원본 데이터 압축 파일').setInputFiles({ name: 'data.zip', mimeType: 'application/zip', buffer: Buffer.from('fixture upload') });
   await page.getByRole('button', { name: '데이터 업로드', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('2개 씬');
+  await expect(page.getByRole('region', { name: '원본 데이터 업로드' }).getByRole('status')).toContainText('2개 씬');
   await expect(page.getByRole('link', { name: '등록된 데이터셋 열기' })).toHaveAttribute('href', '/datasets/nuscenes-18');
 });

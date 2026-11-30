@@ -4,11 +4,56 @@ nuScenes 원본을 올리고, 주행 씬을 찾아 **선택한 씬의 3D 라벨�
 
 **[서비스 주소 — 현재 중지](https://drivescene2label.vercel.app) · [API 명세](README_API.md) · [구조·병목 분석·면접 학습 문서](docs/architecture-and-measurement-2026-11-12.md)**
 
-## 모델 서빙과 라벨 검토
+## 백엔드와 VESPA 모델 서빙
 
-1. **검색과 추론**. Spring이 선택한 nuScenes 씬의 작업을 PostgreSQL에 기록한다. FastAPI는 CLIP 검색 요청을 받고, VESPA 작업에서는 Grounding DINO로 카메라 영상의 객체를 찾고 SAM 마스크와 LiDAR를 이용해 3D 박스를 만든다. 단일 GPU를 두 작업이 함께 쓰므로 동시 실행을 한 개로 제한한다. GPU가 바쁘면 라벨링 작업을 대기열로 돌린다. [AI 서빙 코드](ai-server/services/vespa_service.py) · [캐시·대기열의 실험과 선택 이유](docs/backend-decisions-2026-12-01.md)
-2. **API 기본 설정과 TensorRT 실험**. API 기본값인 `backbone`은 같은 카메라 영상에서 10개 클래스를 검출할 때 영상 특징을 한 번만 계산한다. 로컬에서는 여섯 카메라를 TensorRT 배치 6으로 묶고 특징 공유·혼합 FP16·GPU 마스크 재사용을 조합했다. 같은 한 프레임에서 2D 검출은 18.682초에서 6.694초로, 최종 3D까지는 33.050초에서 21.683초로 줄었다. 아래 실험 보고서에서 GT 비교, 측정 횟수, 전체 씬 결과를 확인할 수 있다. [실험 설정·그래프·원시 로그](experiments/vespa-frame-opt/README.md)
-3. **결과 검토와 다운로드**. 씬 작업대에서 예측 박스를 선택해 오탐을 지우고 저장한다. VESPA 원본(v0)과 날짜가 기록된 수정 버전을 다시 열거나 JSON으로 내려받을 수 있다. 같은 버전을 두 사람이 동시에 수정하면 서버가 충돌을 알려 준다. 데이터 목록에서는 A2D2 정답 박스와 CamVid 정답 마스크도 확인할 수 있다. [GitHub Wiki 사용 가이드](https://github.com/DriveScene2Label-Team/DriveScene2Label/wiki) · [카탈로그 실행 방법](scripts/data_catalog/README.md)
+카메라 6장과 LiDAR 한 스윕이 있는 nuScenes 프레임을 예로 들면, 사용자가 검토하는 것은 최종 **3D 박스**다. Grounding DINO에서 빨라진 시간이 SAM 분할, LiDAR 처리, 저장까지 얼마나 남는지 측정했다. 검색·업로드 쪽에서는 같은 파일을 두 번 전송하거나 같은 문장에 GPU 추론을 반복하는 구간을 따로 측정했다.
+
+### 씬을 선택하면 어떤 코드가 실행되나
+
+| 단계 | 코드에서 하는 일 | 이 구성을 선택한 이유 |
+|---|---|---|
+| 검색 → 작업 접수 | CLIP이 검색 문장을 벡터로 바꾼다. 씬에서 자동 라벨링을 요청하면 Spring이 PostgreSQL에 작업을 저장하고 워커가 FastAPI의 VESPA 실행을 요청한다. [CLIP](ai-server/services/clip_service.py) · [Spring 워커](src/main/java/com/example/demo/nuscenes/service/AutoLabelWorker.java) | 검색은 같은 문장이 반복될 수 있다. 긴 라벨링 요청은 브라우저가 닫혀도 상태를 다시 조회할 수 있어야 한다. |
+| 이미지 → 2D 박스 → 마스크 | Grounding DINO가 클래스별 2D 박스를 찾는다. SAM은 그 박스를 입력받아 물체 윤곽을 분할한다. API 러너는 이미지 한 장의 백본 출력을 같은 장면의 클래스 프롬프트에 재사용한다. [서빙 러너](ai-server/services/vespa_runner.py) · [특징 재사용 코드](ai-server/services/grounding_runtime.py) | 같은 사진에서 자동차와 보행자를 따로 찾아도 사진의 윤곽·질감은 같다. 텍스트에 따라 달라지는 검출 단계는 클래스마다 실행한다. |
+| 마스크 + LiDAR → 3D 박스 | 카메라에 투영한 LiDAR 점과 마스크를 연결해 공간상의 박스를 추정한다. 씬 러너가 최종 라벨과 편집에 필요한 상태를 저장한다. [씬 처리 코드](experiments/vespa-frame-opt/tenclass/scene_schedule.py) · [LiDAR 투영 코드](experiments/vespa-frame-opt/tenclass/scene_mask_projection.py) | 2D 검출 수가 같아도 최종 3D 좌표나 트랙 ID가 달라질 수 있다. 최적화마다 최종 산출물을 대조했다. |
+| 작업대 → 수정본 다운로드 | 예측 박스를 선택해 오탐을 지운 뒤 저장하면 작업별 스냅샷에 버전과 저장 시각이 남는다. v0과 수정본을 다시 열거나 JSON으로 받을 수 있다. 두 편집자가 같은 버전에서 저장하면 나중 요청에 HTTP 409를 반환한다. [편집 UI](frontend/src/features/inspector/LabelRevisionsPanel.tsx) · [버전 저장 코드](src/main/java/com/example/demo/nuscenes/service/LabelRevisionService.java) | 데이터셋을 다시 만들 때 모델이 처음 산출한 박스와 사람이 어느 버전에서 제외한 박스를 추적할 수 있다. 버전마다 스냅샷을 보관하므로 저장량은 늘어난다. |
+
+### VESPA가 느려진 원인과 기본 설정
+
+처음 8종을 처리하던 버전에 방호벽·교통 콘과 후처리·편집 캐시를 추가하자, 같은 `scene-0061`이 **1,885.5초·985박스에서 2,564.5초·1,308박스**가 됐다. 기능이 동시에 바뀐 두 실행으로는 원인을 하나로 좁힐 수 없었다. 그래서 입력과 10종을 고정하고 검출기만 바꿨다. 기존 모드는 사진 전처리를 재사용해도 6장 × 10종에서 백본을 60번 호출했다. [이전 버전 비교 기록](docs/evidence/vespa-one-frame-2026-11-30/README.md)
+
+**일반 API는 PyTorch `backbone`을 기본으로 쓴다.** 백본은 사진에서 특징을 추출하는 신경망 앞부분이다. 한 사진의 첫 프롬프트에서 그 결과를 보관하고 나머지 아홉 프롬프트에 전달하니 실제 백본 계산은 60회에서 6회로 줄었다. RTX 5060 Ti에서 예열 후 3회 측정한 2D 검출 중앙값은 **26.879초 → 19.757초**였다. 박스 45개의 클래스·점수·픽셀 좌표·순서가 같았고, 실제 HTTP 요청의 최종 3D 박스 24개도 순서와 형상이 일치했다. [기본 설정](ai-server/services/vespa_runner.py) · [HTTP 검증 결과](docs/evidence/vespa-one-frame-2026-11-30/artifacts/serving-http/summary.json)
+
+**로컬 GPU 러너는 TensorRT 배치 6 + 이미지 특징 공유 + 혼합 FP16을 사용한다.** 여섯 카메라를 한 번에 처리하고, ONNX 그래프를 이미지 공통 부분과 텍스트별 부분으로 나눴다. 선형층·합성곱에는 16비트를 쓰고 좌표 예측 등 민감한 연산에는 32비트를 유지했다. 전처리에서는 여섯 이미지에 패딩이 없을 때 GPU의 유효영역 마스크를 재사용한다. 패딩이 있는 입력은 실제 마스크를 전달한다. 이 마스크는 SAM이 예측하는 물체 윤곽과 용도가 다르다. [그래프 분리와 GPU 마스크](experiments/vespa-frame-opt/tenclass/trt_split.py) · [혼합 정밀도 변환](experiments/vespa-frame-opt/tenclass/mixed_precision.py)
+
+| 같은 프레임 · 카메라 6장 · 10종 | 2D 검출 중앙값 | 최종 3D 저장까지 |
+|---|---:|---:|
+| PyTorch FP32, 백본 재사용 | 18.682초 | 33.050초 |
+| TensorRT FP32, 배치 6 | 12.966초 | 28.950초 |
+| 배치 6 + 이미지 특징 공유 | 8.670초 | 24.103초 |
+| 특징 공유 + 혼합 FP16 | **6.694초** | **21.683초** |
+
+이 표는 네 엔진을 같은 실행기로 다시 측정한 실험이다. 2D는 디코딩된 입력에서 예열 후 3회 중앙값, 3D는 엔진별 1회다. 네 구성 모두 최종 24개 박스의 클래스와 3D 형상이 일치했다. 혼합 FP16에서는 점수 순서가 달라져 자동차와 버스의 트랙 ID 두 개가 서로 바뀌었다. 아래 그래프는 각 구성의 최종 3D 저장까지 걸린 시간이다. [반복별 측정](experiments/vespa-frame-opt/results/tenclass-20261130-220557/analysis/runs.csv) · [박스와 ID 비교](experiments/vespa-frame-opt/results/tenclass-20261130-220557/comparison.md)
+
+![검출 엔진별 한 프레임의 최종 3D 저장 시간](experiments/vespa-frame-opt/results/tenclass-20261130-220557/analysis/graphs/live-runner.png)
+
+**속도와 정답 라벨(GT)을 함께 본 선택**. 별도 전처리 비교에서 GPU 입력 마스크 재사용은 JPEG부터 2D 반환까지 **6.823초 → 6.567초**였고 GT 일치 17개·오검출 3개·누락 16개를 유지했다. DALI는 6.412초까지 줄였지만 보행자 오검출이 1개 늘었다. Triton에 동시 요청을 1개에서 4개로 늘려도 처리량은 약 0.153요청/초였고 p95 응답시간은 6.64초에서 26.29초가 됐다. 단일 GPU 로컬 러너에는 마스크 재사용을 택했다. [GT와 전처리 실험](experiments/vespa-frame-opt/results/tenclass-20261130-220557/prep-offload/report.md)
+
+**전체 씬에서는 처리 순서를 바꿨다.** 같은 엔진으로 39프레임을 먼저 검출하고 엔진을 해제한 뒤 SAM을 실행했다. 프레임마다 두 모델을 번갈아 실행할 때보다 **17분 32초 → 16분 57초**로 34.72초 줄었다. 두 실행의 3D 박스 1,306개와 트랙 ID가 모두 일치했다. 거리 2m 기준 GT 일치 852개·오검출 361개·누락 1,458개, 단일 씬 mAP 15.55%와 NDS 19.77%도 같았다. 첫 프레임의 마스크를 받으려면 전체 검출이 끝날 때까지 기다려야 한다. 이 값은 한 씬에서 방식별 1회 얻었다. [프레임별 대조표](experiments/vespa-frame-opt/results/tenclass-20261130-220557/scene-schedule/interleaved-01-vs-staged-01/comparison.json) · [재현 방법과 전체 실험 묶음](experiments/vespa-frame-opt/README.md)
+
+![같은 씬의 처리 순서별 시간·VRAM·GT 비교](experiments/vespa-frame-opt/results/tenclass-20261130-220557/scene-schedule/interleaved-01-vs-staged-01/schedule-comparison.png)
+
+### 백엔드에서 줄인 대기 시간과 운영 비용
+
+| 관측한 병목 | 변경한 코드와 검증 | 선택 이유와 대가 |
+|---|---|---|
+| S3에 올린 파일을 검증하려고 전부 다시 내려받았다. | 신규 객체는 S3가 확인한 SHA-256과 크기를 비교한다. Multipart는 파트별 합성 체크섬도 확인한다. 256 MiB 검증 중앙값 **8.765초 → 0.021초**, 검증용 다운로드 0바이트. [체크섬 코드](scripts/data_catalog/s3_checksums.py) | 기존 객체에 체크섬이 없으면 전체 다운로드로 검증한다. 같은 회선에서 16 MiB 파트의 4동시 전송이 8동시보다 빨라 작업당 4개를 유지했다. |
+| 데이터 목록을 열 때마다 RDS를 다시 읽고, AI 재시작 뒤 같은 검색문을 다시 추론했다. | Redis에는 목록과 재생성 가능한 CLIP 텍스트 결과를 둔다. 목록 6개의 조회 중앙값 **134.2 → 9.8 ms**. 캐시가 비었을 때 같은 요청 10개는 원본 조회 1회로 합쳐졌다. AI 재시작 후 같은 문장의 GPU 추론은 0회였다. [캐시 구현](ai-server/services/result_cache.py) · [CLIP 연결 코드](ai-server/services/clip_service.py) | Redis 장애 시 원본에서 읽는다. S3 파일과 라벨 이력은 각각 S3와 PostgreSQL이 보관한다. |
+| 검색과 라벨링이 한 GPU를 동시에 점유할 수 있었다. | AI 프로세스에서 한 번에 한 작업만 허용한다. 최대 8개가 5초 대기하고, 포화 시 `503 GPU_BUSY`를 받은 Spring 워커가 작업을 `PENDING`으로 되돌린다. 서로 다른 CLIP 요청 10개와 작업 재시도 경로를 검증했다. [GPU 제한](ai-server/services/gpu_gate.py) · [워커의 재시도](src/main/java/com/example/demo/nuscenes/service/AutoLabelWorker.java) | 기존 DB 작업 큐를 사용해 재시도에 별도 브로커를 운영할 필요가 없었다. 긴 VESPA 작업 중 검색은 기다릴 수 있고 이 제한은 프로세스 하나에 적용된다. |
+| 작은 라벨 행을 차례로 넣는 동안 DB 왕복이 누적됐다. | 같은 TLS 연결과 임시 테이블에 라벨 JSON 512행을 넣어 `executemany`와 PostgreSQL `COPY`를 비교했다. 적재 구간 중앙값 **57.0 → 33.1 ms**. [적재 코드](scripts/data_catalog/ingest.py) | 데이터셋별 트랜잭션 안에서 일괄 적재한다. 측정은 방식별 2회이며 연결·외래키 검사·커밋 시간은 제외했다. |
+
+![S3 검증·목록 조회·PostgreSQL 적재 시간의 전후 중앙값](docs/evidence/backend-decisions-2026-12-01/backend-latency.png)
+
+각 그래프의 가로축 단위는 제목에 표시했다. S3는 256 MiB 검증, 목록은 원본 조회 5회와 캐시 적중 20회, DB는 512행 적재를 비교한다. 서비스 전체 응답시간은 이 값들을 더해서 구할 수 없다. [가설·실험·선택 이유를 담은 백엔드 보고서](docs/backend-decisions-2026-12-01.md) · [그래프에 사용한 원자료](docs/evidence/backend-decisions-2026-12-01/measurements.json) · [작업대와 다운로드 사용법](https://github.com/DriveScene2Label-Team/DriveScene2Label/wiki)
 
 > **2026-11-18 시험 마감·운영 종료 완료.** job 14는 20:42 KST에 **39프레임·1,308박스**로 완료됐고 RDS 저장 후 전체 값이 정확히 일치했습니다. 로컬 컨테이너·터널 종료, RDS **stopped**(21:06 KST), Vercel **DEPLOYMENT_PAUSED**를 확인했습니다. S3 원본·DB·모델은 보존하고 G3/R3 후보는 미적용입니다.[^session-close-20261118]
 

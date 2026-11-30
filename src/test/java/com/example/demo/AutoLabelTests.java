@@ -75,6 +75,7 @@ class AutoLabelTests {
  }
  @AfterEach void cleanup() {
   jdbc.sql("DELETE FROM vespa_label_document WHERE dataset_id=:d").param("d",dataset).update();
+  jdbc.sql("DELETE FROM label_document WHERE dataset_id=:d").param("d",dataset).update();
   jdbc.sql("DROP TRIGGER IF EXISTS test_reject_completed ON auto_label_job").update();
   jdbc.sql("DROP FUNCTION IF EXISTS test_reject_completed()").update();
   jdbc.sql("DELETE FROM auto_label_job WHERE dataset_id=:d").param("d",dataset).update();

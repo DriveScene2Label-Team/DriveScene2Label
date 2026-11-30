@@ -5,5 +5,6 @@
 *.sh text eol=lf
 *.py text eol=lf
 Dockerfile text eol=lf
+src/test/resources/nuscenes/v1.0-mini/*.json text eol=lf
 # VESPA patches carry upstream context lines verbatim (incl. trailing spaces); never rewrite them.
 ai-server/vespa-patches/*.patch -whitespace -text

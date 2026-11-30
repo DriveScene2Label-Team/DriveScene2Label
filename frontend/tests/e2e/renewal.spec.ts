@@ -64,8 +64,9 @@ test.describe('라벨 수정 (이름 변경·삭제·되돌리기·기록)', () 
     await expect(page.getByRole('tab', { name: /^기록/ })).not.toContainText(/\d/);
   });
 
-  test('⌘/Ctrl+Z는 마지막 수정을 되돌리고, 예측 박스도 이름을 바꿀 수 있다', async ({ page }) => {
+  test('버전 API가 없는 서버에서도 예측 이름 변경과 ⌘/Ctrl+Z가 동작한다', async ({ page }) => {
     await installMockApi(page, { jobSequence: ['COMPLETED'] });
+    await page.route('**/api/auto-label/jobs/41/revisions**', (route) => route.fulfill({ status: 404, json: {} }));
     await page.goto(ws(21, '&job=41'));
     await expect(page.locator('.cam-tile[data-channel="CAM_FRONT"] g[data-source="VESPA"]')).toHaveCount(1);
     const table = page.getByRole('table', { name: /프레임 1의 객체/ });
