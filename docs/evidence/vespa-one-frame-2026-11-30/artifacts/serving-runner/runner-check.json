@@ -1,0 +1,89 @@
+{
+  "verified": true,
+  "runner_seconds": 36.78693247000001,
+  "detector_cameras": {
+    "CAM_FRONT": {
+      "exact_in_order": true,
+      "count": 12,
+      "mode": "backbone",
+      "ordered_prompts_exact": true,
+      "threshold_exact": true
+    },
+    "CAM_FRONT_RIGHT": {
+      "exact_in_order": true,
+      "count": 3,
+      "mode": "backbone",
+      "ordered_prompts_exact": true,
+      "threshold_exact": true
+    },
+    "CAM_BACK_RIGHT": {
+      "exact_in_order": true,
+      "count": 5,
+      "mode": "backbone",
+      "ordered_prompts_exact": true,
+      "threshold_exact": true
+    },
+    "CAM_BACK": {
+      "exact_in_order": true,
+      "count": 12,
+      "mode": "backbone",
+      "ordered_prompts_exact": true,
+      "threshold_exact": true
+    },
+    "CAM_BACK_LEFT": {
+      "exact_in_order": true,
+      "count": 5,
+      "mode": "backbone",
+      "ordered_prompts_exact": true,
+      "threshold_exact": true
+    },
+    "CAM_FRONT_LEFT": {
+      "exact_in_order": true,
+      "count": 8,
+      "mode": "backbone",
+      "ordered_prompts_exact": true,
+      "threshold_exact": true
+    }
+  },
+  "3d_box_count": 24,
+  "3d_comparison_to_replay": {
+    "matched": 24,
+    "missing": 0,
+    "extra": 0,
+    "max_center_delta_m": 0.0,
+    "max_abs_size_delta_m": 0.0,
+    "max_yaw_delta_deg": 0.0,
+    "ordered_boxes_exact": true
+  },
+  "track_ids_valid": true,
+  "rigid_cache_bytes": 13430310,
+  "rigid_cache_sha256_valid": true,
+  "result": "serving-runner/outs/vlm/frame/#out_labels/vlm_frame_scene-0061_8class.json",
+  "stages_completed": {
+    "runtime_import": 1,
+    "class_prior_preparation": 1,
+    "dataset_load": 1,
+    "ground_removal": 1,
+    "detector_model_get": 1,
+    "sam_model_get": 1,
+    "grounding_dino_detection": 6,
+    "sam_inference_postprocess": 6,
+    "mask_refinement": 6,
+    "mask_nms": 6,
+    "image_detection_segmentation": 1,
+    "lidar_reprojection": 1,
+    "cluster_denoising": 1,
+    "dinov2_model_get": 1,
+    "dinov2_features": 1,
+    "multicamera_merge": 1,
+    "velocity_tracking": 1,
+    "tracklet_build": 1,
+    "yaw_estimation": 1,
+    "bbox_inflation": 1,
+    "rigid_cache_save": 1,
+    "object_filtering": 1,
+    "class_assignment": 1,
+    "annotation_mapping": 1,
+    "result_json_write": 1
+  }
+}

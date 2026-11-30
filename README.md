@@ -10,6 +10,10 @@ nuScenes 원본을 올리고, 주행 씬을 찾아 **선택한 씬의 3D 라벨�
 
 기준: **2026-11-18 · `release-version`**. 현재 프론트는 Vercel, 백엔드와 GPU는 로컬 PC, 원본은 AWS S3, 메타데이터·라벨은 RDS에 둡니다. **EC2·ECS·EKS는 이번 MVP에 사용하지 않습니다.** 과거 전체 AWS 운영 명령과 검증 기록은 [별도 이력 문서](docs/aws-deployment-history-2026-11-09.md)로 옮겼습니다.
 
+## VESPA 단일 프레임 서빙 최적화 · 2026-11-30
+
+nuScenes 카메라 6장과 LiDAR 1스윕에서 10종 검출의 영상 특징 계산을 60회에서 6회로 줄였다. 검출 시간 중앙값은 26.88초에서 19.76초로 줄었고, 실제 서빙 요청에서 2D 박스 45개와 3D 박스 24개가 기준 결과와 일치했다. 실험 목적, TensorRT 배치 비교, 기본 설정과 원시 측정값은 [실험 보고서](docs/evidence/vespa-one-frame-2026-11-30/README.md)에 정리했다.
+
 ## 11월 17~18일 최적화·검증 버전
 
 **[최적화 전후 전체 정리: 로그 → 이전 동작 → 변경 코드 → 실측 → 미해결 문제](docs/optimization-before-after-2026-11-19.md)** · [Claude 전달용 PPT 프롬프트](docs/prompts/claude-optimization-ppt-2026-11-19.md). 사용자 제안으로 검토한 스레드·FlashAttention·저정밀도·서빙 엔진과 G3/R3 보류 이유를 구분했습니다. VESPA 모델 상주는 가능하지만 실제 GPU·메모리·복구·3D 검증이 남아 있습니다.

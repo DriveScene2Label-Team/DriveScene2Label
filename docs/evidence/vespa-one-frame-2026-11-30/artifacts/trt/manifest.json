@@ -1,0 +1,19 @@
+{
+  "scope": "one scene-0061 frame, six distinct cameras, car. only, FP32",
+  "warmups": 1,
+  "repeats": 3,
+  "cases": [
+    1,
+    2,
+    3,
+    6
+  ],
+  "source_sha256": "72e514f746c62909c88e37389b8d88138a1ec07f0777d6eed2e2506416ccb619",
+  "threshold": 0.3,
+  "iou_match_threshold": 0.5,
+  "model_revision": "12bdfa3120f3e7ec7b434d90674b3396eccf88eb",
+  "image": "sha256:24778191ef1f438e4d705dc6bd98002271e732f781dce44adc1ae1aa722bfa5e",
+  "prior_engine_sha256": "cba52327868b035bec47aabe0198f1eacf9023acd6c267faced1a3f702f42e14",
+  "boundary": "all 6 cameras; prepared host inputs -> device -> TensorRT -> host arrays",
+  "torch_peaks": "PyTorch CUDA allocator only; excludes TensorRT native/context memory. See engine.json and external GPU sampling."
+}

@@ -1,0 +1,10 @@
+{
+  "version": "ds2l-rigid-v1",
+  "scope": {
+    "scene": "scene-0061",
+    "root": "/tmp/one-frame/nuscenes",
+    "version": "v1.0-mini",
+    "class_mode": 8
+  },
+  "sha256": "2d54659e85ebc0cecce56802e37e522e7e5ae30c38ab21399001a2d6a2d9fc9a"
+}

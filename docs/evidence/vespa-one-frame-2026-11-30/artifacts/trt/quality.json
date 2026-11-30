@@ -1,0 +1,34 @@
+{
+  "trt_b1": {
+    "matched": 6,
+    "missing": 0,
+    "extra": 0,
+    "min_iou": 0.9996433258056641,
+    "max_score_delta": 0.00332564115524292,
+    "raw_parity": false
+  },
+  "trt_b2": {
+    "matched": 6,
+    "missing": 0,
+    "extra": 0,
+    "min_iou": 0.999639093875885,
+    "max_score_delta": 0.0030003786087036133,
+    "raw_parity": false
+  },
+  "trt_b3": {
+    "matched": 6,
+    "missing": 0,
+    "extra": 0,
+    "min_iou": 0.9996348023414612,
+    "max_score_delta": 0.00299835205078125,
+    "raw_parity": false
+  },
+  "trt_b6": {
+    "matched": 6,
+    "missing": 0,
+    "extra": 0,
+    "min_iou": 0.9996370673179626,
+    "max_score_delta": 0.0029601454734802246,
+    "raw_parity": false
+  }
+}

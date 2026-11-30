@@ -1,0 +1,53 @@
+{
+  "trt_b1": {
+    "measure": {
+      "returncode": 0,
+      "seconds": 11.531368197999655
+    }
+  },
+  "trt_b2": {
+    "export": {
+      "returncode": 0,
+      "seconds": 31.326185935000012
+    },
+    "build": {
+      "returncode": 0,
+      "seconds": 107.20247058099994
+    },
+    "measure": {
+      "returncode": 0,
+      "seconds": 10.948891773000014
+    }
+  },
+  "trt_b3": {
+    "export": {
+      "returncode": 0,
+      "seconds": 30.04220734499995
+    },
+    "build": {
+      "returncode": 0,
+      "seconds": 118.74477684400017
+    },
+    "measure": {
+      "returncode": 0,
+      "seconds": 9.446934178999982
+    }
+  },
+  "trt_b6": {
+    "export": {
+      "returncode": 0,
+      "seconds": 36.17188039499979,
+      "started_unix": 1796037770.5682416
+    },
+    "build": {
+      "returncode": 0,
+      "seconds": 137.31175859899986,
+      "started_unix": 1796037806.7486825
+    },
+    "measure": {
+      "returncode": 0,
+      "seconds": 8.870394224999927,
+      "started_unix": 1796037944.0254593
+    }
+  }
+}

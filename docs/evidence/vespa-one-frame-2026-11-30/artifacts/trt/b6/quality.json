@@ -1,0 +1,8 @@
+{
+  "matched": 6,
+  "missing": 0,
+  "extra": 0,
+  "min_iou": 0.9996370673179626,
+  "max_score_delta": 0.0029601454734802246,
+  "raw_parity": false
+}

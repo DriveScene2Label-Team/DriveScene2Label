@@ -1,0 +1,14 @@
+Loaded aligned frame; LiDAR points 26162
+preprocess_reuse-1 remove_ground 0.303
+preprocess_reuse-1 generate_segmentation_masks 11.302
+preprocess_reuse-1 reproject_lidar_to_segmentation 0.183
+preprocess_reuse-1 denoise_object_clusters 0.095
+preprocess_reuse-1 appearance_embed_mask_based 4.356
+preprocess_reuse-1 merge_multicamera_objects 0.206
+preprocess_reuse-1 estimate_velocity_by_appearance_tracking 0.021
+preprocess_reuse-1 estimate_yaw_from_tracking_and_shape 0.002
+preprocess_reuse-1 inflate_bboxes_to_common_size 0.001
+preprocess_reuse-1 filter_objects 0.0
+preprocess_reuse-1 assign_pseudo_class_labels_from_sam_label 0.014
+preprocess_reuse-1 get_scene_pseudo_annotations_by_mapping 0.009
+Completed 1 distinct downstream execution(s)

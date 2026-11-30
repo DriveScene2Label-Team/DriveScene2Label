@@ -1,0 +1,18 @@
+B1 measure started
+B1 measure finished {'returncode': 0, 'seconds': 11.531368197999655}
+B2 export started
+B2 export finished {'returncode': 0, 'seconds': 31.326185935000012}
+B2 build started
+B2 build finished {'returncode': 0, 'seconds': 107.20247058099994}
+B2 measure started
+B2 measure finished {'returncode': 0, 'seconds': 10.948891773000014}
+B3 export started
+B3 export finished {'returncode': 0, 'seconds': 30.04220734499995}
+B3 build started
+B3 build finished {'returncode': 0, 'seconds': 118.74477684400017}
+B3 measure started
+B3 measure finished {'returncode': 0, 'seconds': 9.446934178999982}
+B6 export started
+B6 export finished {'returncode': 0, 'seconds': 31.831768394999926}
+B6 build started
+B6 build finished {'returncode': 1, 'seconds': 117.7461324449996}

@@ -1,0 +1,8 @@
+INFO:     Started server process [1]
+INFO:     [VESPA] job=6130 scene=scene-0061 run=one-frame-run executor=local started
+INFO:     [VESPA_STAGE] job=6130 run=one-frame-run stage=executor event=completed wall_seconds=41.164
+INFO:     [VESPA] job=6130 run=one-frame-run completed boxes=24
+INFO:     [VESPA_STAGE] job=6130 run=one-frame-run stage=result_validation event=completed wall_seconds=0.004
+INFO:     AI method=POST path=/auto-label status=200 elapsed_ms=41180
+INFO:     Shutting down
+INFO:     Finished server process [1]

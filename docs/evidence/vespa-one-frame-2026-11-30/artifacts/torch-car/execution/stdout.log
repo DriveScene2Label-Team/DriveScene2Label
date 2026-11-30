@@ -1,0 +1,4 @@
+Warmup 3.667333 seconds. Archive comparison {'matched': 6, 'missing': 0, 'extra': 0, 'min_iou': 1.0, 'max_score_delta': 0.0, 'raw_parity': True, 'elementwise_equal': {'logits': True, 'pred_boxes': True}}
+Six-camera repeat 1: 2.631715 seconds, 6 boxes
+Six-camera repeat 2: 2.515062 seconds, 6 boxes
+Six-camera repeat 3: 2.536706 seconds, 6 boxes

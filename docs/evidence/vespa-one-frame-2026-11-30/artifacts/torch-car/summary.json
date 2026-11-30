@@ -1,0 +1,149 @@
+{
+  "workload": "One scene-0061 frame, six identical prepared camera inputs per run, car. prompt, synchronized H2D + forward + D2H.",
+  "repeats": 3,
+  "warmups": 1,
+  "model_revision": "12bdfa3120f3e7ec7b434d90674b3396eccf88eb",
+  "image": "sha256:24778191ef1f438e4d705dc6bd98002271e732f781dce44adc1ae1aa722bfa5e",
+  "hardware": "NVIDIA GeForce RTX 5060 Ti",
+  "cases": {
+    "torch_fp32_b1": {
+      "seconds": [
+        2.6317145149996577,
+        2.5150616269997954,
+        2.536706419999973
+      ],
+      "median_seconds": 2.536706419999973,
+      "mean_seconds": 2.5611608539998088,
+      "stable_across_all_three": true,
+      "boxes": [
+        6,
+        6,
+        6
+      ],
+      "quality_vs_archived_torch": {
+        "matched": 6,
+        "missing": 0,
+        "extra": 0,
+        "min_iou": 1.0,
+        "max_score_delta": 0.0,
+        "raw_parity": true,
+        "elementwise_equal": {
+          "logits": true,
+          "pred_boxes": true
+        }
+      },
+      "speedup_vs_torch_median": 1.0,
+      "percent_less_time_vs_torch_median": 0.0
+    },
+    "trt_b1": {
+      "seconds": [
+        1.3180778149999242,
+        1.295857232000344,
+        1.3077998550002121
+      ],
+      "median_seconds": 1.3077998550002121,
+      "mean_seconds": 1.3072449673334934,
+      "stable_across_all_three": true,
+      "boxes": [
+        6,
+        6,
+        6
+      ],
+      "quality_vs_archived_torch": {
+        "matched": 6,
+        "missing": 0,
+        "extra": 0,
+        "min_iou": 0.9996433258056641,
+        "max_score_delta": 0.00332564115524292,
+        "raw_parity": false
+      },
+      "speedup_vs_torch_median": 1.9396747983272729,
+      "percent_less_time_vs_torch_median": 48.44496609110068
+    },
+    "trt_b2": {
+      "seconds": [
+        1.3359420790002332,
+        1.3296027080000385,
+        1.3829541449999851
+      ],
+      "median_seconds": 1.3359420790002332,
+      "mean_seconds": 1.3494996440000857,
+      "stable_across_all_three": true,
+      "boxes": [
+        6,
+        6,
+        6
+      ],
+      "quality_vs_archived_torch": {
+        "matched": 6,
+        "missing": 0,
+        "extra": 0,
+        "min_iou": 0.999639093875885,
+        "max_score_delta": 0.0030003786087036133,
+        "raw_parity": false
+      },
+      "speedup_vs_torch_median": 1.8988146715899128,
+      "percent_less_time_vs_torch_median": 47.33556597376186
+    },
+    "trt_b3": {
+      "seconds": [
+        1.279682041000342,
+        1.3189621999999872,
+        1.328213119999873
+      ],
+      "median_seconds": 1.3189621999999872,
+      "mean_seconds": 1.308952453666734,
+      "stable_across_all_three": true,
+      "boxes": [
+        6,
+        6,
+        6
+      ],
+      "quality_vs_archived_torch": {
+        "matched": 6,
+        "missing": 0,
+        "extra": 0,
+        "min_iou": 0.9996348023414612,
+        "max_score_delta": 0.00299835205078125,
+        "raw_parity": false
+      },
+      "speedup_vs_torch_median": 1.9232593777137796,
+      "percent_less_time_vs_torch_median": 48.00493310534527
+    },
+    "trt_b6": {
+      "seconds": [
+        1.1582144529998004,
+        1.1750623990001259,
+        1.2949435129999074
+      ],
+      "median_seconds": 1.1750623990001259,
+      "mean_seconds": 1.209406788333278,
+      "stable_across_all_three": true,
+      "boxes": [
+        6,
+        6,
+        6
+      ],
+      "quality_vs_archived_torch": {
+        "matched": 6,
+        "missing": 0,
+        "extra": 0,
+        "min_iou": 0.9996370673179626,
+        "max_score_delta": 0.0029601454734802246,
+        "raw_parity": false
+      },
+      "speedup_vs_torch_median": 2.158784437454969,
+      "percent_less_time_vs_torch_median": 53.677635309483776
+    }
+  },
+  "timing": "Host wall clock for six cameras. Host tensor wrappers and output buffers were prepared outside the PyTorch timer. TensorRT creates host wrappers and result arrays inside its timer.",
+  "precision": "FP32 eager parameters and FP32 TensorRT image and output bindings. See each engine build for TF32 settings.",
+  "exclusions": [
+    "model and engine loading",
+    "image reading and preprocessing",
+    "final box postprocessing",
+    "LiDAR",
+    "3D VESPA stages"
+  ],
+  "ordering": "Each implementation ran 1 warmup then 3 repeats consecutively in its own GPU process. Cases were not interleaved."
+}
