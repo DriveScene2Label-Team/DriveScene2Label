@@ -1,11 +1,12 @@
 import { queryOptions } from '@tanstack/react-query';
 import type {
-  CalibratedSensorDto, DatasetDto, EgoPoseDto, GtAnnotationDto, JobResultsDto, JobStatusDto, LabelEditDto, RecordingDto, SampleDetailDto, SampleDto,
+  CalibratedSensorDto, DatasetDto, EgoPoseDto, GtAnnotationDto, JobResultsDto, JobStatusDto, LabelEditDto, LabelRevisionDetailDto,
+  LabelRevisionListDto, RecordingDto, SampleDetailDto, SampleDto, SavedLabelRevisionDto, SaveLabelRevisionRequestDto,
   SceneDto, SceneSearchResponseDto,
 } from './dto';
-import { getJson, qs } from './http';
+import { getJson, postJson, qs } from './http';
 import {
-  gtToBox, toCalibration, toDataset, toEgoPose, toJobResults, toJobStatus, toLabelEdit, toRecording, toSampleFrame, toSampleRef, toScene, toSceneInstances,
+  gtToBox, toCalibration, toDataset, toEgoPose, toJobResults, toJobStatus, toLabelEdit, toLabelRevision, toLabelRevisionSummary, toRecording, toSampleFrame, toSampleRef, toScene, toSceneInstances,
   toSearchResult,
 } from './mappers';
 import type { SampleRef, SensorFile } from './models';
@@ -22,6 +23,8 @@ export const qk = {
   search: (p: SearchParams) => ['sceneSearch', p] as const,
   jobStatus: (jobId: number) => ['jobStatus', jobId] as const,
   jobResults: (jobId: number) => ['jobResults', jobId] as const,
+  labelRevisions: (jobId: number) => ['labelRevisions', jobId] as const,
+  labelRevision: (jobId: number, version: number) => ['labelRevision', jobId, version] as const,
   recordings: (sceneId: number) => ['recordings', sceneId] as const,
   recording: (recordingId: number) => ['recording', recordingId] as const,
   sceneInstances: (sceneId: number) => ['sceneInstances', sceneId] as const,
@@ -122,6 +125,28 @@ export const jobResultsQuery = (jobId: number) =>
     gcTime: 10 * 60_000,
     retry: false,
   });
+
+export const labelRevisionsQuery = (jobId: number) =>
+  queryOptions({
+    queryKey: qk.labelRevisions(jobId),
+    queryFn: ({ signal }) => getJson<LabelRevisionListDto>(`/api/auto-label/jobs/${jobId}/revisions`, signal).then((r) => ({
+      latestVersion: r.latestVersion, revisions: r.revisions.map(toLabelRevisionSummary),
+    })),
+    retry: false,
+  });
+
+export const labelRevisionQuery = (jobId: number, version: number) =>
+  queryOptions({
+    queryKey: qk.labelRevision(jobId, version),
+    queryFn: ({ signal }) => getJson<LabelRevisionDetailDto>(`/api/auto-label/jobs/${jobId}/revisions/${version}`, signal).then(toLabelRevision),
+    staleTime: Infinity,
+    gcTime: 30 * 60_000,
+    retry: false,
+  });
+
+export async function saveLabelRevision(jobId: number, body: SaveLabelRevisionRequestDto): Promise<SavedLabelRevisionDto> {
+  return postJson<SavedLabelRevisionDto>(`/api/auto-label/jobs/${jobId}/revisions`, body);
+}
 
 export const recordingsQuery = (sceneId: number) =>
   queryOptions({

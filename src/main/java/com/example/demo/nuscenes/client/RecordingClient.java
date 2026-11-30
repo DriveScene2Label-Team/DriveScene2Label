@@ -1,5 +1,6 @@
 package com.example.demo.nuscenes.client;
 import com.example.demo.nuscenes.dto.RecordingDtos.*;
+import com.example.demo.nuscenes.dto.LabelRevisionDtos.AiBlueprintRequest;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,5 +18,9 @@ public class RecordingClient {
  }
  public AiResponse export(AiRequest request) {
   return client.post().uri("/recordings").contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON).body(request).retrieve().body(AiResponse.class);
+ }
+ public byte[] blueprint(AiBlueprintRequest request) {
+  return client.post().uri("/recordings/blueprints").contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_OCTET_STREAM)
+   .body(request).retrieve().body(byte[].class);
  }
 }

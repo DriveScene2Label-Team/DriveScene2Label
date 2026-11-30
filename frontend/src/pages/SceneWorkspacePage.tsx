@@ -41,7 +41,7 @@ export default function SceneWorkspacePage() {
   }, [location.search, params.datasetId, params.sceneId, params.sample, params.job, openScene]);
 
   const frames = usePaneFrames('single');
-  const pred = usePredictions(pane.resultJobId, frames.displayed.sample);
+  const pred = usePredictions(pane.resultJobId, frames.displayed.sample, 'single', scene?.id ?? null);
   const undo = useUndoLast();
   usePlaybackLifecycle();
   useWorkspaceShortcuts({

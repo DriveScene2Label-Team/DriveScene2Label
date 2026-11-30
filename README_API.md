@@ -162,7 +162,29 @@ query `includeDeleted=false`(기본). 각 box에 `labelOverride`(라벨 편집 �
 404 job 없음,409 PENDING/RUNNING/FAILED. sampleTokens에 모든 처리 sample이 들어가며 box 없는 sample도 유지한다. boxes는 sampleToken,boxIndex 순서. 결과는 현재 전체 반환이므로 대규모 scene에는 pagination이 후속으로 필요하다.
 `detectionScore=1.0`은 VESPA 고정값이며 calibrated confidence가 아니다. velocity는 원본 변환 출력이며 GT sample_annotation에는 직접 대응 필드가 없다. tracking instanceToken, visibility, lidar/radar point counts는 예측에 존재하지 않는다.
 `predicted_annotation` + sample receipt + artifact + job COMPLETED를 같은 transaction으로 저장한다. 실패 시 전체 rollback 후 별도 transaction으로 FAILED 기록한다. DB 자체가 다운이면 FAILED 기록도 실패하므로 복구 작업이 필요하다.
-Artifact는 metadata만 제공한다. relativePath는 다운로드 URL이 아니다. 최종 JSON artifact 다운로드 endpoint는 현재 없다. Rerun 파일은 artifact가 아니라 9장 recording API로 제공한다. checksum은 FastAPI가 canonical JSON으로 계산한 값이며 파일 bytes SHA와 동일하다고 가정하지 않는다. NPZ는 DB 저장/REST 반환 대상이 아니다.
+Artifact는 metadata만 제공한다. relativePath는 다운로드 URL이 아니다. 기존 FINAL_JSON artifact 자체의 다운로드 endpoint는 없다. 검수용 라벨 JSON은 8-2장의 revision snapshot 다운로드를 사용하고, Rerun 파일은 artifact가 아니라 9장 recording API로 제공한다. checksum은 FastAPI가 canonical JSON으로 계산한 값이며 파일 bytes SHA와 동일하다고 가정하지 않는다. NPZ는 DB 저장/REST 반환 대상이 아니다.
+
+## 8-2. VESPA 라벨 검수 버전
+
+완료된 scene job마다 `label_document`와 불변 `label_revision` snapshot을 관리한다. 첫 목록 조회 시 v0을 만든다. v0의 저장 시각은 `auto_label_job.completed_at`이며, 수정 전 `predicted_annotation.raw_payload`를 복사한다. v1 이상은 저장 시각을 DB UTC로 기록하고, 사용자 화면에서는 KST로 표시한다. 기존 `label_edit`/`label_override`는 변경하지 않는다.
+
+|Method|URL|Body|응답|추가 오류|
+|---|---|---|---|---|
+|GET|`/api/auto-label/jobs/{id}/revisions`|없음|`{revisions: RevisionSummary[],latestVersion}`|404 job 없음,409 작업 미완료|
+|GET|`/api/auto-label/jobs/{id}/revisions/{version}`|없음|`RevisionDetail` (해당 snapshot의 boxes, 삭제 이력, artifacts)|404 version 없음|
+|POST|`/api/auto-label/jobs/{id}/revisions`|아래 `SaveRevisionRequest`|201 `{revision,latestVersion}`|400 box/base 불일치,409 `REVISION_CONFLICT`|
+|GET|`/api/auto-label/jobs/{id}/revisions/{version}/download`|없음|`application/json` attachment|404 version 없음|
+|POST|`/api/auto-label/jobs/{id}/revisions/{version}/blueprint`|현재 프레임 draft ID와 표시 layer|`application/octet-stream` Rerun blueprint|400 draft box 불일치,502/503/504 exporter 오류|
+
+```json
+{"baseVersion":0,"expectedLatestVersion":0,"deletedPredictionIds":[100],"note":"오검출 박스 삭제"}
+```
+
+삭제는 화면 배열 순서가 아니라 DB prediction ID로 처리한다. 새 저장은 선택한 `baseVersion` snapshot에서 삭제 ID를 제외해 다음 version으로 복사한다. `expectedLatestVersion`이 서버의 최신값과 다르면 409를 반환해 동시 저장이 조용히 덮어쓰지 않게 한다. 각 revision에는 원본 JSON payload를 포함한 전체 snapshot이 있어 이전 버전도 계속 불러오고 다운로드할 수 있다. `label_revision_change`에는 삭제된 `predictionId`, `sampleToken`, action을 저장한다.
+
+다운로드 JSON은 `format`, `jobId`, `datasetId`, `sceneName`, `version`, `createdAt`, `note`, `sampleTokens`, 프레임 token별 `results`를 포함한다. 예측 payload의 `prediction_id`는 안정적인 DB box ID다. 파일명은 `{scene}-job-{jobId}-v{version}-labels.json` 형식이다. `createdAt`은 UTC ISO-8601.
+
+v4 Rerun recording은 예측 박스와 각 예측 이름표를 `world/prediction/{predictionId}`, `world/labels/pred/{predictionId}` 경로에 기록한다. 프론트는 선택 version과 draft 삭제 목록으로 blueprint를 생성해 같은 viewer에 적용한다. 이전 v3 recording 파일은 수정하지 않으며, 검수용 v4 recording은 별도로 생성한다.
 
 ## 8-1. Label Edit API (2026-11-05)
 
@@ -281,7 +303,7 @@ Auto-label job_id/execution_token은 둘 다 생략하거나 둘 다 제공하�
 ## 13. 운영 제약 / 실행 / 검증
 
 - MVP는 Spring DB polling worker + FastAPI sync subprocess. VESPA 프로세스 timeout 7200초, Spring read timeout7300초, connect5초. CLIP read timeout30초. timeout 설정은 Spring이 VESPA보다 충분히 길어야 한다.
-- Recording: Spring read timeout `recording.read-timeout`(기본 660s, exporter 600s보다 길게), 파일 root `recording.root`(기본 `/recordings`), 기대 SDK `recording.sdk-version`(0.38.1), `recording.export-version`(ds2l-rrd-v3). RUNNING 도중 종료 복구는 job과 같이 없다.
+- Recording: Spring read timeout `recording.read-timeout`(기본 660s, exporter 600s보다 길게), 파일 root `recording.root`(기본 `/recordings`), 기대 SDK `recording.sdk-version`(0.38.1), `recording.export-version`(ds2l-rrd-v4). RUNNING 도중 종료 복구는 job과 같이 없다.
 - FastAPI `--workers 1`, Spring worker 한 인스턴스를 권장한다. VESPA lock은 프로세스별이다. 여러 Spring worker를 동시에 돌리면 AI busy409로 job FAILED가 될 수 있다.
 - RUNNING 도중 Spring 종료/네트워크 단절 후 자동 lease 복구, retry queue, 취소 API는 없다. 운영 전 복구 정책이 필요하다. 결과를 받지 못해 FAILED여도 AI 파일이 남을 수 있다.
 - VESPA 원본 main의 부분 scene 출력 제한을 외부 vespa_runner.py에서 우회하고 원본 writer 변환 함수를 재사용한다. 원본 저장소는 수정하지 않는다. 자세한 설정은 [VESPA wrapper](ai-server/VESPA.md).

@@ -1,6 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ImageCache } from '@/lib/imageCache';
+import { useLabelRevision } from './labelRevision';
 import { resetWorkspace, useWorkspace } from './workspace';
+
+describe('label revision drafts', () => {
+  it('keeps unsaved deletions attached to their base version when switching versions', () => {
+    useLabelRevision.setState({
+      panes: { single: { jobId: null, version: null, deletedPredictionIds: [], note: '' }, A: { jobId: null, version: null, deletedPredictionIds: [], note: '' }, B: { jobId: null, version: null, deletedPredictionIds: [], note: '' } },
+      stashed: { single: {}, A: {}, B: {} },
+    });
+    const s = useLabelRevision.getState();
+    s.select('single', 101, 0);
+    s.deleteBox('single', 101, 45);
+    s.setNote('single', 101, '오검출 박스 삭제');
+    s.select('single', 101, 1);
+    expect(useLabelRevision.getState().panes.single.deletedPredictionIds).toEqual([]);
+    s.select('single', 101, 0);
+    expect(useLabelRevision.getState().panes.single).toMatchObject({ deletedPredictionIds: [45], note: '오검출 박스 삭제' });
+  });
+});
 
 describe('A/B pane independence', () => {
   beforeEach(() => resetWorkspace());

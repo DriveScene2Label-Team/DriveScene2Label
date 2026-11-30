@@ -13,6 +13,7 @@ import { useWorkspace, type PaneId } from '@/stores/workspace';
 import { RerunViewer } from './RerunViewer';
 
 const RECORDING_STATUS_KO: Record<string, string> = { PENDING: '대기 중', RUNNING: '생성 중', READY: '준비됨', FAILED: '생성 실패' };
+const REVISION_EXPORT = 'ds2l-rrd-v4';
 
 /** Pick the recording to show: the pane's explicit choice, else the newest one for the shown job (or GT-only). */
 export function pickRecording(list: Recording[], jobId: number | null, explicit: number | null): Recording | undefined {
@@ -132,6 +133,12 @@ function RecordingBody({ paneId, scene, enabled }: Props) {
     return (
       <>
         <RerunViewer key={rec.recordingId} paneId={paneId} recording={rec} displayedSampleToken={pane.displayedSampleToken} onFileMissing={onFileMissing} />
+        {rec.jobId != null && rec.exportVersion !== REVISION_EXPORT && (
+          <div className="v3d-upgrade" role="status">
+            <span>이 recording은 박스별 버전 표시를 지원하지 않아요.</span>
+            {createButton('버전 검수용 3D recording 업데이트')}
+          </div>
+        )}
         {/* Not drawn over the viewer (it covered Rerun's own timeline controls); kept for screen readers and tests. */}
         <div className="sr-only" role="status" data-testid="recording-badge">
           3D recording 열림 · {rec.jobId != null ? `GT + 작업 #${rec.jobId} 예측` : 'GT·센서'} · 원본 박스 기준, GT·예측·클래스 이름 표시는 위 버튼을 따라요

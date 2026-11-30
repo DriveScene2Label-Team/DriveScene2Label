@@ -1,9 +1,10 @@
 import type {
-  CalibratedSensorDto, DatasetDto, EgoPoseDto, GtAnnotationDto, JobResultsDto, JobStatusDto, LabelEditDto, PredictionDto,
+  CalibratedSensorDto, DatasetDto, EgoPoseDto, GtAnnotationDto, JobResultsDto, JobStatusDto, LabelEditDto, LabelRevisionChangeDto,
+  LabelRevisionDetailDto, LabelRevisionSummaryDto, PredictionDto,
   RecordingDto, SampleDetailDto, SampleDto, SceneDto, SceneSearchResponseDto, SensorFileDto,
 } from './dto';
 import type {
-  BoxView, Calibration, Dataset, EgoPose, JobResults, JobStatus, LabelEdit, Recording, SampleFrame, SampleRef, Scene, SceneInstances, SearchResult, SensorFile,
+  BoxView, Calibration, Dataset, EgoPose, JobResults, JobStatus, LabelEdit, LabelRevision, LabelRevisionChange, LabelRevisionSummary, Recording, SampleFrame, SampleRef, Scene, SceneInstances, SearchResult, SensorFile,
 } from './models';
 import { classModeFromMapping, gtBaseClass, isClassMode } from '@/lib/classes';
 import type { Mat3 } from '@/lib/geometry/transform';
@@ -147,7 +148,7 @@ export function toJobResults(r: JobResultsDto): JobResults {
 export function toRecording(r: RecordingDto): Recording {
   return {
     recordingId: r.recordingId, datasetId: r.datasetId, sceneId: r.sceneId, sceneToken: r.sceneToken, jobId: r.jobId,
-    status: r.status, sdkVersion: r.sdkVersion, rerunRecordingId: r.rerunRecordingId ?? '', timeline: r.timeline ?? 'sample',
+    status: r.status, sdkVersion: r.sdkVersion, exportVersion: r.exportVersion, rerunRecordingId: r.rerunRecordingId ?? '', timeline: r.timeline ?? 'sample',
     entities: r.entities ?? { lidar: 'world/lidar', ego: 'world/ego', gt: 'world/gt', prediction: null }, samples: [...(r.samples ?? [])].sort((a, b) => a.index - b.index),
     contentUrl: r.status === 'READY' ? r.contentUrl : null, sizeBytes: r.sizeBytes, errorMessage: r.errorMessage, errorCode: r.errorCode ?? null,
     createdAt: time(r.createdAt) ?? 0,
@@ -159,6 +160,28 @@ export function toLabelEdit(e: LabelEditDto): LabelEdit {
     id: e.id, datasetId: e.datasetId, sceneId: e.sceneId, jobId: e.jobId ?? null, targetType: e.targetType, action: e.action, scope: e.scope,
     instanceToken: e.instanceToken ?? null, fromLabel: e.fromLabel, toLabel: e.toLabel ?? null, targetIds: [...(e.targetIds ?? [])],
     sampleTokens: [...(e.sampleTokens ?? [])], count: e.count, createdAt: time(e.createdAt) ?? 0, revertedAt: time(e.revertedAt), revertible: !!e.revertible,
+  };
+}
+
+export function toLabelRevisionSummary(r: LabelRevisionSummaryDto): LabelRevisionSummary {
+  return { ...r, createdAt: time(r.createdAt) ?? 0 };
+}
+
+export function toLabelRevisionChange(c: LabelRevisionChangeDto): LabelRevisionChange {
+  return { predictionId: c.predictionId, sampleToken: c.sampleToken, action: c.action };
+}
+
+export function toLabelRevision(r: LabelRevisionDetailDto): LabelRevision {
+  const results = toJobResults({
+    jobId: r.revision.jobId, datasetId: r.datasetId, mappingName: r.mappingName,
+    coordinateFrame: r.coordinateFrame, scoreType: r.scoreType,
+    sampleTokens: r.sampleTokens, boxes: r.boxes, artifacts: r.artifacts,
+  });
+  return {
+    ...results,
+    revision: toLabelRevisionSummary(r.revision),
+    deletedPredictionIds: [...r.deletedPredictionIds],
+    changes: r.changes.map(toLabelRevisionChange),
   };
 }
 

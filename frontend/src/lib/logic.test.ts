@@ -7,11 +7,16 @@ import { comparisonClass } from './classes';
 import { createJob, elapsedMs, newRunIntent } from './jobs/createJob';
 import { _resetReceiptCache, findReceipt, loadReceipts, receiptsForScene, saveReceipt, unverifiedReceiptsForScene } from './jobs/receipts';
 import { mapRelative, nearestIndex, playbackDelayMs, relativeProgress } from './time/timeline';
+import { formatKstMinute } from './time/formatKst';
 import type { Recording } from '@/api/models';
 
 const t = (us: number[]) => us.map((v, i) => ({ token: `t${i}`, timestampUs: v }));
 
 describe('timestamp playback and relative sync', () => {
+  it('formats saved UTC instants as Korean wall time', () => {
+    expect(formatKstMinute(Date.parse('2026-11-30T05:20:00Z'))).toBe('2026-11-30 14:20');
+    expect(formatKstMinute(Date.parse('2026-11-29T15:00:00Z'))).toBe('2026-11-30 00:00');
+  });
   it('uses the real keyframe gap, scaled by speed, with a fallback for equal timestamps', () => {
     const s = t([0, 500_000, 1_100_000, 1_100_000]);
     expect(playbackDelayMs(s, 0, 1)).toBe(500);
@@ -143,7 +148,7 @@ describe('GT category → VESPA comparison class', () => {
 
 describe('Rerun selection → box key', () => {
   const rec: Recording = {
-    recordingId: 5, datasetId: 1, sceneId: 7, sceneToken: 'scene-tok', jobId: 12, status: 'READY', sdkVersion: '0.38.1',
+    recordingId: 5, datasetId: 1, sceneId: 7, sceneToken: 'scene-tok', jobId: 12, status: 'READY', sdkVersion: '0.38.1', exportVersion: 'ds2l-rrd-v4',
     rerunRecordingId: 'ds2l-recording-5', timeline: 'sample', entities: { lidar: 'world/lidar', ego: 'world/ego', gt: 'world/gt', prediction: 'world/prediction' },
     samples: [
       { index: 0, sampleToken: 's0', timestampUs: 0, lidarPoints: 10, gtAnnotationIds: [11, 12], predictionIds: [900] },
@@ -154,6 +159,8 @@ describe('Rerun selection → box key', () => {
   it('maps entity + instance within the current sample only', () => {
     expect(boxKeyForSelection(rec, 'world/gt', 1, 0)).toBe('GT:1:s0:12');
     expect(boxKeyForSelection(rec, 'world/prediction', 0, 0)).toBe('VESPA:12:1:s0:900');
+    expect(boxKeyForSelection(rec, 'world/prediction/900', -1, 0)).toBe('VESPA:12:1:s0:900');
+    expect(boxKeyForSelection(rec, 'world/prediction/901', 0, 0)).toBeNull();
     expect(boxKeyForSelection(rec, 'world/gt', 1, 1)).toBeNull();
     expect(boxKeyForSelection(rec, 'world/lidar', 0, 0)).toBeNull();
     expect(indexForSample(rec, 's1')).toBe(1);

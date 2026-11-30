@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.routing import APIRoute
-from schemas.recording import RecordingRequest, RecordingResponse
+from schemas.recording import RecordingBlueprintRequest, RecordingRequest, RecordingResponse
 
 
 class CodedValidationRoute(APIRoute):
@@ -26,3 +26,10 @@ router = APIRouter(prefix="/recordings", tags=["recordings"], route_class=CodedV
 def create_recording(body: RecordingRequest, request: Request):
     # Sync route runs in FastAPI's thread pool while the exporter subprocess writes the .rrd.
     return request.app.state.recording_service.export(body)
+
+
+@router.post("/blueprints", responses={422: {"description": "Invalid request"}, 503: {"description": "SDK/config missing"},
+                                      502: {"description": "Blueprint export failed"}, 504: {"description": "Timeout"}})
+def create_blueprint(body: RecordingBlueprintRequest, request: Request):
+    data = request.app.state.recording_service.blueprint(body)
+    return Response(content=data, media_type="application/octet-stream", headers={"X-Content-Type-Options": "nosniff"})

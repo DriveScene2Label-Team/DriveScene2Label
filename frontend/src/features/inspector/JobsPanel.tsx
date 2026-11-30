@@ -14,6 +14,7 @@ import { errorGuide } from '@/lib/errorCodes';
 import { elapsedMs, formatElapsed } from '@/lib/jobs/createJob';
 import { toast } from '@/stores/toast';
 import { useWorkspace, type PaneId } from '@/stores/workspace';
+import { LabelRevisionsPanel } from './LabelRevisionsPanel';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const fmtHM = (t: number) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -114,6 +115,7 @@ export function JobsPanel({ paneId, scene, frameCount, job, paneLabel }: Props) 
         <h3 className="group-title" id={`st-h-${paneId}`}>진행 상태</h3>
         <CurrentJob paneId={paneId} job={job} />
       </section>
+      {pane.resultJobId != null && <LabelRevisionsPanel paneId={paneId} scene={scene} jobId={pane.resultJobId} />}
 
       <section className="group" aria-labelledby={`hist-h-${paneId}`}>
         <h3 className="group-title" id={`hist-h-${paneId}`}>작업 기록</h3>

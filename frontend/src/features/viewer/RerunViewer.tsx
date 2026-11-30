@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { describeError, requestBinary } from '@/api/http';
+import { labelRevisionQuery } from '@/api/queries';
 import type { Recording } from '@/api/models';
 import { useWorkspace, type PaneId } from '@/stores/workspace';
 import { useQueryClient } from '@tanstack/react-query';
+import { useLabelRevision } from '@/stores/labelRevision';
+import { toast } from '@/stores/toast';
 import type { BoxView } from '@/api/models';
 import { boxKeyForSelection, indexForSample, normalizeEntity, objectKeyForBoxKey } from './recordingMap';
 
@@ -19,6 +24,7 @@ interface Props {
 type Phase = 'loading' | 'ready' | 'download-error' | 'viewer-error';
 /** After this long without recording_open the user is offered to re-open (the viewer may be stuck). */
 const STALL_MS = 45_000;
+const REVISION_EXPORT = 'ds2l-rrd-v4';
 
 /**
  * The app's GT / 예측 / 클래스 이름 toggles also apply to the 3D view. The 0.38.1 JS API cannot hide entities, so a
@@ -72,7 +78,16 @@ export function RerunViewer({ paneId, recording, displayedSampleToken, onFileMis
   const requestSample = useWorkspace((s) => s.requestSample);
   const selectBox = useWorkspace((s) => s.selectBox);
   const layers = useWorkspace((s) => s.panes[paneId].layers);
+  const revisionState = useLabelRevision((s) => s.panes[paneId]);
+  const hasSelectedRevision = recording.exportVersion === REVISION_EXPORT && recording.jobId != null
+    && revisionState.jobId === recording.jobId && revisionState.version != null;
+  const revisionQ = useQuery({
+    ...labelRevisionQuery(recording.jobId ?? -1, revisionState.version ?? 0),
+    enabled: hasSelectedRevision && phase === 'ready',
+  });
   const blueprintChannelRef = useRef<{ send_rrd: (b: Uint8Array) => void; close: () => void } | null>(null);
+  const blueprintRequestRef = useRef(0);
+  const blueprintErrorRef = useRef<string | null>(null);
   const qc = useQueryClient();
   const contentUrl = recording.contentUrl;
 
@@ -155,7 +170,9 @@ export function RerunViewer({ paneId, recording, displayedSampleToken, onFileMis
         }));
         offs.push(viewer.on('selection_change', (e) => {
           const rec = recRef.current;
-          const item = e.items.find((i) => i.type === 'entity' && i.instance_id != null);
+          const item = e.items.find((i) => i.type === 'entity' && i.instance_id != null)
+            ?? e.items.find((i) => i.type === 'entity' && rec.entities.prediction != null
+              && normalizeEntity(i.entity_path).startsWith(`${normalizeEntity(rec.entities.prediction)}/`));
           if (!item || item.type !== 'entity') return;
           const key = boxKeyForSelection(rec, normalizeEntity(item.entity_path), item.instance_id ?? -1, currentIdxRef.current);
           const objKey = key ? objectKeyForBoxKey(key, (k) => {
@@ -212,7 +229,7 @@ export function RerunViewer({ paneId, recording, displayedSampleToken, onFileMis
   const bpName = blueprintName(layers);
   useEffect(() => {
     const host = hostRef.current;
-    if (phase !== 'ready') return;
+    if (phase !== 'ready' || (hasSelectedRevision && revisionQ.data)) return;
     let cancelled = false;
     const timers: number[] = [];
     loadBlueprint(bpName).then((bytes) => {
@@ -241,7 +258,59 @@ export function RerunViewer({ paneId, recording, displayedSampleToken, onFileMis
       if (host) host.dataset.blueprint = 'error';
     });
     return () => { cancelled = true; timers.forEach((t) => window.clearTimeout(t)); };
-  }, [bpName, phase, attempt]);
+  }, [bpName, phase, attempt, hasSelectedRevision, revisionQ.data]);
+
+  // A v4 recording has one stable entity path per prediction. Apply the selected immutable snapshot and current
+  // unsaved deletions through a dynamic blueprint, so the point cloud and downloaded JSON use the same version.
+  useEffect(() => {
+    if (phase !== 'ready' || !hasSelectedRevision || !revisionQ.data || revisionState.version == null || recording.jobId == null) return;
+    const host = hostRef.current;
+    const requestId = ++blueprintRequestRef.current;
+    const liveIds = new Set([...revisionQ.data.boxesBySample.values()].flat().map((box) => box.id));
+    const draftIds = revisionState.deletedPredictionIds.filter((id) => liveIds.has(id));
+    const body = {
+      deletedPredictionIds: draftIds,
+      showGt: layers.gt,
+      showPredictions: layers.pred,
+      showNames: layers.names,
+    };
+    let cancelled = false;
+    const timers: number[] = [];
+    requestBinary(`/api/auto-label/jobs/${recording.jobId}/revisions/${revisionState.version}/blueprint`, body)
+      .then((bytes) => {
+        if (cancelled || requestId !== blueprintRequestRef.current || !blueprintChannelRef.current) return;
+        blueprintChannelRef.current.send_rrd(bytes);
+        if (host) {
+          host.dataset.blueprint = `revision-v${revisionState.version}`;
+          delete host.dataset.blueprintError;
+        }
+        blueprintErrorRef.current = null;
+        const viewer = viewerRef.current;
+        for (const delay of [250, 900]) {
+          timers.push(window.setTimeout(() => {
+            const rr = rrIdRef.current;
+            if (cancelled || requestId !== blueprintRequestRef.current || !rr || viewerRef.current !== viewer || !viewer) return;
+            if (viewer.get_active_recording_id() !== rr) viewer.set_active_recording_id(rr);
+            viewer.set_active_timeline(rr, recRef.current.timeline);
+            viewer.set_playing(rr, false);
+            const idx = currentIdxRef.current;
+            if (idx >= 0) {
+              lastSentRef.current = idx;
+              viewer.set_current_time(rr, recRef.current.timeline, idx);
+            }
+          }, delay));
+        }
+      })
+      .catch((err: unknown) => {
+        if (cancelled || requestId !== blueprintRequestRef.current) return;
+        const message = describeError(err);
+        if (host) { host.dataset.blueprint = 'error'; host.dataset.blueprintError = message; }
+        const errorKey = `${recording.jobId}:${revisionState.version}:${message}`;
+        if (blueprintErrorRef.current !== errorKey) toast(`선택한 수정 버전을 3D 화면에 적용하지 못했어요 · ${message}`, 'error');
+        blueprintErrorRef.current = errorKey;
+      });
+    return () => { cancelled = true; timers.forEach((timer) => window.clearTimeout(timer)); };
+  }, [phase, hasSelectedRevision, revisionQ.data, revisionState.version, revisionState.deletedPredictionIds, recording.jobId, layers]);
 
   const reopen = <button type="button" className="btn sm weak" onClick={() => setAttempt((a) => a + 1)} data-testid="reopen-recording">같은 recording 다시 열기</button>;
   return (
