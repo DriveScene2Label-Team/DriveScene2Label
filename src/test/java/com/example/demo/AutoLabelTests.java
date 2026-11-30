@@ -44,13 +44,24 @@ class AutoLabelTests {
     if(MODE.get().equals("fail")) body="{\"detail\":\"VESPA failed\"}";
     if(MODE.get().equals("missing-route")) body="{\"detail\":\"Not Found\"}";
     if(MODE.get().equals("vespa-code")) body="{\"detail\":{\"code\":\"VESPA_EXECUTION_FAILED\",\"message\":\"failed\"}}";
+    if(MODE.get().equals("gpu-busy")) body="{\"detail\":{\"code\":\"GPU_BUSY\",\"message\":\"busy\"}}";
     byte[] bytes=body.getBytes(StandardCharsets.UTF_8);exchange.getResponseHeaders().set("Content-Type","application/json");
-    exchange.sendResponseHeaders(switch(MODE.get()) { case "fail","vespa-code"->502; case "missing-route"->404; default->200; },bytes.length);
+    exchange.sendResponseHeaders(switch(MODE.get()) { case "fail","vespa-code"->502; case "gpu-busy"->503; case "missing-route"->404; default->200; },bytes.length);
     try(var output=exchange.getResponseBody()) { output.write(bytes); }
    }); FakeAi.install(server); server.start();return server;
   } catch(Exception e) { throw new IllegalStateException(e); }
  }
  static Box withName(Box b,String name) { return new Box(b.sampleToken(),b.translation(),b.size(),b.rotation(),b.velocity(),name,b.detectionScore(),b.attributeName()); }
+ @Test void busyGpuReturnsJobToQueueAndLaterCompletes() throws Exception {
+  long job=create("gpu-busy-retry");
+  MODE.set("gpu-busy");
+  new AutoLabelWorker(jobs,client).runNextJob();
+  assertThat(jobs.status(job).status()).isEqualTo("PENDING");
+  assertThat(jdbc.sql("SELECT count(*) FROM predicted_annotation WHERE job_id=:j").param("j",job).query(Long.class).single()).isZero();
+  MODE.set("ok");
+  new AutoLabelWorker(jobs,client).runNextJob();
+  assertThat(jobs.status(job).status()).isEqualTo("COMPLETED");
+ }
  @DynamicPropertySource static void properties(DynamicPropertyRegistry r) { r.add("ai-server.base-url",()->"http://127.0.0.1:"+AI.getAddress().getPort()); }
  @AfterAll static void shutdown() { AI.stop(0); }
  @Autowired MockMvc mvc; @Autowired JdbcClient jdbc; @Autowired AutoLabelService jobs; @Autowired AutoLabelClient client; @Autowired SystemStatusService status;

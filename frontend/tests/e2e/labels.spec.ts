@@ -98,13 +98,24 @@ test('라벨 업로드 → UI 수정 → 저장 → 다시 열기 → 다운로�
 test('업로드 화면은 원본만 받고 등록한 씬으로 연결한다', async ({ page }) => {
   await installMockApi(page);
   await page.route('**/api/label-documents**', (route) => route.fulfill({ json: [] }));
-  await page.route('**/api/dataset-uploads', (route) => route.fulfill({ status: 201, json: { datasetId: 18, sceneCount: 2, version: 'v1.0-mini' } }));
+  const id = '0123456789abcdef0123456789abcdef';
+  const job = { id, status: 'RECEIVING', parts: {}, chunk_bytes: 4 * 1024 * 1024, metrics: {} };
+  await page.route('**/api/data-catalog/uploads', (route) => route.fulfill({ status: 201, json: job }));
+  await page.route(`**/api/data-catalog/uploads/${id}/parts/0`, (route) => {
+    expect(route.request().postDataBuffer()?.toString()).toBe('fixture upload');
+    expect(route.request().headers()['x-chunk-sha256']).toMatch(/^[a-f0-9]{64}$/);
+    return route.fulfill({ json: {} });
+  });
+  await page.route(`**/api/data-catalog/uploads/${id}/complete`, (route) => route.fulfill({ json: {
+    ...job, status: 'COMPLETED', result: { catalog_id: 'nuscenes-18', family: 'nuScenes', created: true, scene_count: 2 },
+  } }));
+  await page.route(`**/api/data-catalog/uploads/${id}/metrics`, (route) => route.fulfill({ json: {} }));
   await page.goto('/labels');
   await expect(page).toHaveURL(/\/uploads$/);
   await expect(page.getByLabel('라벨 JSON 파일')).toHaveCount(0);
   await expect(page.getByText('저장한 라벨', { exact: true })).toHaveCount(0);
   await page.getByLabel('원본 데이터 압축 파일').setInputFiles({ name: 'data.zip', mimeType: 'application/zip', buffer: Buffer.from('fixture upload') });
-  await page.getByRole('button', { name: '데이터셋 업로드', exact: true }).click();
-  await expect(page.getByText('2개 씬을 등록했습니다.')).toBeVisible();
-  await expect(page.getByRole('link', { name: '씬 목록에서 라벨링하기' })).toHaveAttribute('href', '/scenes?dataset=18');
+  await page.getByRole('button', { name: '데이터 업로드', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('2개 씬');
+  await expect(page.getByRole('link', { name: '등록된 데이터셋 열기' })).toHaveAttribute('href', '/datasets/nuscenes-18');
 });

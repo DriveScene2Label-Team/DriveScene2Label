@@ -15,7 +15,7 @@ import tools.jackson.databind.ObjectMapper;
 public final class AiErrors {
  private AiErrors() {}
  private static final ObjectMapper JSON=new ObjectMapper();
- private static final Set<String> FAMILIES=Set.of("VESPA_","RECORDING_","CLIP_","SCENE_NOT_FOUND");
+ private static final Set<String> FAMILIES=Set.of("VESPA_","RECORDING_","CLIP_","GPU_","SCENE_NOT_FOUND");
  public static String code(Throwable e) {
   if(e instanceof RestClientResponseException r) {
    String ai=aiCode(r.getResponseBodyAsString());

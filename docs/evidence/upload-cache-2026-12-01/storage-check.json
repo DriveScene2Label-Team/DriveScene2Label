@@ -1,0 +1,6 @@
+{
+  "available_bytes": 12424617984,
+  "reclaimed_pip_http_cache_gib": 4.594,
+  "disk_guard_http_status": 400,
+  "disk_guard_message": "로컬 디스크 여유가 부족합니다. 현재 11.57GiB, 필요 18.31GiB (압축 파일 크기 × 2 + 9GiB). 공간을 확보한 뒤 다시 시도해 주세요."
+}

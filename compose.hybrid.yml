@@ -9,6 +9,22 @@ x-logging: &hybrid-logging
     max-file: "4"
 
 services:
+  redis-cache:
+    image: redis:8.2-alpine
+    logging: *hybrid-logging
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
+    # Reconstructible results only: no jobs, leases, or large source files.
+    mem_limit: 512m
+    cpus: 0.5
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${REDIS_CACHE_PORT:-16379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
   backend:
     logging: *hybrid-logging
     build: .
@@ -80,6 +96,13 @@ services:
       AI_REQUIRE_GPU: "true"
       # Q3: bounded, process-local exact-text cache; zero restores inference per request.
       CLIP_TEXT_CACHE_SIZE: ${CLIP_TEXT_CACHE_SIZE:-256}
+      REDIS_URL: ${REDIS_URL:-redis://redis-cache:6379/0}
+      DS2L_CACHE_NAMESPACE: ${DS2L_CACHE_NAMESPACE:-ds2l:v1}
+      # Change this revision when replacing the checkpoint, even if its filename is unchanged.
+      CLIP_CACHE_MODEL_REVISION: ${CLIP_CACHE_MODEL_REVISION:-openai-vit-l14-quickgelu-v1}
+      CLIP_CACHE_TTL_SECONDS: ${CLIP_CACHE_TTL_SECONDS:-86400}
+      GPU_GATE_WAIT_SECONDS: ${GPU_GATE_WAIT_SECONDS:-5}
+      GPU_GATE_MAX_WAITERS: ${GPU_GATE_MAX_WAITERS:-8}
       VESPA_DATASET_VERSION: ${NUSCENES_VERSION:-v1.0-mini}
       VESPA_NUM_THREADS: ${VESPA_NUM_THREADS:-1}
       # Each camera image supplies one backbone feature set for its class prompts.

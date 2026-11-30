@@ -33,6 +33,11 @@ public class AutoLabelWorker {
    }
    catch(Exception e) {
     var f=classify(e);
+    if("GPU_BUSY".equals(f.code()) || "VESPA_BUSY".equals(f.code())) {
+     jobs.defer(job);
+     log.info("Auto-label job {} returned to queue code={}",job.id(),f.code());
+     return;
+    }
     log.error("Auto-label job {} failed code={} http={}",job.id(),f.code(),AiErrors.httpStatus(e),e);
     jobs.fail(job,f.code(),f.reason());
    }

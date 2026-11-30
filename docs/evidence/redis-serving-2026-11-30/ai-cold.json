@@ -1,0 +1,1 @@
+{"phase": "cold", "real_gpu_inferences": 1, "first_seconds": 1.3697524420003901, "local_hit_median_seconds": 0.002374855999732972, "identical_responses": 11, "stats": {"enabled": true, "misses": 2, "inferences": 1, "writes": 1, "local_hits": 10}}

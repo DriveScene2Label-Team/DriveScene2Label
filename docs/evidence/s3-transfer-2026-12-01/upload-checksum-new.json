@@ -1,0 +1,52 @@
+{
+  "scope": "real local Vite HTTP upload, S3/RDS matching, Redis generation and cached list; keeps uploaded data",
+  "bytes": 633994,
+  "job": "50570ca85059421394112447dd4268f3",
+  "transfer_seconds": 0.0346099000016693,
+  "status": "COMPLETED",
+  "result": {
+    "catalog_id": "catalog-6",
+    "created": true,
+    "family": "CAMVID",
+    "frame_count": 3
+  },
+  "metrics": {
+    "database_seconds": 0.2784365000006801,
+    "processing_seconds": 1.167322299999796,
+    "s3_archives": [
+      {
+        "dataset_key": "camvid-upload-a4748145d68a21f62fa684d421d1222abcc662a361dff17348b5d849765dd81f",
+        "name": "part-0000.zip",
+        "s3_key": "uploads/catalog/camvid-upload-a4748145d68a21f62fa684d421d1222abcc662a361dff17348b5d849765dd81f/1e03a6e3781df3f3b39c47bfff1d784401fc78d24ecc62145f5f105c0e8f8ce4/part-0000.zip",
+        "sha256": "1e03a6e3781df3f3b39c47bfff1d784401fc78d24ecc62145f5f105c0e8f8ce4",
+        "upload_seconds": 0.3589499999980035,
+        "verification_method": "s3_sha256_full_object",
+        "verified": true,
+        "verified_download_bytes": 0,
+        "verify_seconds": 0.027795800000603776
+      }
+    ],
+    "s3_store_verify_seconds": 0.3877599999977974,
+    "s3_upload_seconds": 0.35953109999900335,
+    "s3_verified_download_bytes": 0,
+    "s3_verify_seconds": 0.027892999998584855,
+    "source_sha256": "ad4df664a0f9d128b67aeb535bf27d20d8d6f09aedf9695489068f393971e9d4",
+    "validation_seconds": 0.15071709999756422
+  },
+  "total_seconds": 1.3951790999999503,
+  "cache": {
+    "generation_changed": true,
+    "source_loads_after_completion": 1,
+    "next_read_hit": true,
+    "datasets_before": 7,
+    "datasets_after": 8
+  },
+  "dataset": {
+    "id": "catalog-6",
+    "family": "CAMVID",
+    "frame_count": 3,
+    "file_count": 7,
+    "annotation_count": 3
+  },
+  "upload_scratch_removed": true
+}

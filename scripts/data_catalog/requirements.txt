@@ -1,0 +1,5 @@
+-r ../../ai-server/requirements-cache.txt
+boto3==1.43.126
+pillow==12.3.0
+psycopg[binary]==3.2.13
+requests==2.32.5

@@ -1,0 +1,36 @@
+{
+  "catalog_id": "catalog-5",
+  "http_files": [
+    {
+      "id": 161,
+      "kind": "camera",
+      "bytes": 204632,
+      "sha256_equal": true
+    },
+    {
+      "id": 162,
+      "kind": "camera",
+      "bytes": 205107,
+      "sha256_equal": true
+    },
+    {
+      "id": 163,
+      "kind": "segmentation",
+      "bytes": 4398,
+      "sha256_equal": true
+    },
+    {
+      "id": 164,
+      "kind": "segmentation",
+      "bytes": 4436,
+      "sha256_equal": true
+    },
+    {
+      "id": 165,
+      "kind": "metadata",
+      "bytes": 3341,
+      "sha256_equal": true
+    }
+  ],
+  "catalog_instances": 7
+}

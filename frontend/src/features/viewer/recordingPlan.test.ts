@@ -3,7 +3,7 @@ import type { Recording } from '@/api/models';
 import { planRecording } from './recordingPlan';
 
 const rec = (recordingId: number, jobId: number | null, status: Recording['status'], createdAt = recordingId, compareJobId: number | null = null): Recording => ({
-  recordingId, datasetId: 1, sceneId: 8, sceneToken: 'scene-tok', jobId, compareJobId, status, sdkVersion: '0.38.1', rerunRecordingId: `r${recordingId}`,
+  recordingId, datasetId: 1, sceneId: 8, sceneToken: 'scene-tok', jobId, compareJobId, status, sdkVersion: '0.38.1', exportVersion: 'ds2l-rrd-v4', rerunRecordingId: `r${recordingId}`,
   timeline: 'sample', entities: { lidar: 'world/lidar', ego: 'world/ego', gt: 'world/gt', prediction: jobId != null ? 'world/prediction' : null },
   samples: [], contentUrl: status === 'READY' ? `/api/recordings/${recordingId}/content` : null, sizeBytes: null, errorMessage: null,
   errorCode: null, createdAt,

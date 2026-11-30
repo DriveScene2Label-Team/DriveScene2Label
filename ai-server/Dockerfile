@@ -21,6 +21,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssh-client 
 RUN python -c "import rerun; assert rerun.__version__ == '0.38.1', rerun.__version__" \
     && /opt/vespa-env/bin/python -c "import rerun; assert rerun.__version__ == '0.21.0', rerun.__version__"
 WORKDIR /app
+COPY ai-server/requirements-cache.txt /tmp/cache.txt
+RUN pip install -r /tmp/cache.txt
 COPY embedding/clip_core.py /app/embedding/clip_core.py
 COPY ai-server/ /app/ai-server/
 WORKDIR /app/ai-server

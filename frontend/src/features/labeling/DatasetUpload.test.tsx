@@ -3,82 +3,62 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
 import { DatasetUpload } from './DatasetUpload';
-import { uploadChunks } from './chunkedUpload';
-vi.mock('./chunkedUpload', () => ({ uploadChunks: vi.fn() }));
+import { uploadCatalog, type CompletedUpload, type UploadJob } from './catalogUpload';
+vi.mock('./catalogUpload', () => ({uploadCatalog:vi.fn()}));
+afterEach(() => vi.resetAllMocks());
 
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
-
-function mockUpload() {
-  const request = {
-    open: vi.fn(), setRequestHeader: vi.fn(), send: vi.fn(),
-    upload: { onprogress: null as ((event: ProgressEvent) => void) | null, onload: null as (() => void) | null },
-    onload: null as (() => void) | null, onerror: null as (() => void) | null, onabort: null as (() => void) | null,
-    status: 201, responseText: JSON.stringify({ datasetId: 7, sceneCount: 10 }),
-  };
-  vi.stubGlobal('XMLHttpRequest', class { constructor() { return request; } });
-  return request;
+function chooseFile(size=1_000_000,name='mixed.zip') {
+  const client=new QueryClient();
+  const invalidate=vi.spyOn(client,'invalidateQueries');
+  render(<MemoryRouter><QueryClientProvider client={client}><DatasetUpload disabled={false}/></QueryClientProvider></MemoryRouter>);
+  const file=new File(['fixture'],name,{type:'application/zip'});
+  Object.defineProperty(file,'size',{value:size});
+  fireEvent.change(screen.getByLabelText('원본 데이터 압축 파일'),{target:{files:[file]}});
+  fireEvent.click(screen.getByRole('button',{name:'데이터 업로드'}));
+  return invalidate;
 }
+const completed: CompletedUpload={result:{catalog_id:'catalog-3',family:'CAMVID',frame_count:24,created:true},
+  metrics:{database_seconds:.4,s3_upload_seconds:1.5},measurement:{total_seconds:3,transfer_seconds:.5,processing_wait_seconds:2.5,sent_bytes:1_000_000,reused_bytes:0}};
 
-function chooseFile(size: number, name = 'mini.zip') {
-  render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><DatasetUpload disabled={false} /></QueryClientProvider></MemoryRouter>);
-  const file = new File(['fixture'], name, { type: 'application/zip' });
-  Object.defineProperty(file, 'size', { value: size });
-  fireEvent.change(screen.getByLabelText('원본 데이터 압축 파일'), { target: { files: [file] } });
-  fireEvent.click(screen.getByRole('button', { name: '데이터셋 업로드' }));
-}
-
-it('tracks multipart transfer separately from server processing and completion', async () => {
-  const request = mockUpload();
-  chooseFile(4_000_000);
-  expect(request.open).toHaveBeenCalledWith('POST', '/api/dataset-uploads');
-  expect(request.send).toHaveBeenCalledWith(expect.any(FormData));
-  act(() => request.upload.onprogress?.({ lengthComputable: true, loaded: 2_000_000, total: 4_000_000 } as ProgressEvent));
-  expect(screen.getByRole('progressbar')).toHaveAttribute('value', '50');
-  expect(screen.getByRole('status')).toHaveTextContent('2 / 4 MB');
-  act(() => request.upload.onload?.());
-  expect(screen.getByRole('status')).toHaveTextContent('파일 전송 완료');
-  expect(screen.getByRole('button', { name: '서버 검증 중…' })).toBeDisabled();
-  expect(screen.queryByText('10개 씬을 등록했습니다.')).not.toBeInTheDocument();
-  act(() => request.onload?.());
-  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('10개 씬을 등록했습니다.'));
-  expect(screen.getByRole('link', { name: '씬 목록에서 라벨링하기' })).toHaveAttribute('href', '/scenes?dataset=7');
+it('routes automatically detected datasets to their catalog and invalidates both lists',async () => {
+  vi.mocked(uploadCatalog).mockResolvedValue(completed);
+  const invalidate=chooseFile();
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('CAMVID'));
+  expect(screen.getByRole('link',{name:'등록된 데이터셋 열기'})).toHaveAttribute('href','/datasets/catalog-3');
+  expect(invalidate).toHaveBeenCalledWith({queryKey:['data-catalog']});
+  expect(invalidate).toHaveBeenCalledWith({queryKey:['datasets']});
+  expect(screen.getByRole('status')).toHaveTextContent('전체 3.00초');
 });
-
-it('explains a gateway timeout without reporting successful registration', async () => {
-  const request = mockUpload();
-  request.status = 502;
-  request.responseText = 'Bad Gateway';
-  chooseFile(4_000_000);
-  act(() => request.onload?.());
-  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('HTTP 502'));
-  expect(screen.getByRole('alert')).toHaveTextContent('씬 목록에서 등록 여부');
-  expect(screen.queryByRole('status')).not.toBeInTheDocument();
+it('shows transfer and server matching as separate phases',async () => {
+  let finish!: (value:CompletedUpload)=>void;
+  vi.mocked(uploadCatalog).mockImplementation((_file,progress,processing) => {
+    progress({loaded:500_000,total:1_000_000,bytesPerSecond:500_000});
+    return new Promise(resolve => {finish=value => {processing({family:'A2D2',phase:'RDS 등록'} as UploadJob);resolve(value);};});
+  });
+  chooseFile();
+  expect(screen.getByRole('progressbar')).toHaveAttribute('value','50');
+  expect(screen.queryByRole('link',{name:'등록된 데이터셋 열기'})).not.toBeInTheDocument();
+  await act(async () => finish(completed));
+  expect(screen.getByRole('status')).toHaveTextContent('등록했습니다');
 });
-
-it('rejects archives over 5GB without starting a request', () => {
-  const request = mockUpload();
-  chooseFile(5_000_000_001);
-  expect(screen.getByRole('alert')).toHaveTextContent('5GB 이하');
-  expect(request.send).not.toHaveBeenCalled();
+it('reports duplicate matching without claiming a new dataset',async () => {
+  vi.mocked(uploadCatalog).mockResolvedValue({...completed,result:{...completed.result,created:false}});
+  chooseFile();
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('기존 데이터셋에 연결'));
 });
-
-it('uses resumable chunks for archives larger than one proxy request', async () => {
-  vi.mocked(uploadChunks).mockResolvedValue({ datasetId: 8, sceneCount: 10 });
-  chooseFile(4_200_000_000);
-  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('10개 씬을 등록했습니다.'));
-  expect(uploadChunks).toHaveBeenCalledWith(expect.any(File), expect.any(Function), expect.any(Function));
+it('shows validation failure without registration success',async () => {
+  vi.mocked(uploadCatalog).mockRejectedValue(new Error('대응 카메라 프레임이 없습니다'));
+  chooseFile();
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('대응 카메라'));
+  expect(screen.queryByRole('link',{name:'등록된 데이터셋 열기'})).not.toBeInTheDocument();
 });
-
-it.each(['v1.0-mini.tgz', 'v1.0-mini.tar.gz'])('uploads %s without ZIP conversion', async (name) => {
-  vi.mocked(uploadChunks).mockResolvedValue({ datasetId: 8, sceneCount: 10 });
-  chooseFile(4_168_148_189, name);
-  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('10개 씬을 등록했습니다.'));
-  expect(uploadChunks).toHaveBeenCalledWith(expect.objectContaining({ name }), expect.any(Function), expect.any(Function));
+it.each([[5_000_000_001,'large.zip'],[100,'data.7z'],[0,'empty.zip']])('rejects invalid input before sending', (size,name) => {
+  chooseFile(size as number,name as string);
+  expect(screen.getByRole('alert')).toBeInTheDocument();
+  expect(uploadCatalog).not.toHaveBeenCalled();
 });
-
-it('rejects unsupported archives before transmission', () => {
-  const request = mockUpload();
-  chooseFile(4_200_000_000, 'v1.0-mini.7z');
-  expect(screen.getByRole('alert')).toHaveTextContent('ZIP, TGZ 또는 TAR.GZ');
-  expect(request.send).not.toHaveBeenCalled();
+it.each(['mini.tgz','mini.tar.gz'])('keeps %s supported',async name => {
+  vi.mocked(uploadCatalog).mockResolvedValue({...completed,result:{catalog_id:'nuscenes-22',family:'NUSCENES',scene_count:10,created:true}});
+  chooseFile(100,name);
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('10개 씬'));
 });

@@ -64,6 +64,7 @@ public class AutoLabelRepository {
   jdbc.sql("UPDATE auto_label_job SET status='COMPLETED',completed_at=now(),result_checksum=:c WHERE id=:j").param("j",job.id()).param("c",result.resultChecksum()).update();
  }
  public void fail(Work job,String code,String reason) { jdbc.sql("UPDATE auto_label_job SET status='FAILED',completed_at=now(),failure_reason=:r,error_code=:c WHERE id=:j AND status='RUNNING' AND execution_token=:t").param("r",reason).param("c",code).param("j",job.id()).param("t",job.executionToken()).update(); }
+ public void defer(Work job) { jdbc.sql("UPDATE auto_label_job SET status='PENDING',started_at=NULL,execution_token=NULL WHERE id=:j AND status='RUNNING' AND execution_token=:t").param("j",job.id()).param("t",job.executionToken()).update(); }
  public Results results(long id,JobStatus status,boolean includeDeleted) {
   var header=jdbc.sql("SELECT mapping_name,coordinate_frame,score_type FROM auto_label_job WHERE id=:j").param("j",id).query(Header.class).single();
   var boxes=jdbc.sql("""

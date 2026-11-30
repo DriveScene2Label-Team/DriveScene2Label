@@ -44,6 +44,17 @@ def test_load_once_and_unit_vectors(client):
     assert c.get("/docs").status_code==200
     assert "psycopg" not in sys.modules and "sqlalchemy" not in sys.modules
 
+def test_busy_gpu_returns_retryable_http_status(client, monkeypatch):
+    from services.gpu_gate import GpuGate
+    gate = GpuGate(timeout=.02)
+    monkeypatch.setattr(clip_service, 'GPU_GATE', gate)
+    c, _, _ = client
+    with gate.hold('vespa'):
+        response = c.post('/embedding/text', json={'text': 'uncached busy request'})
+    assert response.status_code == 503
+    assert response.headers['retry-after'] == '2'
+    assert response.json()['detail']['code'] == 'GPU_BUSY'
+
 
 def test_errors(client):
     c,_,root=client

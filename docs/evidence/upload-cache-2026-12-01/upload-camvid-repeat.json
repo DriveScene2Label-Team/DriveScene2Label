@@ -1,0 +1,35 @@
+{
+  "scope": "real local Vite HTTP upload, S3/RDS matching, Redis generation and cached list; keeps uploaded data",
+  "bytes": 422594,
+  "job": "43221869e08c46c1b2a36e68c2a94851",
+  "transfer_seconds": 0.05894629999966128,
+  "status": "COMPLETED",
+  "result": {
+    "catalog_id": "catalog-5",
+    "created": false,
+    "family": "CAMVID",
+    "frame_count": 2
+  },
+  "metrics": {
+    "deduplicated": true,
+    "processing_seconds": 0.20211600000038743,
+    "source_sha256": "925d5ad8a65f13f7aa90bed8c0053f6b3eba2267f56b5e5a61324f981b64750b",
+    "validation_seconds": 0.0906369000003906
+  },
+  "total_seconds": 0.4853562999996939,
+  "cache": {
+    "generation_changed": true,
+    "source_loads_after_completion": 1,
+    "next_read_hit": true,
+    "datasets_before": 7,
+    "datasets_after": 7
+  },
+  "dataset": {
+    "id": "catalog-5",
+    "family": "CAMVID",
+    "frame_count": 2,
+    "file_count": 5,
+    "annotation_count": 2
+  },
+  "upload_scratch_removed": true
+}

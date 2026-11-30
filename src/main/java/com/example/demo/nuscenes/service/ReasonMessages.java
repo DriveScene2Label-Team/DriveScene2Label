@@ -34,6 +34,7 @@ public final class ReasonMessages {
   Map.entry("VESPA_REMOTE_NOT_READY","원격 클러스터에 VESPA 스크립트·설정·Slurm 명령이 준비되지 않았어요."),
   Map.entry("VESPA_WORKER_DISABLED","서버의 라벨 작업 worker가 꺼져 있어요."),
   Map.entry("VESPA_BUSY","AI 서버가 다른 VESPA 작업을 실행 중이었어요."),
+  Map.entry("GPU_BUSY","GPU가 다른 작업을 처리 중입니다. 잠시 후 다시 시도해 주세요."),
   Map.entry("VESPA_DATA_NOT_READY","AI 서버의 nuScenes 메타데이터를 읽지 못했어요."),
   Map.entry("VESPA_LAUNCH_FAILED","VESPA 실행을 시작하지 못했어요."),
   Map.entry("VESPA_EXECUTION_FAILED","VESPA 실행이 실패했어요. AI 서버 실행 로그를 확인해 주세요."),

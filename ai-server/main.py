@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from routers import auto_label, embedding, recording, system
+from services.gpu_gate import GPU_GATE, GpuBusy
 from services.clip_service import ClipService, ClipError
 from services.vespa_service import VespaService, VespaError
 from services.recording_service import RecordingService, RecordingError
@@ -51,6 +52,16 @@ app.include_router(embedding.router)
 app.include_router(auto_label.router)
 app.include_router(recording.router)
 app.include_router(system.router)
+
+@app.exception_handler(GpuBusy)
+async def gpu_busy_handler(request, exc):
+    return JSONResponse(status_code=503, headers={'Retry-After': '2'},
+                        content={'detail': {'code': exc.code, 'message': str(exc)}})
+
+@app.get('/runtime/cache', tags=['health'])
+def cache_status(request: Request):
+    return {'gpu_gate': GPU_GATE.snapshot(),
+            'clip_cache': request.app.state.clip_service.shared_cache.snapshot()}
 
 @app.exception_handler(ClipError)
 async def clip_error_handler(request: Request, exc: ClipError):

@@ -8,13 +8,19 @@ import { defineConfig, loadEnv } from 'vite';
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const target = env.API_PROXY_TARGET || 'http://127.0.0.1:8080';
+  const cameraTarget = env.CAMERA_API_PROXY_TARGET || 'http://127.0.0.1:8088';
+  const proxy = {
+    '/api/data-catalog': { target: cameraTarget, changeOrigin: true },
+    '/api/camera-catalog': { target: cameraTarget, changeOrigin: true },
+    '/api': { target, changeOrigin: false },
+  };
   return {
     plugins: [react(), tailwindcss()],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     // The Rerun viewer loads its .wasm via `new URL(..., import.meta.url)`; pre-bundling would break that path.
     optimizeDeps: { exclude: ['@rerun-io/web-viewer'] },
-    server: { port: 5173, proxy: { '/api': { target, changeOrigin: false } } },
-    preview: { port: 4173, proxy: { '/api': { target, changeOrigin: false } } },
+    server: { port: 5173, proxy },
+    preview: { port: 4173, proxy },
     build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
   };
 });

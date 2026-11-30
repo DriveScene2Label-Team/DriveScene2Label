@@ -1,0 +1,18 @@
+{
+  "scope": "real cache outage; catalog reads fall back to RDS and new CLIP text still runs",
+  "catalog_equal": true,
+  "catalog_seconds": 0.2932123999999021,
+  "ai": {
+    "dimension": 768,
+    "valid": true
+  },
+  "catalog_cache": {
+    "enabled": true,
+    "misses": 23,
+    "source_loads": 8,
+    "writes": 7,
+    "hits": 29,
+    "errors": 1
+  },
+  "recovered": true
+}

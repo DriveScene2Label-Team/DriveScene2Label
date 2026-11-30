@@ -1,0 +1,270 @@
+{
+  "frames_checked": 33,
+  "pixels_checked": 5702400,
+  "frames": [
+    {
+      "dataset": "catalog-1",
+      "frame_id": 1,
+      "pixels": 172800,
+      "class_count": 10,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 2,
+      "pixels": 172800,
+      "class_count": 10,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 3,
+      "pixels": 172800,
+      "class_count": 10,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 4,
+      "pixels": 172800,
+      "class_count": 10,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 5,
+      "pixels": 172800,
+      "class_count": 11,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 6,
+      "pixels": 172800,
+      "class_count": 11,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 7,
+      "pixels": 172800,
+      "class_count": 11,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 8,
+      "pixels": 172800,
+      "class_count": 10,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 9,
+      "pixels": 172800,
+      "class_count": 11,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 10,
+      "pixels": 172800,
+      "class_count": 11,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 11,
+      "pixels": 172800,
+      "class_count": 11,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 12,
+      "pixels": 172800,
+      "class_count": 11,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 13,
+      "pixels": 172800,
+      "class_count": 11,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 14,
+      "pixels": 172800,
+      "class_count": 11,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 15,
+      "pixels": 172800,
+      "class_count": 11,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 16,
+      "pixels": 172800,
+      "class_count": 11,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 17,
+      "pixels": 172800,
+      "class_count": 11,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 18,
+      "pixels": 172800,
+      "class_count": 11,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 19,
+      "pixels": 172800,
+      "class_count": 11,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 20,
+      "pixels": 172800,
+      "class_count": 11,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 21,
+      "pixels": 172800,
+      "class_count": 11,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 22,
+      "pixels": 172800,
+      "class_count": 11,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 23,
+      "pixels": 172800,
+      "class_count": 11,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-1",
+      "frame_id": 24,
+      "pixels": 172800,
+      "class_count": 11,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-4",
+      "frame_id": 49,
+      "pixels": 172800,
+      "class_count": 10,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-4",
+      "frame_id": 50,
+      "pixels": 172800,
+      "class_count": 10,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-4",
+      "frame_id": 51,
+      "pixels": 172800,
+      "class_count": 10,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-4",
+      "frame_id": 52,
+      "pixels": 172800,
+      "class_count": 10,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-5",
+      "frame_id": 53,
+      "pixels": 172800,
+      "class_count": 10,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-5",
+      "frame_id": 54,
+      "pixels": 172800,
+      "class_count": 10,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-6",
+      "frame_id": 55,
+      "pixels": 172800,
+      "class_count": 10,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-6",
+      "frame_id": 56,
+      "pixels": 172800,
+      "class_count": 10,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    },
+    {
+      "dataset": "catalog-6",
+      "frame_id": 57,
+      "pixels": 172800,
+      "class_count": 10,
+      "all_pixels_match": true,
+      "original_hash_unchanged": true
+    }
+  ]
+}

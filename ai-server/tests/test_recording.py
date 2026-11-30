@@ -77,11 +77,13 @@ def test_real_export_with_comparison_job(service, tmp_path):
     assert [(s.prediction_boxes, s.comparison_boxes) for s in result.samples] == [(2, 0), (2, 1), (2, 1)]
     _, counts, _, rows = read_back(service.output_root / result.relative_path)
     assert counts["/world/comparison"] == {0: 0, 1: 1, 2: 1}  # written every sample so latest-at clears it
-    assert counts["/world/prediction"] == {0: 2, 1: 2, 2: 2}
+    for i, sample in enumerate(body["samples"]):
+        for box in sample["predictions"]:
+            assert counts[f"/world/prediction/{box['id']}"] == {i: 1}
     assert column(rows, "/world/comparison", "Boxes3D:labels", 1) == ["compare car"]
     # Red (0xFF3B30, RGBA-packed), apart from the GT yellow and the cyan of the shown job's predictions.
     assert column(rows, "/world/comparison", "Boxes3D:colors", 1) == [0xFF3B30FF]
-    assert column(rows, "/world/prediction", "Boxes3D:colors", 1)[0] != 0xFF3B30FF
+    assert column(rows, "/world/prediction/1501", "Boxes3D:colors", 1)[0] != 0xFF3B30FF
     with pytest.raises(ValueError):
         RecordingRequest(**{**body, "compare_job_id": None})  # comparison boxes need compare_job_id
     with pytest.raises(ValueError):

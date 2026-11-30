@@ -66,6 +66,7 @@ public class AutoLabelService {
   return new Created(old.id(),repo.status(old.id()).orElseThrow().status());
  }
  public Optional<Work> claim() { return tx.execute(s->repo.claim()); }
+ public void defer(Work job) { tx.executeWithoutResult(status->repo.defer(job)); }
  public JobStatus status(long id) { return repo.status(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Job not found")); }
  public List<JobStatus> byScene(long sceneId) {
   if(sceneId<=0) throw bad("sceneId must be positive");

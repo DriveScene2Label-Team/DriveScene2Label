@@ -3,6 +3,7 @@ import { MoreMenu } from '@/components/MoreMenu';
 import { DataOriginBadge } from '@/features/system/DataOriginBadge';
 import { useLayout } from '@/stores/layout';
 import { toast } from '@/stores/toast';
+import type { ReactNode } from 'react';
 
 export type WorkspaceMode = 'camlidar' | 'cams' | 'compare';
 const MODES: Array<[WorkspaceMode, string]> = [['camlidar', '카메라 + 3D'], ['cams', '카메라'], ['compare', '비교']];
@@ -15,6 +16,9 @@ interface Props {
   backLabel: string;
   onBack: () => void;
   datasetId: number | null;
+  modes?: Array<[WorkspaceMode, string]>;
+  originBadge?: ReactNode;
+  workspaceMenu?: boolean;
 }
 
 export async function copyCurrentLink(): Promise<void> {
@@ -26,7 +30,7 @@ export async function copyCurrentLink(): Promise<void> {
   }
 }
 
-export function WorkspaceToolbar({ title, sub, mode, onMode, backLabel, onBack, datasetId }: Props) {
+export function WorkspaceToolbar({ title, sub, mode, onMode, backLabel, onBack, datasetId, modes = MODES, originBadge, workspaceMenu = true }: Props) {
   const hidden = useLayout((s) => s.inspectorHidden);
   const setHidden = useLayout((s) => s.setInspectorHidden);
   return (
@@ -39,13 +43,13 @@ export function WorkspaceToolbar({ title, sub, mode, onMode, backLabel, onBack, 
         </div>
       </div>
       <div className="seg tb-modes" role="group" aria-label="보기 방식">
-        {MODES.map(([m, l]) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => onMode(m)}>{l}</button>)}
+        {modes.map(([m, l]) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => onMode(m)}>{l}</button>)}
       </div>
       <div className="tb-right">
-        <DataOriginBadge datasetId={datasetId} />
+        {originBadge === undefined ? <DataOriginBadge datasetId={datasetId} /> : originBadge}
         <button type="button" className="icon-btn" data-action="copy-link" onClick={() => void copyCurrentLink()} aria-label="링크 복사" title="현재 씬, 보기, 프레임이 담긴 링크 복사"><Icon name="link" /></button>
         <button type="button" className="icon-btn" aria-pressed={!hidden} onClick={() => setHidden(!hidden)} aria-label="인스펙터 보기" title="인스펙터 (\)"><Icon name="sidebar" /></button>
-        <MoreMenu workspace />
+        <MoreMenu workspace={workspaceMenu} />
       </div>
     </header>
   );

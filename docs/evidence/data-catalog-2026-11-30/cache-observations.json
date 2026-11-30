@@ -1,0 +1,52 @@
+{
+  "scope": "Existing disk cache, three repeated HTTP requests; RDS queried on every HTTP call. OS/browser cold cache not simulated.",
+  "cases": {
+    "dataset_list": {
+      "runs": [
+        {
+          "seconds": 0.14166929999919375,
+          "bytes": 3109,
+          "sha256": "2d4f6044a7d4a7e837b825d9db8450a2759a4bba5e6f61fc03fc7111f906b277"
+        },
+        {
+          "seconds": 0.12626669999917794,
+          "bytes": 3109,
+          "sha256": "2d4f6044a7d4a7e837b825d9db8450a2759a4bba5e6f61fc03fc7111f906b277"
+        },
+        {
+          "seconds": 0.13114210000094317,
+          "bytes": 3109,
+          "sha256": "2d4f6044a7d4a7e837b825d9db8450a2759a4bba5e6f61fc03fc7111f906b277"
+        }
+      ],
+      "median_seconds": 0.13114210000094317
+    },
+    "camera_image": {
+      "runs": [
+        {
+          "seconds": 0.1149184999994759,
+          "bytes": 3817263,
+          "sha256": "1ea14036742fe8b453add67ce6a09b7f306de21d2a0906c90568e1e7b7ec15cc"
+        },
+        {
+          "seconds": 0.11590690000048198,
+          "bytes": 3817263,
+          "sha256": "1ea14036742fe8b453add67ce6a09b7f306de21d2a0906c90568e1e7b7ec15cc"
+        },
+        {
+          "seconds": 0.13271259999964968,
+          "bytes": 3817263,
+          "sha256": "1ea14036742fe8b453add67ce6a09b7f306de21d2a0906c90568e1e7b7ec15cc"
+        }
+      ],
+      "median_seconds": 0.11590690000048198
+    }
+  },
+  "disk_bytes": {
+    "datasets": 74816702,
+    "archives": 109754402,
+    "restored": 74816702,
+    "restored-archives": 74843774,
+    "uploads": 69823244
+  }
+}

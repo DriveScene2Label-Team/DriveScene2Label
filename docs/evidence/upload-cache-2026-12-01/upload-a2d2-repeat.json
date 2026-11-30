@@ -1,0 +1,35 @@
+{
+  "scope": "real local Vite HTTP upload, S3/RDS matching, Redis generation and cached list; keeps uploaded data",
+  "bytes": 34910584,
+  "job": "734b29b3f821453f9ab4f94ed914ee68",
+  "transfer_seconds": 0.3020808000001125,
+  "status": "COMPLETED",
+  "result": {
+    "catalog_id": "catalog-3",
+    "created": false,
+    "family": "A2D2",
+    "frame_count": 8
+  },
+  "metrics": {
+    "deduplicated": true,
+    "processing_seconds": 0.8300987000002351,
+    "source_sha256": "90cd79ef84fa302d8e36bbcb0f775fd492202ec16114a95b4eec44a79926bbfc",
+    "validation_seconds": 0.7056150999997044
+  },
+  "total_seconds": 1.2739858999993885,
+  "cache": {
+    "generation_changed": true,
+    "source_loads_after_completion": 1,
+    "next_read_hit": true,
+    "datasets_before": 7,
+    "datasets_after": 7
+  },
+  "dataset": {
+    "id": "catalog-3",
+    "family": "A2D2",
+    "frame_count": 8,
+    "file_count": 35,
+    "annotation_count": 62
+  },
+  "upload_scratch_removed": true
+}

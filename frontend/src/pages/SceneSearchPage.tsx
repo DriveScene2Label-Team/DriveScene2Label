@@ -170,6 +170,7 @@ export function SceneSearchPage() {
         <div className="tb-left"><AppMark to={searchUrl(datasetId)} /></div>
         <div />
         <div className="tb-right">
+          <Link className="btn plain" to="/datasets">데이터 목록</Link>
           <Link className="btn primary" to="/uploads">데이터 업로드</Link>
           {picking
             ? <button type="button" className="btn plain" onClick={() => { setPicking(false); setPicked([]); }}>선택 취소</button>

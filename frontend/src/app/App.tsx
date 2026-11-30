@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { createBrowserRouter, Navigate, RouterProvider, useSearchParams } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation, useSearchParams } from 'react-router';
 import { IconSprite } from '@/components/Icon';
 import { ThemeSync } from '@/components/ThemeSync';
 import { ToastHost } from '@/components/ToastHost';
@@ -15,6 +15,16 @@ const SceneWorkspacePage = lazy(() => import('@/pages/SceneWorkspacePage'));
 const SceneComparePage = lazy(() => import('@/pages/SceneComparePage'));
 const LabelEditorPage = lazy(() => import('@/pages/LabelEditorPage'));
 const DatasetUploadPage = lazy(() => import('@/pages/DatasetUploadPage'));
+const CameraDatasetPage = lazy(() => import('@/pages/CameraDatasetPage'));
+const CameraWorkspacePage = lazy(() => import('@/pages/CameraWorkspacePage'));
+const DatasetCatalogPage = lazy(() => import('@/pages/DatasetCatalogPage'));
+const DatasetDetailPage = lazy(() => import('@/pages/DatasetDetailPage'));
+
+function RouteServices() {
+  const { pathname } = useLocation();
+  // The camera catalog has its own API/cache namespace, independent of nuScenes jobs.
+  return <>{!pathname.startsWith('/camera-datasets') && !pathname.startsWith('/datasets') && <InstanceWatcher />}<Outlet /></>;
+}
 
 function LegacyLabelRoute() {
   const [params] = useSearchParams();
@@ -23,7 +33,7 @@ function LegacyLabelRoute() {
 
 const loading = <div className="page-state" role="status"><span className="spinner" aria-hidden="true" /></div>;
 
-const router = createBrowserRouter([{ errorElement: <RouteErrorPage />, children: [
+const router = createBrowserRouter([{ element: <RouteServices />, errorElement: <RouteErrorPage />, children: [
   { path: '/', element: <Navigate to="/scenes" replace /> },
   { path: '/scenes', element: <SceneSearchPage /> },
   { path: '/scenes/:sceneId', element: <Suspense fallback={loading}><SceneWorkspacePage /></Suspense> },
@@ -31,6 +41,11 @@ const router = createBrowserRouter([{ errorElement: <RouteErrorPage />, children
   { path: '/uploads', element: <Suspense fallback={loading}><DatasetUploadPage /></Suspense> },
   { path: '/labels', element: <Suspense fallback={loading}><LegacyLabelRoute /></Suspense> },
   { path: '/label-files', element: <Suspense fallback={loading}><LabelEditorPage /></Suspense> },
+  { path: '/datasets', element: <Suspense fallback={loading}><DatasetCatalogPage /></Suspense> },
+  { path: '/datasets/:catalogId', element: <Suspense fallback={loading}><DatasetDetailPage /></Suspense> },
+  { path: '/camera-datasets', element: <Navigate to="/datasets" replace /> },
+  { path: '/camera-datasets/kitti/frames', element: <Suspense fallback={loading}><CameraDatasetPage /></Suspense> },
+  { path: '/camera-datasets/kitti', element: <Suspense fallback={loading}><CameraWorkspacePage /></Suspense> },
   { path: '*', element: <Navigate to="/scenes" replace /> },
 ]}]);
 
@@ -43,7 +58,6 @@ export function App() {
     <QueryClientProvider client={client}>
       <IconSprite />
       <ThemeSync />
-      <InstanceWatcher />
       <RouterProvider router={router} />
       <ToastHost />
     </QueryClientProvider>

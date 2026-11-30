@@ -2,6 +2,8 @@ package com.example.demo.nuscenes.service;
 
 import java.util.*;
 import com.example.demo.nuscenes.repository.ImageEmbeddingRepository;
+import com.example.demo.nuscenes.client.AiErrors;
+import org.springframework.web.client.RestClientException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -104,6 +106,9 @@ public class DatasetSearchIndexService {
     previous=ids;
    }
   } catch(Exception error) {
+   if(error instanceof RestClientException && "GPU_BUSY".equals(AiErrors.code(error))) {
+    finish(work,"PENDING",null); outcome="gpu_busy"; return;
+   }
    org.slf4j.LoggerFactory.getLogger(getClass()).error("Search indexing failed for dataset {}",work.datasetId(),error);
    finish(work,"FAILED","이미지 검색 준비에 실패했습니다. GPU·AI 서버와 원본 파일 상태를 확인한 뒤 다시 시도해 주세요.");
   } finally {

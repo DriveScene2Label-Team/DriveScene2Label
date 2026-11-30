@@ -14,6 +14,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "embedding"))
 import clip_core
 from schemas.embedding import EmbeddingResponse, ImageBatchEmbeddingResponse, ImageBatchItem, ImageEmbeddingError
 from services.gpu_health import gpu_available
+from services.gpu_gate import GPU_GATE, GpuBusy
+from services.result_cache import JsonCache
+import hashlib
+import importlib.metadata
 
 logger = logging.getLogger(__name__)
 # uvicorn's logger is the one that reaches `docker logs` (see main.py), which scripts/hybrid/measurement.py collects.
@@ -33,6 +37,17 @@ class ClipService:
         if not 0 <= self.text_cache_size <= 4096:
             raise ValueError("CLIP_TEXT_CACHE_SIZE must be between 0 and 4096")
         self.text_cache = OrderedDict()
+        self.shared_cache = JsonCache('clip-text')
+        self.cache_revision = os.environ.get('CLIP_CACHE_MODEL_REVISION', '')
+        self.cache_ttl = int(os.environ.get('CLIP_CACHE_TTL_SECONDS', '86400'))
+        if not 1 <= self.cache_ttl <= 604800:
+            raise ValueError('CLIP cache TTL must be between 1 second and 7 days')
+        try:
+            package_version = importlib.metadata.version('open_clip_torch')
+        except importlib.metadata.PackageNotFoundError:
+            package_version = 'unavailable'
+        self.cache_identity = [clip_core.MODEL_NAME, clip_core.PRETRAINED, self.cache_revision,
+            package_version, torch.__version__, hashlib.sha256(Path(clip_core.__file__).read_bytes()).hexdigest()]
         self.image_root = Path(os.environ.get("CLIP_IMAGE_ROOT", os.environ.get("NUSCENES_ROOT", "/data/nuscenes")))
         # Crops per forward pass in /embedding/images (64 images x 2 crops by default). Lower it if VRAM is short.
         self.max_crops = max(1, int(os.environ.get("CLIP_MAX_CROPS_PER_FORWARD", "128")))
@@ -44,7 +59,8 @@ class ClipService:
             raise ClipError(503, "GPU_UNAVAILABLE", "The NVIDIA GPU is unavailable; recover the host GPU and restart AI.")
         # Preserve availability-based cuda -> mps -> cpu selection.
         self.device = clip_core.available_devices()[0]
-        self.model, self.preprocess, self.tokenizer = clip_core.load_model(self.device)
+        with GPU_GATE.hold('clip-load'):
+            self.model, self.preprocess, self.tokenizer = clip_core.load_model(self.device)
         logger.info("CLIP loaded once on %s", self.device)
 
     def close(self):
@@ -66,35 +82,79 @@ class ClipService:
     def encode_text(self, text):
         started = time.perf_counter()
         try:
+            key = self.shared_cache.key([self.cache_identity, text])
+            source, vector = 'miss', None
             with self.lock:
-                locked = time.perf_counter()
                 # Readiness still applies to cache hits, including a lost GPU.
                 self._ready()
                 vector = self.text_cache.get(text) if self.text_cache_size else None
-                cache = "hit" if vector is not None else "miss" if self.text_cache_size else "disabled"
-                encoded = time.perf_counter()
-                if vector is None:
-                    vector = clip_core.encode_text(self.model, self.tokenizer, text, self.device)
-                gpu_finished = time.perf_counter()
-                response = self._response(vector, "clip-text-tokenizer")
-                # Exact text only: case/whitespace/tokenizer behavior is unchanged.
-                # Validation precedes insertion, so failed results are never cached.
-                if self.text_cache_size:
-                    if cache == "miss":
-                        self.text_cache[text] = vector.detach().clone()
+                if vector is not None:
                     self.text_cache.move_to_end(text)
-                    while len(self.text_cache) > self.text_cache_size:
-                        self.text_cache.popitem(last=False)
-                count = len(self.text_cache)
-            stage_log.info("[CLIP_STAGE] stage=text_embed cache=%s count=%s lock_wait_ms=%.3f encode_ms=%.3f handler_ms=%.3f",
-                           cache, count, (locked-started)*1000, (gpu_finished-encoded)*1000,
-                           (time.perf_counter()-started)*1000)
+                    source = 'local'
+            if vector is None and self.cache_revision:
+                vector = self._shared_vector(key)
+                if vector is not None:
+                    source = 'redis'
+            encode_seconds = 0.0
+            if vector is None:
+                # Cache hits bypass the GPU gate. Recheck after waiting so identical
+                # requests in this single AI worker execute only once.
+                with GPU_GATE.hold('clip-text'), self.lock:
+                    self._ready()
+                    vector = self.text_cache.get(text) if self.text_cache_size else None
+                    if vector is not None:
+                        source = 'local'
+                    if vector is None and self.cache_revision:
+                        vector = self._shared_vector(key)
+                        if vector is not None:
+                            source = 'redis'
+                    if vector is None:
+                        self.shared_cache._count('inferences')
+                        encoded = time.perf_counter()
+                        vector = clip_core.encode_text(self.model, self.tokenizer, text, self.device)
+                        encode_seconds = time.perf_counter() - encoded
+                        self._response(vector, 'clip-text-tokenizer')
+                        if self.cache_revision:
+                            self.shared_cache.put(key, vector.tolist(), self.cache_ttl)
+                    self._remember(text, vector)
+            else:
+                with self.lock:
+                    self._remember(text, vector)
+            response = self._response(vector, 'clip-text-tokenizer')
+            if source != 'miss':
+                self.shared_cache._count(source + '_hits')
+            cache = 'hit' if source != 'miss' else 'miss' if self.text_cache_size or self.cache_revision else 'disabled'
+            stage_log.info('[CLIP_STAGE] stage=text_embed cache=%s source=%s encode_ms=%.3f handler_ms=%.3f',
+                           cache, source, encode_seconds*1000, (time.perf_counter()-started)*1000)
             return response
-        except ClipError:
+        except (ClipError, GpuBusy):
             raise
         except Exception as exc:
-            logger.exception("CLIP text inference failed")
-            raise ClipError(500, "CLIP_INFERENCE_FAILED", "Text inference failed.") from exc
+            logger.exception('CLIP text inference failed')
+            raise ClipError(500, 'CLIP_INFERENCE_FAILED', 'Text inference failed.') from exc
+
+    def _shared_vector(self, key):
+        value = self.shared_cache.get(key)
+        if value is None:
+            return None
+        try:
+            if not isinstance(value, list) or len(value) != clip_core.EMBED_DIM:
+                raise ValueError('Invalid cached dimensions')
+            vector = torch.tensor(value, dtype=torch.float32)
+            self._response(vector, 'clip-text-tokenizer')
+            return vector
+        except (ValueError, TypeError, RuntimeError, ClipError):
+            self.shared_cache._call('delete', key)
+            self.shared_cache._count('invalid')
+            return None
+
+    def _remember(self, text, vector):
+        # Called with self.lock. L1 lives only as long as the loaded model.
+        if self.text_cache_size:
+            self.text_cache[text] = vector.detach().clone()
+            self.text_cache.move_to_end(text)
+            while len(self.text_cache) > self.text_cache_size:
+                self.text_cache.popitem(last=False)
 
     def _resolve_image(self, image_path, dataset_key=None):
         try:
@@ -124,7 +184,7 @@ class ClipService:
             # Spring's ai_ms minus handler_ms is HTTP + JSON + FastAPI overhead.
             started = time.perf_counter()
             with Image.open(path) as image:
-                with self.lock:
+                with GPU_GATE.hold('clip-image'), self.lock:
                     locked = time.perf_counter()
                     image.load()
                     decoded = time.perf_counter()
@@ -139,7 +199,7 @@ class ClipService:
             return response
         except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
             raise ClipError(400, "INVALID_IMAGE", "File is not a readable image.") from exc
-        except ClipError:
+        except (ClipError, GpuBusy):
             raise
         except Exception as exc:
             logger.exception("CLIP image inference failed")
@@ -176,10 +236,12 @@ class ClipService:
         prepared = locked = encoded = time.perf_counter()
         if ready:
             try:
-                with self.lock:
+                with GPU_GATE.hold("clip-image-batch"), self.lock:
                     locked = time.perf_counter()
                     vectors = clip_core.encode_crop_batches(self.model, [c for _, c in ready], self.device, self.max_crops)
                     encoded = time.perf_counter()
+            except GpuBusy:
+                raise
             except Exception as exc:
                 logger.exception("CLIP batch image inference failed")
                 raise ClipError(500, "CLIP_INFERENCE_FAILED", "Image inference failed.") from exc

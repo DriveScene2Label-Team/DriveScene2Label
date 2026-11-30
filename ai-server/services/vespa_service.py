@@ -17,6 +17,8 @@ from uuid import uuid4
 from schemas.auto_label import AutoLabelRequest, AutoLabelResponse
 from services.uploaded_dataset import UploadedDatasetCache
 from services.gpu_health import gpu_available
+from services.gpu_gate import GPU_GATE
+from contextlib import nullcontext
 from botocore.exceptions import BotoCoreError, ClientError
 
 # Child of uvicorn.error so INFO progress lines (slurm job id, state) reach the server log.
@@ -149,7 +151,8 @@ class VespaService:
                 raise VespaError(503, "VESPA_LAUNCH_FAILED", "Could not launch VESPA or write its run files.") from exc
             run = self._run_ssh if self.executor == "ssh" else self._run_local
             run_at = time.perf_counter()
-            path = run(request, run_id, run_dir)
+            with GPU_GATE.hold("vespa") if self.executor == "local" else nullcontext():
+                path = run(request, run_id, run_dir)
             logger.info("[VESPA_STAGE] job=%s run=%s stage=executor event=completed wall_seconds=%.3f", request.job_id, run_id, time.perf_counter()-run_at)
             validate_at = time.perf_counter()
             response = self._build_response(request, run_id, path, expected)

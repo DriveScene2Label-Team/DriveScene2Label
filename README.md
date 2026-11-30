@@ -4,6 +4,12 @@ nuScenes 원본을 올리고, 주행 씬을 찾아 **선택한 씬의 3D 라벨�
 
 **[서비스 주소 — 현재 중지](https://drivescene2label.vercel.app) · [API 명세](README_API.md) · [구조·병목 분석·면접 학습 문서](docs/architecture-and-measurement-2026-11-12.md)**
 
+## 모델 서빙과 라벨 검토
+
+1. **검색과 추론**. Spring이 선택한 nuScenes 씬의 작업을 PostgreSQL에 기록한다. FastAPI는 CLIP 검색 요청을 받고, VESPA 작업에서는 Grounding DINO로 카메라 영상의 객체를 찾고 SAM 마스크와 LiDAR를 이용해 3D 박스를 만든다. 단일 GPU를 두 작업이 함께 쓰므로 동시 실행을 한 개로 제한한다. GPU가 바쁘면 라벨링 작업을 대기열로 돌린다. [AI 서빙 코드](ai-server/services/vespa_service.py) · [캐시·대기열의 실험과 선택 이유](docs/backend-decisions-2026-12-01.md)
+2. **API 기본 설정과 TensorRT 실험**. API 기본값인 `backbone`은 같은 카메라 영상에서 10개 클래스를 검출할 때 영상 특징을 한 번만 계산한다. 로컬에서는 여섯 카메라를 TensorRT 배치 6으로 묶고 특징 공유·혼합 FP16·GPU 마스크 재사용을 조합했다. 같은 한 프레임에서 2D 검출은 18.682초에서 6.694초로, 최종 3D까지는 33.050초에서 21.683초로 줄었다. 아래 실험 보고서에서 GT 비교, 측정 횟수, 전체 씬 결과를 확인할 수 있다. [실험 설정·그래프·원시 로그](experiments/vespa-frame-opt/README.md)
+3. **결과 검토와 다운로드**. 씬 작업대에서 예측 박스를 선택해 오탐을 지우고 저장한다. VESPA 원본(v0)과 날짜가 기록된 수정 버전을 다시 열거나 JSON으로 내려받을 수 있다. 같은 버전을 두 사람이 동시에 수정하면 서버가 충돌을 알려 준다. 데이터 목록에서는 A2D2 정답 박스와 CamVid 정답 마스크도 확인할 수 있다. [GitHub Wiki 사용 가이드](https://github.com/DriveScene2Label-Team/DriveScene2Label/wiki) · [카탈로그 실행 방법](scripts/data_catalog/README.md)
+
 > **2026-11-18 시험 마감·운영 종료 완료.** job 14는 20:42 KST에 **39프레임·1,308박스**로 완료됐고 RDS 저장 후 전체 값이 정확히 일치했습니다. 로컬 컨테이너·터널 종료, RDS **stopped**(21:06 KST), Vercel **DEPLOYMENT_PAUSED**를 확인했습니다. S3 원본·DB·모델은 보존하고 G3/R3 후보는 미적용입니다.[^session-close-20261118]
 
 [^session-close-20261118]: [마감 report.md — 단계 시간·RDS 왕복·시도와 보류 이유·테스트·종료 상태](docs/reports/2026-11-18/report.md). [검토용 로그·SHA256](docs/evidence/session-close-2026-11-18/README.md). 18:57 운영 재개는 [이전 배포 이력](docs/manual-test-deployment-2026-11-18.md)입니다.
