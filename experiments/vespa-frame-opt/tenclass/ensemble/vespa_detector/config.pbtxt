@@ -1,0 +1,9 @@
+name: "vespa_detector"
+backend: "python"
+max_batch_size: 0
+input [
+  { name: "JPEG" data_type: TYPE_UINT8 dims: [-1] },
+  { name: "LENGTHS" data_type: TYPE_INT32 dims: [6] }
+]
+output [{ name: "BOXES" data_type: TYPE_STRING dims: [1] }]
+instance_group [{ kind: KIND_GPU count: 1 gpus: [0] }]

@@ -1,0 +1,2 @@
+converted /scratch/split/prefix {'Conv': 1, 'MatMul': 147}
+converted /scratch/split/len4 {'MatMul': 268, 'Conv': 4}

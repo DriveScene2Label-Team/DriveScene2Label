@@ -1,0 +1,38 @@
+{
+  "case": "trt-split-fp16",
+  "sample": "ca9a282c9e77460f8360f564131a8af5",
+  "affinity_cpus": 8,
+  "cgroup_limit": [
+    "max",
+    "100000"
+  ],
+  "available_cpu_equivalents": 8,
+  "repeats": [
+    {
+      "wall_seconds": 6.691690097999526,
+      "cpu_seconds": 6.691628624999998,
+      "average_busy_cores": 0.9999908135316149,
+      "process_pct_of_available_cpu": 12.499885169145188
+    },
+    {
+      "wall_seconds": 6.640296771000067,
+      "cpu_seconds": 6.671211080999999,
+      "average_busy_cores": 1.004655561500646,
+      "process_pct_of_available_cpu": 12.558194518758077
+    },
+    {
+      "wall_seconds": 6.591339959000834,
+      "cpu_seconds": 6.607864315000004,
+      "average_busy_cores": 1.0025069797798254,
+      "process_pct_of_available_cpu": 12.531337247247818
+    }
+  ],
+  "median": {
+    "wall_seconds": 6.640296771000067,
+    "cpu_seconds": 6.671211080999999,
+    "average_busy_cores": 1.0025069797798254,
+    "process_pct_of_available_cpu": 12.531337247247818
+  },
+  "scope": "Process CPU, all threads, predecoded BGR input through 2D boxes. One warmup; initialization, JPEG decode and downstream excluded. CPU occupancy includes driver waits that consume CPU time.",
+  "all_repeats_exact_against_saved_2d": true
+}

@@ -1,0 +1,117 @@
+{
+  "sample": "ca9a282c9e77460f8360f564131a8af5",
+  "warmup_frames": 1,
+  "timed_frames": 5,
+  "rows": [
+    {
+      "decode": {
+        "wall_seconds": 0.01646813099978317,
+        "process_cpu_seconds": 0.016514557000000707
+      },
+      "images": {
+        "wall_seconds": 0.23477595700023812,
+        "process_cpu_seconds": 0.2513908200000001
+      },
+      "text": {
+        "wall_seconds": 0.0009190719993057428,
+        "process_cpu_seconds": 0.0009224599999999583
+      }
+    },
+    {
+      "decode": {
+        "wall_seconds": 0.01660062500013737,
+        "process_cpu_seconds": 0.016649943
+      },
+      "images": {
+        "wall_seconds": 0.26877388499997323,
+        "process_cpu_seconds": 0.2847259210000006
+      },
+      "text": {
+        "wall_seconds": 0.0008907739993446739,
+        "process_cpu_seconds": 0.0008940730000004393
+      }
+    },
+    {
+      "decode": {
+        "wall_seconds": 0.015685256001233938,
+        "process_cpu_seconds": 0.015731977999999813
+      },
+      "images": {
+        "wall_seconds": 0.2770141330001934,
+        "process_cpu_seconds": 0.2948359869999999
+      },
+      "text": {
+        "wall_seconds": 0.0009945689998858143,
+        "process_cpu_seconds": 0.0009983540000000346
+      }
+    },
+    {
+      "decode": {
+        "wall_seconds": 0.016084115000921884,
+        "process_cpu_seconds": 0.01613212899999983
+      },
+      "images": {
+        "wall_seconds": 0.2785375759995077,
+        "process_cpu_seconds": 0.2932899329999996
+      },
+      "text": {
+        "wall_seconds": 0.0008920270011003595,
+        "process_cpu_seconds": 0.0008945339999995028
+      }
+    },
+    {
+      "decode": {
+        "wall_seconds": 0.015294537999579916,
+        "process_cpu_seconds": 0.015331248999999936
+      },
+      "images": {
+        "wall_seconds": 0.2690127899986692,
+        "process_cpu_seconds": 0.2834278939999999
+      },
+      "text": {
+        "wall_seconds": 0.0011180840010638349,
+        "process_cpu_seconds": 0.0011221040000002347
+      }
+    }
+  ],
+  "median": {
+    "decode": {
+      "wall_seconds": 0.016084115000921884,
+      "process_cpu_seconds": 0.01613212899999983
+    },
+    "images": {
+      "wall_seconds": 0.2690127899986692,
+      "process_cpu_seconds": 0.2847259210000006
+    },
+    "text": {
+      "wall_seconds": 0.0009190719993057428,
+      "process_cpu_seconds": 0.0009224599999999583
+    }
+  },
+  "six_jpeg_bytes": 869230,
+  "host_image_inputs": {
+    "pixel_values": {
+      "dtype": "torch.float32",
+      "shape": [
+        6,
+        3,
+        750,
+        1333
+      ],
+      "bytes": 71982000
+    },
+    "pixel_mask": {
+      "dtype": "torch.int64",
+      "shape": [
+        6,
+        750,
+        1333
+      ],
+      "bytes": 47988000
+    }
+  },
+  "mask_all_valid": true,
+  "torch_cpu_threads": 1,
+  "opencv_threads": 8,
+  "scope": "CPU-only process; compressed bytes preloaded; disk I/O, H2D, GPU inference and SAM excluded."
+}

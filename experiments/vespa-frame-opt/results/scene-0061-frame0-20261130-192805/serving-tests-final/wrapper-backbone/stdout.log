@@ -1,0 +1,83 @@
+FFF.FFF..F.                                                              [100%]
+=================================== FAILURES ===================================
+___________________________ test_subprocess_json[1] ____________________________
+tests/test_vespa_wrapper.py:52: in test_subprocess_json
+    result=service.generate(AutoLabelRequest(scene_name='scene-0061',class_mode=mode))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/vespa_service.py:177: in generate
+    path = run(request, run_id, run_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/vespa_service.py:233: in _run_local
+    raise VespaError(502, "VESPA_EXECUTION_FAILED", "VESPA execution failed; check the AI server run log.")
+E   services.vespa_service.VespaError: VESPA execution failed; check the AI server run log.
+------------------------------ Captured log call -------------------------------
+ERROR    uvicorn.error.vespa:vespa_service.py:232 VESPA run 398098c0-4838-43d0-b43f-d16c47849adb exited with 2; see execution.log
+___________________________ test_subprocess_json[3] ____________________________
+tests/test_vespa_wrapper.py:52: in test_subprocess_json
+    result=service.generate(AutoLabelRequest(scene_name='scene-0061',class_mode=mode))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/vespa_service.py:177: in generate
+    path = run(request, run_id, run_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/vespa_service.py:233: in _run_local
+    raise VespaError(502, "VESPA_EXECUTION_FAILED", "VESPA execution failed; check the AI server run log.")
+E   services.vespa_service.VespaError: VESPA execution failed; check the AI server run log.
+------------------------------ Captured log call -------------------------------
+ERROR    uvicorn.error.vespa:vespa_service.py:232 VESPA run 9ce7665a-2121-43f0-ada8-bff0e8971ff1 exited with 2; see execution.log
+___________________________ test_subprocess_json[8] ____________________________
+tests/test_vespa_wrapper.py:52: in test_subprocess_json
+    result=service.generate(AutoLabelRequest(scene_name='scene-0061',class_mode=mode))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/vespa_service.py:177: in generate
+    path = run(request, run_id, run_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+services/vespa_service.py:233: in _run_local
+    raise VespaError(502, "VESPA_EXECUTION_FAILED", "VESPA execution failed; check the AI server run log.")
+E   services.vespa_service.VespaError: VESPA execution failed; check the AI server run log.
+------------------------------ Captured log call -------------------------------
+ERROR    uvicorn.error.vespa:vespa_service.py:232 VESPA run 6a59191b-d88c-4357-afc0-2252ce5e819c exited with 2; see execution.log
+__________________ test_errors[bad-box-VESPA_INVALID_RESULT] ___________________
+tests/test_vespa_wrapper.py:68: in test_errors
+    assert caught.value.code==code
+E   AssertionError: assert 'VESPA_EXECUTION_FAILED' == 'VESPA_INVALID_RESULT'
+E     
+E     - VESPA_INVALID_RESULT
+E     + VESPA_EXECUTION_FAILED
+------------------------------ Captured log call -------------------------------
+ERROR    uvicorn.error.vespa:vespa_service.py:232 VESPA run e2fc47a7-f18b-46ce-b958-dbf3b46ea158 exited with 2; see execution.log
+________________ test_errors[bad-coverage-VESPA_INVALID_RESULT] ________________
+tests/test_vespa_wrapper.py:68: in test_errors
+    assert caught.value.code==code
+E   AssertionError: assert 'VESPA_EXECUTION_FAILED' == 'VESPA_INVALID_RESULT'
+E     
+E     - VESPA_INVALID_RESULT
+E     + VESPA_EXECUTION_FAILED
+------------------------------ Captured log call -------------------------------
+ERROR    uvicorn.error.vespa:vespa_service.py:232 VESPA run cab09b82-f09e-4082-a020-99636327e417 exited with 2; see execution.log
+______________________ test_errors[timeout-VESPA_TIMEOUT] ______________________
+tests/test_vespa_wrapper.py:68: in test_errors
+    assert caught.value.code==code
+E   AssertionError: assert 'VESPA_EXECUTION_FAILED' == 'VESPA_TIMEOUT'
+E     
+E     - VESPA_TIMEOUT
+E     + VESPA_EXECUTION_FAILED
+------------------------------ Captured log call -------------------------------
+ERROR    uvicorn.error.vespa:vespa_service.py:232 VESPA run 81feb124-2a6b-4dcc-83af-36e55037a7cb exited with 2; see execution.log
+___________________________________ test_api ___________________________________
+tests/test_vespa_wrapper.py:103: in test_api
+    assert r.status_code==200,r.text
+E   AssertionError: {"detail":{"code":"VESPA_EXECUTION_FAILED","message":"VESPA execution failed; check the AI server run log."}}
+E   assert 502 == 200
+E    +  where 502 = <Response [502 Bad Gateway]>.status_code
+------------------------------ Captured log call -------------------------------
+ERROR    uvicorn.error.vespa:vespa_service.py:232 VESPA run 412c5c45-cb62-4397-98bb-0bc35f9c98f6 exited with 1; see execution.log
+WARNING  uvicorn.error:main.py:68 AI error path=/auto-label code=VESPA_EXECUTION_FAILED
+=========================== short test summary info ============================
+FAILED tests/test_vespa_wrapper.py::test_subprocess_json[1] - services.vespa_...
+FAILED tests/test_vespa_wrapper.py::test_subprocess_json[3] - services.vespa_...
+FAILED tests/test_vespa_wrapper.py::test_subprocess_json[8] - services.vespa_...
+FAILED tests/test_vespa_wrapper.py::test_errors[bad-box-VESPA_INVALID_RESULT]
+FAILED tests/test_vespa_wrapper.py::test_errors[bad-coverage-VESPA_INVALID_RESULT]
+FAILED tests/test_vespa_wrapper.py::test_errors[timeout-VESPA_TIMEOUT] - Asse...
+FAILED tests/test_vespa_wrapper.py::test_api - AssertionError: {"detail":{"co...
+7 failed, 4 passed in 3.57s

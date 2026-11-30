@@ -1,0 +1,6 @@
+{
+  "workspace_gib": 4,
+  "reason": "2 GiB pool could not provide tactic workspace of 3,107,151,680 bytes",
+  "source_sha256": "c5320dd3ba89731b446d83672ebdc3850bce0bfefa648ef521198ee2c0c42397",
+  "new_onnx_export": true
+}

@@ -1,0 +1,120 @@
+DS2L_STAGE {"at": "2026-11-30T13:45:23.089330+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "runtime_import", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T13:45:24.416196+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "runtime_import", "event": "completed", "call": 1, "wall_seconds": 1.32338, "cpu_seconds": 1.213495}
+DS2L_STAGE {"at": "2026-11-30T13:45:24.425777+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "experiment_seed", "event": "configured", "seed": 42}
+DS2L_STAGE {"at": "2026-11-30T13:45:24.427947+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "grounding_preprocessing", "event": "configured", "mode": "baseline"}
+DS2L_STAGE {"at": "2026-11-30T13:45:24.436950+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "sam_inference_mode", "event": "enabled"}
+DS2L_STAGE {"at": "2026-11-30T13:45:24.449195+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "class_prior_preparation", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T13:45:24.465342+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "class_prior_preparation", "event": "completed", "call": 1, "wall_seconds": 0.014138, "cpu_seconds": 0.013068}
+DS2L_STAGE {"at": "2026-11-30T13:45:24.502170+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "dataset_load", "event": "started", "call": 1}
+/archive/experiments/20261117T181902Z-runtime/dependencies/numpy/core/fromnumeric.py:3504: RuntimeWarning: Mean of empty slice.
+  return _methods._mean(a, axis=axis, dtype=dtype,
+/archive/experiments/20261117T181902Z-runtime/dependencies/numpy/core/_methods.py:129: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+DS2L_STAGE {"at": "2026-11-30T13:45:24.627186+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "dataset_load", "event": "completed", "call": 1, "wall_seconds": 0.123259, "cpu_seconds": 0.121318}
+DS2L_STAGE {"at": "2026-11-30T13:45:24.635689+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "ground_removal", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00,  8.22it/s]100%|██████████| 1/1 [00:00<00:00,  8.19it/s]
+DS2L_STAGE {"at": "2026-11-30T13:45:24.762010+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "ground_removal", "event": "completed", "call": 1, "wall_seconds": 0.123313, "cpu_seconds": 0.116007}
+DS2L_STAGE {"at": "2026-11-30T13:45:24.766542+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "image_detection_segmentation", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]DS2L_STAGE {"at": "2026-11-30T13:45:24.985535+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "detector_model_get", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T13:45:24.987083+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "detector_model_get", "event": "completed", "call": 1, "wall_seconds": 1e-05, "cpu_seconds": 1.3e-05}
+DS2L_STAGE {"at": "2026-11-30T13:45:24.997311+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "sam_model_get", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T13:45:25.400781+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "sam_model_get", "event": "completed", "call": 1, "wall_seconds": 0.396562, "cpu_seconds": 0.35282}
+DS2L_STAGE {"at": "2026-11-30T13:45:25.408020+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T13:45:25.418048+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "completed", "call": 1, "wall_seconds": 0.001677, "cpu_seconds": 0.001684}
+DS2L_STAGE {"at": "2026-11-30T13:45:25.432475+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "started", "call": 1}
+/opt/vespa-env/lib/python3.12/site-packages/transformers/image_processing_utils.py:42: UserWarning: The following named arguments are not valid for `SamImageProcessor.preprocess` and were ignored: 'point_pad_value'
+  return self.preprocess(images, **kwargs)
+DS2L_STAGE {"at": "2026-11-30T13:45:28.283508+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "completed", "call": 1, "wall_seconds": 2.842282, "cpu_seconds": 2.693903}
+DS2L_STAGE {"at": "2026-11-30T13:45:28.285757+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_refinement", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T13:45:28.303910+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_refinement", "event": "completed", "call": 1, "wall_seconds": 0.008018, "cpu_seconds": 0.034427}
+DS2L_STAGE {"at": "2026-11-30T13:45:28.311304+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_nms", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T13:45:28.463437+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_nms", "event": "completed", "call": 1, "wall_seconds": 0.146633, "cpu_seconds": 0.147821}
+DS2L_STAGE {"at": "2026-11-30T13:45:28.466101+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "started", "call": 2}
+DS2L_STAGE {"at": "2026-11-30T13:45:28.475822+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "completed", "call": 2, "wall_seconds": 0.001565, "cpu_seconds": 0.001569}
+DS2L_STAGE {"at": "2026-11-30T13:45:28.482515+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "started", "call": 2}
+DS2L_STAGE {"at": "2026-11-30T13:45:29.016450+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "completed", "call": 2, "wall_seconds": 0.542217, "cpu_seconds": 0.548616}
+DS2L_STAGE {"at": "2026-11-30T13:45:29.023460+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_refinement", "event": "started", "call": 2}
+DS2L_STAGE {"at": "2026-11-30T13:45:29.033617+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_refinement", "event": "completed", "call": 2, "wall_seconds": 0.001892, "cpu_seconds": 0.007867}
+DS2L_STAGE {"at": "2026-11-30T13:45:29.045173+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_nms", "event": "started", "call": 2}
+DS2L_STAGE {"at": "2026-11-30T13:45:29.061557+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_nms", "event": "completed", "call": 2, "wall_seconds": 0.006799, "cpu_seconds": 0.006871}
+DS2L_STAGE {"at": "2026-11-30T13:45:29.064468+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "started", "call": 3}
+DS2L_STAGE {"at": "2026-11-30T13:45:29.076314+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "completed", "call": 3, "wall_seconds": 0.00183, "cpu_seconds": 0.001856}
+DS2L_STAGE {"at": "2026-11-30T13:45:29.084602+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "started", "call": 3}
+DS2L_STAGE {"at": "2026-11-30T13:45:29.897647+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "completed", "call": 3, "wall_seconds": 0.803832, "cpu_seconds": 0.814262}
+DS2L_STAGE {"at": "2026-11-30T13:45:29.900996+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_refinement", "event": "started", "call": 3}
+DS2L_STAGE {"at": "2026-11-30T13:45:29.914139+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_refinement", "event": "completed", "call": 3, "wall_seconds": 0.002501, "cpu_seconds": 0.01167}
+DS2L_STAGE {"at": "2026-11-30T13:45:29.926137+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_nms", "event": "started", "call": 3}
+DS2L_STAGE {"at": "2026-11-30T13:45:29.964040+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_nms", "event": "completed", "call": 3, "wall_seconds": 0.02501, "cpu_seconds": 0.025432}
+DS2L_STAGE {"at": "2026-11-30T13:45:29.967620+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "started", "call": 4}
+DS2L_STAGE {"at": "2026-11-30T13:45:29.982990+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "completed", "call": 4, "wall_seconds": 0.00168, "cpu_seconds": 0.001714}
+DS2L_STAGE {"at": "2026-11-30T13:45:29.993201+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "started", "call": 4}
+DS2L_STAGE {"at": "2026-11-30T13:45:32.088511+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "completed", "call": 4, "wall_seconds": 2.081555, "cpu_seconds": 2.126255}
+DS2L_STAGE {"at": "2026-11-30T13:45:32.091058+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_refinement", "event": "started", "call": 4}
+DS2L_STAGE {"at": "2026-11-30T13:45:32.114727+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_refinement", "event": "completed", "call": 4, "wall_seconds": 0.005598, "cpu_seconds": 0.025516}
+DS2L_STAGE {"at": "2026-11-30T13:45:32.127238+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_nms", "event": "started", "call": 4}
+DS2L_STAGE {"at": "2026-11-30T13:45:32.275840+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_nms", "event": "completed", "call": 4, "wall_seconds": 0.138399, "cpu_seconds": 0.140167}
+DS2L_STAGE {"at": "2026-11-30T13:45:32.283067+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "started", "call": 5}
+DS2L_STAGE {"at": "2026-11-30T13:45:32.302201+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "completed", "call": 5, "wall_seconds": 0.001674, "cpu_seconds": 0.001708}
+DS2L_STAGE {"at": "2026-11-30T13:45:32.314807+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "started", "call": 5}
+DS2L_STAGE {"at": "2026-11-30T13:45:33.148386+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "completed", "call": 5, "wall_seconds": 0.817338, "cpu_seconds": 0.827422}
+DS2L_STAGE {"at": "2026-11-30T13:45:33.151407+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_refinement", "event": "started", "call": 5}
+DS2L_STAGE {"at": "2026-11-30T13:45:33.161609+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_refinement", "event": "completed", "call": 5, "wall_seconds": 0.001986, "cpu_seconds": 0.01102}
+DS2L_STAGE {"at": "2026-11-30T13:45:33.174305+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_nms", "event": "started", "call": 5}
+DS2L_STAGE {"at": "2026-11-30T13:45:33.206586+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_nms", "event": "completed", "call": 5, "wall_seconds": 0.026321, "cpu_seconds": 0.026638}
+DS2L_STAGE {"at": "2026-11-30T13:45:33.208558+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "started", "call": 6}
+DS2L_STAGE {"at": "2026-11-30T13:45:33.217271+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "completed", "call": 6, "wall_seconds": 0.002928, "cpu_seconds": 0.002992}
+DS2L_STAGE {"at": "2026-11-30T13:45:33.222563+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "started", "call": 6}
+DS2L_STAGE {"at": "2026-11-30T13:45:34.536206+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "completed", "call": 6, "wall_seconds": 1.306088, "cpu_seconds": 1.326641}
+DS2L_STAGE {"at": "2026-11-30T13:45:34.539099+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_refinement", "event": "started", "call": 6}
+DS2L_STAGE {"at": "2026-11-30T13:45:34.551771+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_refinement", "event": "completed", "call": 6, "wall_seconds": 0.00318, "cpu_seconds": 0.018474}
+DS2L_STAGE {"at": "2026-11-30T13:45:34.562855+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_nms", "event": "started", "call": 6}
+DS2L_STAGE {"at": "2026-11-30T13:45:34.597945+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "mask_nms", "event": "completed", "call": 6, "wall_seconds": 0.025413, "cpu_seconds": 0.025664}
+100%|██████████| 1/1 [00:09<00:00,  9.74s/it]100%|██████████| 1/1 [00:09<00:00,  9.75s/it]
+DS2L_STAGE {"at": "2026-11-30T13:45:34.729623+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "image_detection_segmentation", "event": "completed", "call": 1, "wall_seconds": 9.972859, "cpu_seconds": 9.559388}
+DS2L_STAGE {"at": "2026-11-30T13:45:34.733597+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "lidar_reprojection", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00,  4.77it/s]100%|██████████| 1/1 [00:00<00:00,  4.76it/s]
+DS2L_STAGE {"at": "2026-11-30T13:45:34.954045+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "lidar_reprojection", "event": "completed", "call": 1, "wall_seconds": 0.211151, "cpu_seconds": 0.205411}
+DS2L_STAGE {"at": "2026-11-30T13:45:34.959224+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "cluster_denoising", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00,  7.74it/s]100%|██████████| 1/1 [00:00<00:00,  7.72it/s]
+DS2L_STAGE {"at": "2026-11-30T13:45:35.095959+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "cluster_denoising", "event": "completed", "call": 1, "wall_seconds": 0.130552, "cpu_seconds": 0.121042}
+DS2L_STAGE {"at": "2026-11-30T13:45:35.102282+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "dinov2_features", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]DS2L_STAGE {"at": "2026-11-30T13:45:35.110337+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "dinov2_model_get", "event": "started", "call": 1}
+/models/torch/hub/facebookresearch_dinov2_main/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/models/torch/hub/facebookresearch_dinov2_main/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/models/torch/hub/facebookresearch_dinov2_main/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+INFO:dinov2:using MLP layer as FFN
+DS2L_STAGE {"at": "2026-11-30T13:45:36.510322+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "dinov2_model_get", "event": "completed", "call": 1, "wall_seconds": 1.391366, "cpu_seconds": 1.382261}
+100%|██████████| 1/1 [00:04<00:00,  4.45s/it]100%|██████████| 1/1 [00:04<00:00,  4.45s/it]
+DS2L_STAGE {"at": "2026-11-30T13:45:39.562691+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "dinov2_features", "event": "completed", "call": 1, "wall_seconds": 4.455386, "cpu_seconds": 4.446363}
+DS2L_STAGE {"at": "2026-11-30T13:45:39.566775+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "multicamera_merge", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00,  5.87it/s]100%|██████████| 1/1 [00:00<00:00,  5.86it/s]
+DS2L_STAGE {"at": "2026-11-30T13:45:39.746289+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "multicamera_merge", "event": "completed", "call": 1, "wall_seconds": 0.172038, "cpu_seconds": 0.164682}
+DS2L_STAGE {"at": "2026-11-30T13:45:39.750594+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "velocity_tracking", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00, 20661.60it/s]
+DS2L_STAGE {"at": "2026-11-30T13:45:39.763004+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "velocity_tracking", "event": "completed", "call": 1, "wall_seconds": 0.006017, "cpu_seconds": 0.001258}
+INFO:main_pseudo_vlm_scene_ver2:Building tracklets
+DS2L_STAGE {"at": "2026-11-30T13:45:39.765413+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "tracklet_build", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T13:45:39.772983+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "tracklet_build", "event": "completed", "call": 1, "wall_seconds": 7.1e-05, "cpu_seconds": 7.7e-05}
+INFO:main_pseudo_vlm_scene_ver2:scene-0061: 24 tracks, median length 1, max 1
+DS2L_STAGE {"at": "2026-11-30T13:45:39.783462+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "yaw_estimation", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00, 905.12it/s]
+DS2L_STAGE {"at": "2026-11-30T13:45:39.792732+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "yaw_estimation", "event": "completed", "call": 1, "wall_seconds": 0.001756, "cpu_seconds": 0.001403}
+DS2L_STAGE {"at": "2026-11-30T13:45:39.799107+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "bbox_inflation", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00, 1937.32it/s]
+DS2L_STAGE {"at": "2026-11-30T13:45:39.808117+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "bbox_inflation", "event": "completed", "call": 1, "wall_seconds": 0.001183, "cpu_seconds": 0.000815}
+DS2L_STAGE {"at": "2026-11-30T13:45:39.814835+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "rigid_cache_save", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T13:45:40.310455+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "rigid_cache_save", "event": "completed", "call": 1, "wall_seconds": 0.486631, "cpu_seconds": 0.372169}
+DS2L_STAGE {"at": "2026-11-30T13:45:40.315059+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "object_filtering", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00, 7752.87it/s]
+DS2L_STAGE {"at": "2026-11-30T13:45:40.324780+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "object_filtering", "event": "completed", "call": 1, "wall_seconds": 0.000719, "cpu_seconds": 0.000434}
+DS2L_STAGE {"at": "2026-11-30T13:45:40.331575+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "class_assignment", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00, 8289.14it/s]
+DS2L_STAGE {"at": "2026-11-30T13:45:40.348728+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "class_assignment", "event": "completed", "call": 1, "wall_seconds": 0.008534, "cpu_seconds": 0.008097}
+DS2L_STAGE {"at": "2026-11-30T13:45:40.350796+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "annotation_mapping", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T13:45:40.367120+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "annotation_mapping", "event": "completed", "call": 1, "wall_seconds": 0.007952, "cpu_seconds": 0.008038}
+DS2L_STAGE {"at": "2026-11-30T13:45:40.372166+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "result_json_write", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T13:45:40.382759+00:00", "job_id": null, "run_id": "rep-1-1x1v258k", "scene": "scene-0061", "stage": "result_json_write", "event": "completed", "call": 1, "wall_seconds": 0.004194, "cpu_seconds": 0.001077}
+Completed independent trt-split-fp16 downstream: 24 boxes, 17.363s

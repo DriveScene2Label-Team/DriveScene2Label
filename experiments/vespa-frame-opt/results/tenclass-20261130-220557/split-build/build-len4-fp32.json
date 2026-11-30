@@ -1,0 +1,12 @@
+{
+  "part": "len4",
+  "precision": "fp32",
+  "workspace_bytes": 4294967296,
+  "build_seconds": 26.694446355000764,
+  "onnx_sha256": "908d674956756cfef46a4126f4714f748fc1db66cc05000e2a17fca4bf5cd135",
+  "engine_sha256": "abc4d302392e50d94a4da08fdd28c509e99fb45a412c1c9ae6f09d1ac21c9e49",
+  "bytes": 588289940,
+  "input_timing_cache_bytes": 5194179,
+  "output_timing_cache_bytes": 5267220,
+  "source_weight_file_sha256": "e748510792a581ff62f68416e2563cd431d5187e5907ca844afd6b4dfe5b78b5"
+}

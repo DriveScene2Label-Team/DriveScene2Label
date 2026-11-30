@@ -1,0 +1,18 @@
+{
+  "fp32_source_sha256": "3df5cf5d7f6b50916425fb85a3aa32dfa6b15f4c793fe6e356b7dbb323162dc9",
+  "mixed_onnx_sha256": "79c62a9e859b33af23545a81924ba96d0aa6ec48812fd1e524aa45ce510ad9f5",
+  "weighted_ops_lowered": {
+    "Conv": 1,
+    "MatMul": 147
+  },
+  "retained_dynamic_or_excluded_ops": {
+    "MatMul": 48
+  },
+  "half_initializers": 149,
+  "io": {
+    "pixel_values": 1,
+    "swin_stage2": 1,
+    "swin_stage3": 1,
+    "swin_stage4": 1
+  }
+}

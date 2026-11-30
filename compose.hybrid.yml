@@ -82,9 +82,9 @@ services:
       CLIP_TEXT_CACHE_SIZE: ${CLIP_TEXT_CACHE_SIZE:-256}
       VESPA_DATASET_VERSION: ${NUSCENES_VERSION:-v1.0-mini}
       VESPA_NUM_THREADS: ${VESPA_NUM_THREADS:-1}
-      # G2: all 234 detections and 1,308 final 3D boxes exactly matched baseline.
-      # Set baseline to restore the original per-class image preprocessing.
-      VESPA_GROUNDING_PREPROCESS: ${VESPA_GROUNDING_PREPROCESS:-reuse}
+      # Each camera image supplies one backbone feature set for its class prompts.
+      # Use reuse for preprocessing only or baseline for the original per-class path.
+      VESPA_GROUNDING_PREPROCESS: ${VESPA_GROUNDING_PREPROCESS:-backbone}
       VESPA_TIMEOUT_SECONDS: ${VESPA_TIMEOUT_SECONDS:-7200}
       RECORDING_TIMEOUT_SECONDS: ${RECORDING_TIMEOUT_SECONDS:-600}
       UPLOAD_ROOT: /uploads

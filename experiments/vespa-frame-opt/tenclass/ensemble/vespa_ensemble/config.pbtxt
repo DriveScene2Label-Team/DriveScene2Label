@@ -1,0 +1,17 @@
+name: "vespa_ensemble"
+platform: "ensemble"
+max_batch_size: 0
+input [{ name: "JPEG_FRAMES" data_type: TYPE_STRING dims: [6] }]
+output [{ name: "BOXES" data_type: TYPE_STRING dims: [1] }]
+ensemble_scheduling {
+  step [
+    { model_name: "vespa_images" model_version: -1
+      input_map { key: "JPEG_FRAMES" value: "JPEG_FRAMES" }
+      output_map { key: "JPEG" value: "compressed" }
+      output_map { key: "LENGTHS" value: "compressed_sizes" } },
+    { model_name: "vespa_detector" model_version: -1
+      input_map { key: "JPEG" value: "compressed" }
+      input_map { key: "LENGTHS" value: "compressed_sizes" }
+      output_map { key: "BOXES" value: "BOXES" } }
+  ]
+}

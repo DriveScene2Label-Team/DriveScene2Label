@@ -1,0 +1,10 @@
+usage: integrated.py [-h]
+                     (--case {backbone,trt-fp32,trt-split-fp32,trt-fp16,trt-split-fp16} | --cases {backbone,trt-fp32,trt-split-fp32,trt-fp16,trt-split-fp16} [{backbone,trt-fp32,trt-split-fp32,trt-fp16,trt-split-fp16} ...])
+
+Run a warm live detector inside the real, otherwise cold, one-frame rigid
+VESPA runner.
+
+options:
+  -h, --help            show this help message and exit
+  --case {backbone,trt-fp32,trt-split-fp32,trt-fp16,trt-split-fp16}
+  --cases {backbone,trt-fp32,trt-split-fp32,trt-fp16,trt-split-fp16} [{backbone,trt-fp32,trt-split-fp32,trt-fp16,trt-split-fp16} ...]

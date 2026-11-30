@@ -1,0 +1,18 @@
+{
+  "case": "trt-fp32",
+  "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+  "runs": {
+    "91b8e0f9ceee997f6e6353eb00f411dc4c241a378418162607c6065fa5ccc0a6": {
+      "directory": "rep-1-coex2zco",
+      "representative_repeat": 1,
+      "box_count": 24,
+      "seconds": 18.613697553000748
+    }
+  },
+  "repeats": {
+    "1": "91b8e0f9ceee997f6e6353eb00f411dc4c241a378418162607c6065fa5ccc0a6",
+    "2": "91b8e0f9ceee997f6e6353eb00f411dc4c241a378418162607c6065fa5ccc0a6",
+    "3": "91b8e0f9ceee997f6e6353eb00f411dc4c241a378418162607c6065fa5ccc0a6"
+  },
+  "scope": "Independent process per detector case and per distinct output within that case. Identical repeats map to the representative cold execution."
+}

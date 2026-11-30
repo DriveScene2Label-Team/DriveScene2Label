@@ -1,0 +1,4 @@
+repeat,baseline_boxes,candidate_boxes,matched,baseline_unmatched,candidate_unmatched,min_iou,mean_iou,max_abs_score_delta,all_six_exact_in_order
+1,45,45,45,0,0,1.0,1.0,0.0,True
+2,45,45,45,0,0,1.0,1.0,0.0,True
+3,45,45,45,0,0,1.0,1.0,0.0,True

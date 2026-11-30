@@ -1,0 +1,3 @@
+nuscenes ModuleSpec(name='nuscenes', loader=<_frozen_importlib_external.SourceFileLoader object at 0x776c90607020>, origin='/opt/vespa-env/lib/python3.12/site-packages/nuscenes/__init__.py', submodule_search_locations=['/opt/vespa-env/lib/python3.12/site-packages/nuscenes']) tritonserver None
+packages ['nuscenes-devkit', 'triton']
+metadata ['v1.0-mini/sample_annotation.json']

@@ -1,0 +1,550 @@
+{
+  "case": "trt-split-fp32",
+  "repeat": 0,
+  "seconds": 9.117906149000191,
+  "engine_seconds": 8.639443786621094,
+  "preprocessing_seconds": 0.32314202099951217,
+  "binding_forward_transfer_seconds": 8.771724710000854,
+  "postprocessing_seconds": 0.023039417999825673,
+  "peak_allocated_mib": 4171.494140625,
+  "peak_reserved_mib": 4182.0,
+  "box_count": 45,
+  "cameras": [
+    {
+      "camera_index": 0,
+      "channel": "CAM_FRONT",
+      "count": 12,
+      "boxes": [
+        {
+          "score": 0.7365413308143616,
+          "label": "barrier.",
+          "box": {
+            "xmin": 1077,
+            "ymin": 485,
+            "xmax": 1598,
+            "ymax": 653
+          }
+        },
+        {
+          "score": 0.7267055511474609,
+          "label": "trailer.",
+          "box": {
+            "xmin": 126,
+            "ymin": 220,
+            "xmax": 595,
+            "ymax": 626
+          }
+        },
+        {
+          "score": 0.7045509219169617,
+          "label": "truck.",
+          "box": {
+            "xmin": 127,
+            "ymin": 221,
+            "xmax": 596,
+            "ymax": 626
+          }
+        },
+        {
+          "score": 0.6156962513923645,
+          "label": "pedestrian.",
+          "box": {
+            "xmin": 611,
+            "ymin": 457,
+            "xmax": 652,
+            "ymax": 592
+          }
+        },
+        {
+          "score": 0.46179765462875366,
+          "label": "pedestrian.",
+          "box": {
+            "xmin": 801,
+            "ymin": 465,
+            "xmax": 818,
+            "ymax": 506
+          }
+        },
+        {
+          "score": 0.45570215582847595,
+          "label": "car.",
+          "box": {
+            "xmin": 716,
+            "ymin": 462,
+            "xmax": 785,
+            "ymax": 529
+          }
+        },
+        {
+          "score": 0.45209333300590515,
+          "label": "car.",
+          "box": {
+            "xmin": 1003,
+            "ymin": 474,
+            "xmax": 1079,
+            "ymax": 533
+          }
+        },
+        {
+          "score": 0.4083584249019623,
+          "label": "car.",
+          "box": {
+            "xmin": 896,
+            "ymin": 476,
+            "xmax": 956,
+            "ymax": 525
+          }
+        },
+        {
+          "score": 0.4053540825843811,
+          "label": "bus.",
+          "box": {
+            "xmin": 975,
+            "ymin": 461,
+            "xmax": 1038,
+            "ymax": 516
+          }
+        },
+        {
+          "score": 0.3962833285331726,
+          "label": "pedestrian.",
+          "box": {
+            "xmin": 782,
+            "ymin": 462,
+            "xmax": 800,
+            "ymax": 506
+          }
+        },
+        {
+          "score": 0.30406424403190613,
+          "label": "truck.",
+          "box": {
+            "xmin": 975,
+            "ymin": 460,
+            "xmax": 1037,
+            "ymax": 517
+          }
+        },
+        {
+          "score": 0.3031568229198456,
+          "label": "bus.",
+          "box": {
+            "xmin": 127,
+            "ymin": 222,
+            "xmax": 596,
+            "ymax": 625
+          }
+        }
+      ]
+    },
+    {
+      "camera_index": 1,
+      "channel": "CAM_FRONT_LEFT",
+      "count": 8,
+      "boxes": [
+        {
+          "score": 0.8689916133880615,
+          "label": "pedestrian.",
+          "box": {
+            "xmin": 567,
+            "ymin": 413,
+            "xmax": 609,
+            "ymax": 505
+          }
+        },
+        {
+          "score": 0.39963045716285706,
+          "label": "truck.",
+          "box": {
+            "xmin": 1521,
+            "ymin": 298,
+            "xmax": 1599,
+            "ymax": 558
+          }
+        },
+        {
+          "score": 0.36427512764930725,
+          "label": "bus.",
+          "box": {
+            "xmin": 1519,
+            "ymin": 210,
+            "xmax": 1599,
+            "ymax": 559
+          }
+        },
+        {
+          "score": 0.363600492477417,
+          "label": "bus.",
+          "box": {
+            "xmin": 1521,
+            "ymin": 299,
+            "xmax": 1599,
+            "ymax": 557
+          }
+        },
+        {
+          "score": 0.3540220260620117,
+          "label": "truck.",
+          "box": {
+            "xmin": 1518,
+            "ymin": 210,
+            "xmax": 1599,
+            "ymax": 559
+          }
+        },
+        {
+          "score": 0.35022538900375366,
+          "label": "excavator.",
+          "box": {
+            "xmin": 1517,
+            "ymin": 209,
+            "xmax": 1599,
+            "ymax": 563
+          }
+        },
+        {
+          "score": 0.3254309296607971,
+          "label": "trailer.",
+          "box": {
+            "xmin": 1518,
+            "ymin": 209,
+            "xmax": 1599,
+            "ymax": 559
+          }
+        },
+        {
+          "score": 0.32363590598106384,
+          "label": "barrier.",
+          "box": {
+            "xmin": 2,
+            "ymin": 596,
+            "xmax": 1592,
+            "ymax": 896
+          }
+        }
+      ]
+    },
+    {
+      "camera_index": 2,
+      "channel": "CAM_FRONT_RIGHT",
+      "count": 3,
+      "boxes": [
+        {
+          "score": 0.7611150145530701,
+          "label": "traffic cone.",
+          "box": {
+            "xmin": 287,
+            "ymin": 557,
+            "xmax": 341,
+            "ymax": 659
+          }
+        },
+        {
+          "score": 0.43170711398124695,
+          "label": "barrier.",
+          "box": {
+            "xmin": 2,
+            "ymin": 509,
+            "xmax": 380,
+            "ymax": 650
+          }
+        },
+        {
+          "score": 0.3032764494419098,
+          "label": "barrier.",
+          "box": {
+            "xmin": 1,
+            "ymin": 506,
+            "xmax": 1598,
+            "ymax": 823
+          }
+        }
+      ]
+    },
+    {
+      "camera_index": 3,
+      "channel": "CAM_BACK",
+      "count": 12,
+      "boxes": [
+        {
+          "score": 0.8370679020881653,
+          "label": "pedestrian.",
+          "box": {
+            "xmin": 1048,
+            "ymin": 468,
+            "xmax": 1092,
+            "ymax": 588
+          }
+        },
+        {
+          "score": 0.8121630549430847,
+          "label": "pedestrian.",
+          "box": {
+            "xmin": 918,
+            "ymin": 493,
+            "xmax": 977,
+            "ymax": 593
+          }
+        },
+        {
+          "score": 0.6310815811157227,
+          "label": "car.",
+          "box": {
+            "xmin": 336,
+            "ymin": 508,
+            "xmax": 509,
+            "ymax": 581
+          }
+        },
+        {
+          "score": 0.606909990310669,
+          "label": "pedestrian.",
+          "box": {
+            "xmin": 883,
+            "ymin": 486,
+            "xmax": 920,
+            "ymax": 583
+          }
+        },
+        {
+          "score": 0.5957764387130737,
+          "label": "traffic cone.",
+          "box": {
+            "xmin": 442,
+            "ymin": 553,
+            "xmax": 466,
+            "ymax": 587
+          }
+        },
+        {
+          "score": 0.4405707120895386,
+          "label": "car.",
+          "box": {
+            "xmin": 827,
+            "ymin": 479,
+            "xmax": 853,
+            "ymax": 504
+          }
+        },
+        {
+          "score": 0.3956683874130249,
+          "label": "traffic cone.",
+          "box": {
+            "xmin": 311,
+            "ymin": 564,
+            "xmax": 331,
+            "ymax": 625
+          }
+        },
+        {
+          "score": 0.3780517876148224,
+          "label": "car.",
+          "box": {
+            "xmin": 672,
+            "ymin": 468,
+            "xmax": 733,
+            "ymax": 498
+          }
+        },
+        {
+          "score": 0.37404370307922363,
+          "label": "truck.",
+          "box": {
+            "xmin": 826,
+            "ymin": 478,
+            "xmax": 853,
+            "ymax": 505
+          }
+        },
+        {
+          "score": 0.33639878034591675,
+          "label": "barrier.",
+          "box": {
+            "xmin": 138,
+            "ymin": 543,
+            "xmax": 330,
+            "ymax": 666
+          }
+        },
+        {
+          "score": 0.3322521150112152,
+          "label": "barrier.",
+          "box": {
+            "xmin": 77,
+            "ymin": 542,
+            "xmax": 331,
+            "ymax": 666
+          }
+        },
+        {
+          "score": 0.32591238617897034,
+          "label": "bus.",
+          "box": {
+            "xmin": 827,
+            "ymin": 479,
+            "xmax": 853,
+            "ymax": 504
+          }
+        }
+      ]
+    },
+    {
+      "camera_index": 4,
+      "channel": "CAM_BACK_LEFT",
+      "count": 5,
+      "boxes": [
+        {
+          "score": 0.7131630778312683,
+          "label": "pedestrian.",
+          "box": {
+            "xmin": 1161,
+            "ymin": 422,
+            "xmax": 1192,
+            "ymax": 524
+          }
+        },
+        {
+          "score": 0.5549296140670776,
+          "label": "pedestrian.",
+          "box": {
+            "xmin": 1144,
+            "ymin": 426,
+            "xmax": 1166,
+            "ymax": 511
+          }
+        },
+        {
+          "score": 0.5159493088722229,
+          "label": "barrier.",
+          "box": {
+            "xmin": 60,
+            "ymin": 567,
+            "xmax": 645,
+            "ymax": 761
+          }
+        },
+        {
+          "score": 0.4036741852760315,
+          "label": "bicycle.",
+          "box": {
+            "xmin": 828,
+            "ymin": 446,
+            "xmax": 901,
+            "ymax": 518
+          }
+        },
+        {
+          "score": 0.32595252990722656,
+          "label": "motorcycle.",
+          "box": {
+            "xmin": 828,
+            "ymin": 445,
+            "xmax": 900,
+            "ymax": 518
+          }
+        }
+      ]
+    },
+    {
+      "camera_index": 5,
+      "channel": "CAM_BACK_RIGHT",
+      "count": 5,
+      "boxes": [
+        {
+          "score": 0.8328186273574829,
+          "label": "pedestrian.",
+          "box": {
+            "xmin": 1081,
+            "ymin": 497,
+            "xmax": 1150,
+            "ymax": 627
+          }
+        },
+        {
+          "score": 0.7112178206443787,
+          "label": "pedestrian.",
+          "box": {
+            "xmin": 777,
+            "ymin": 473,
+            "xmax": 804,
+            "ymax": 544
+          }
+        },
+        {
+          "score": 0.5447713136672974,
+          "label": "pedestrian.",
+          "box": {
+            "xmin": 922,
+            "ymin": 471,
+            "xmax": 945,
+            "ymax": 519
+          }
+        },
+        {
+          "score": 0.5217286348342896,
+          "label": "pedestrian.",
+          "box": {
+            "xmin": 1305,
+            "ymin": 466,
+            "xmax": 1335,
+            "ymax": 523
+          }
+        },
+        {
+          "score": 0.449630469083786,
+          "label": "barrier.",
+          "box": {
+            "xmin": 2,
+            "ymin": 659,
+            "xmax": 1597,
+            "ymax": 847
+          }
+        }
+      ]
+    }
+  ],
+  "raw_sha256": {
+    "car.": {
+      "logits": "50f6fbd8710453f56181e414777df3281c53935be1c7e73469bd00d3b045832c",
+      "pred_boxes": "4b82f825eccad3d4c0212b4e07bb822a5c1a6d648ba71e13ecf0fef5dfbe8995"
+    },
+    "truck.": {
+      "logits": "21ef174a0eca4bb1a8344bd1359f692d69b00503fc47f903968b2d3d31c90504",
+      "pred_boxes": "2db9078fe695e30341c5c208394587ab30358de65b16ffe769be8479a3555db9"
+    },
+    "bus.": {
+      "logits": "d4e8d414fa8d02a3b87f91ac2c23f40778449f3dd4bf28e89ede1474f8b25906",
+      "pred_boxes": "8487dc840d0bd423916437d79aa2fad2761812141f470c4448ad7a153c9aebd3"
+    },
+    "trailer.": {
+      "logits": "bf0d0f30fc2328fc2b28b9f36653e43f5c86fc093bb4e816e713cc88d5aae398",
+      "pred_boxes": "032bf7219f5fe0d7512e44f6e47417ec692e3b17f908b8b1920ae7d6e9f87cc1"
+    },
+    "excavator.": {
+      "logits": "52f28e6d49814f4f767c5fbaa6a1633a47529a785310d04f06f8b4b0cbde353d",
+      "pred_boxes": "c3aa7e79384914da47ebec4738dc7638a7f2e6a27ca99845c5f6aa82840388d0"
+    },
+    "pedestrian.": {
+      "logits": "2e5f1097ecd05ac7b21e75c32a60515a95ebb4822524d5c6022dfae1b41efcaa",
+      "pred_boxes": "bd5357c73c99f93561921aa9d3d355feacebb24c4d755a4d4f9862b916daad0e"
+    },
+    "motorcycle.": {
+      "logits": "e7ae220b6ee362a09a52b898eb74e73b565f02053fe01163fa13cbe03859599e",
+      "pred_boxes": "53537728c822529c33f31554d7f66c4cf43359aaa8441a52a159b8b94f695601"
+    },
+    "bicycle.": {
+      "logits": "9d0b8b0a3f0f01ed3406ad7cd101ce96281466902df39827a4ca7396346c3220",
+      "pred_boxes": "f6212f8ed22ae60cd1e41d9514f296724e935720ec745e5133a0f51b050a2372"
+    },
+    "barrier.": {
+      "logits": "56591c89a24966f75f6f6c2e1c0972fbe77cde2ee143609de3ff04a3b0ed48d5",
+      "pred_boxes": "f1b6e489735765f8229b62388ecc0d7c496fdc5cb7c907c958492a8ac5a371b0"
+    },
+    "traffic cone.": {
+      "logits": "f225b83aaed069422ae154e708823ed0d8640fb2eaee208f167f0311464d0d02",
+      "pred_boxes": "4b881bdb2a120fa44af4b32d2a566658eabbfc6357c485698887d133931f028a"
+    }
+  },
+  "raw_directory": "raw/warmup",
+  "same_raw_as_warmup": true
+}

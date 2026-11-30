@@ -1,0 +1,15 @@
+{
+  "scene": "scene-0061",
+  "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+  "cameras": [
+    "CAM_FRONT_LEFT",
+    "CAM_FRONT",
+    "CAM_FRONT_RIGHT",
+    "CAM_BACK_LEFT",
+    "CAM_BACK",
+    "CAM_BACK_RIGHT"
+  ],
+  "lidar_rows": 34688,
+  "plot_range_m": 55,
+  "lidar_rows_in_plot": 34085
+}

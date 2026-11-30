@@ -1,0 +1,4 @@
+trt-split-fp32 0 9.118 8.639 45 True
+trt-split-fp32 1 8.67 8.202 45 True
+trt-split-fp32 2 8.691 8.216 45 True
+trt-split-fp32 3 8.625 8.18 45 True

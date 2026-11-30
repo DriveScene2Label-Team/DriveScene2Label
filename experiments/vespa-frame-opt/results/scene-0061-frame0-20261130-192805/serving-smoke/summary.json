@@ -1,0 +1,60 @@
+{
+  "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+  "model": "IDEA-Research/grounding-dino-base",
+  "model_commit": "12bdfa3120f3e7ec7b434d90674b3396eccf88eb",
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "dtype": "torch.float32",
+  "torch": "2.14.1+cu130",
+  "transformers": "4.49.0",
+  "model_load_seconds": 1.5425969440002518,
+  "source_events_sha256": "7d2c261a4b560e51d2fe7f8b01d35100b59710f0e4452de47108a4634047c4d4",
+  "serving_adapter": "/project/services/grounding_runtime.py",
+  "source_hashes": {
+    "grounding_runtime.py": "47816a562cd946b1d49ca65e50139d352cf79988102477d4fb7a2059098bca61",
+    "grounding_probe.py": "e7fdce4adc0737269166b33b6c1b318216585af192aa338ef8ccd6042438e0b1",
+    "vespa_runner.py": "839781bf056bc3bb3f3718adaad224fc4ff0215ea7db46b16083939b691b55ae"
+  },
+  "config_sha256": "bdb76615c9db9ed9e170caad5fdee682b7ae70e65b200f27b230f9563aed3bb6",
+  "gpu_container_image": "sha256:24778191ef1f438e4d705dc6bd98002271e732f781dce44adc1ae1aa722bfa5e",
+  "classes": [
+    "car",
+    "truck",
+    "bus",
+    "trailer",
+    "excavator",
+    "pedestrian",
+    "motorcycle",
+    "bicycle",
+    "barrier",
+    "traffic cone"
+  ],
+  "threshold": 0.3,
+  "runs": [
+    {
+      "case": "reuse",
+      "repeat": 1,
+      "seconds": 28.79917012299984,
+      "warmup_seconds": 5.952142212000126,
+      "model_forwards": 60,
+      "backbone_requests": 60,
+      "feature_extractions": 60,
+      "box_count": 45,
+      "peak_allocated_mib": 2207.2177734375,
+      "peak_reserved_mib": 2496.0,
+      "verified": true
+    },
+    {
+      "case": "backbone",
+      "repeat": 1,
+      "seconds": 19.92108166900016,
+      "warmup_seconds": 3.481950190000134,
+      "model_forwards": 60,
+      "backbone_requests": 60,
+      "feature_extractions": 6,
+      "box_count": 45,
+      "peak_allocated_mib": 2207.2177734375,
+      "peak_reserved_mib": 2496.0,
+      "verified": true
+    }
+  ]
+}

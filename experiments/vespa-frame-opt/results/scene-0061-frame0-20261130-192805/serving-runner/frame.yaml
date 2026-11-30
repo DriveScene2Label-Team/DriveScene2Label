@@ -1,0 +1,122 @@
+appearance_embedding:
+  model: dinov2_vitb14_reg
+  repo: facebookresearch/dinov2
+bbox_inflation:
+  avg_sizes: true
+  enable_box_inflation: true
+  enable_box_inflation_away: true
+data:
+  dataset: nuscenes
+  dataset_version: v1.0-trainval
+  root_path: /datasets/nuscenes
+denoising:
+  distance_based: false
+  xy_based: true
+  z_based: false
+grounding_sam:
+  class_names:
+  - car
+  - truck
+  - bus
+  - trailer
+  - excavator
+  - pedestrian
+  - motorcycle
+  - bicycle
+  - barrier
+  - traffic cone
+  det_threshold: 0.3
+  detector: IDEA-Research/grounding-dino-base
+  nms_threshold: 0.5
+  refine_masks: true
+  segmentator: facebook/sam-vit-base
+multicam_object_merge:
+  camera_pair_side_threshold: 0.15
+  camera_pairs_left_right:
+  - - CAM_FRONT_LEFT
+    - CAM_FRONT
+  - - CAM_FRONT
+    - CAM_FRONT_RIGHT
+  - - CAM_FRONT_RIGHT
+    - CAM_BACK_RIGHT
+  - - CAM_BACK_RIGHT
+    - CAM_BACK
+  - - CAM_BACK
+    - CAM_BACK_LEFT
+  - - CAM_BACK_LEFT
+    - CAM_FRONT_LEFT
+  compatible_class_groups:
+  - - car
+    - truck
+    - bus
+  - - truck
+    - trailer
+  - - motorcycle
+    - bicycle
+  enable_camera_mask_based: true
+  enable_lidar_point_based: true
+  lidar_common_threshold: 0.01
+object_filtering: null
+remove_ground:
+  acc_M: 0
+  cone_ransac_dmax_threshold: 0.3
+  cone_ransac_max_height_to_global_ground: 0.15
+  cone_ransac_max_trials: 20
+  cone_ransac_min_cone_points: 500
+  cone_ransac_min_sample_points: 250
+  cone_ransac_num_cones: 8
+  cone_ransac_residual_threshold: 0.05
+  global_ransac_max_trials: 20
+  global_ransac_min_sample_points: 250
+  global_ransac_residual_threshold: 0.1
+  ground_filter_xyradius_threshold: 40
+  ground_filter_zmax_threshold: 1
+  ground_filter_zmin_threshold: -1
+  rangefilter_range_threshold: 55
+  rangefilter_sky_threshold: 4
+reprojection:
+  erosion_iterations: 1
+  erosion_kernel_size: 5
+  visibility_filter:
+    cell_px: 8
+    enabled: true
+    near_percentile: 5
+    occlusion_margin_m: 1.5
+type: vlm
+velocity_by_app_tracking:
+  bbox_iou_threshold: 0.1
+  compatible_class_groups:
+  - - car
+    - truck
+    - bus
+  - - truck
+    - trailer
+  - - motorcycle
+    - bicycle
+  filter_candidates_by_speed: true
+  icp_2d: true
+  icp_max_iterations: 50
+  icp_search_size: 20.0
+  icp_search_step: 0.5
+  max_dist_inlier_threshold: 0.3
+  use_icp: true
+  velocity_diff_threshold: null
+  velocity_ref_types:
+    barrier: avg
+    bicycle: max
+    bus: avg
+    car: avg
+    excavator: avg
+    motorcycle: avg
+    pedestrian: max
+    traffic cone: avg
+    trailer: avg
+    truck: avg
+yaw_heuristic:
+  enable_by_road_heuristic: true
+  enable_by_size_heuristic: true
+  enable_by_tracking: true
+  prioritize_by_tracking: true
+  road_width: 10.0
+  speed_threshold: 0.5
+  width_length_min_factor: 1.0

@@ -1,0 +1,4 @@
+trt-split-fp16 0 6.988 6.506 45 True
+trt-split-fp16 1 6.804 6.331 45 True
+trt-split-fp16 2 6.694 6.24 45 True
+trt-split-fp16 3 6.642 6.226 45 True

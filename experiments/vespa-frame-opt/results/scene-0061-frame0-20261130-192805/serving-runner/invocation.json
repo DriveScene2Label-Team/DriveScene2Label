@@ -1,0 +1,30 @@
+{
+  "argv": [
+    "--repo",
+    "/opt/vespa",
+    "--config",
+    "/out/serving-runner/frame.yaml",
+    "--scene",
+    "scene-0061",
+    "--data-root",
+    "/uploads/datasets/4e5b8e11-a0dc-47b0-81ee-c8c389090844",
+    "--output-root",
+    "/out/serving-runner",
+    "--dataset-version",
+    "v1.0-mini",
+    "--class-mode",
+    "8",
+    "--rigid",
+    "--detector-trace",
+    "--experiment-seed",
+    "42"
+  ],
+  "resolved_mode": "backbone",
+  "source_config_sha256": "bdb76615c9db9ed9e170caad5fdee682b7ae70e65b200f27b230f9563aed3bb6",
+  "source_scripts": {
+    "vespa_runner.py": "839781bf056bc3bb3f3718adaad224fc4ff0215ea7db46b16083939b691b55ae",
+    "grounding_runtime.py": "47816a562cd946b1d49ca65e50139d352cf79988102477d4fb7a2059098bca61",
+    "grounding_probe.py": "e7fdce4adc0737269166b33b6c1b318216585af192aa338ef8ccd6042438e0b1"
+  },
+  "scope": "Real isolated Python runner with rigid tracking/cache. One LiDAR sweep, one evaluation frame, six cameras."
+}

@@ -1,0 +1,27 @@
+{
+  "sha256": "ea28230694a783f2ec1fe4dfc53188ff63556f59745651c39d5e4ac20696eddb",
+  "build_seconds": 45.88821645600001,
+  "size_bytes": 356232372,
+  "trt": "11.4.0.106",
+  "layers": 909,
+  "timing_cache_seed": "/scratch/split/timing-fp16.cache",
+  "layers_with_fp16_io": 501,
+  "fp16_examples": [
+    "__myl_CastCastGathGathReshReshAddCastReshCastCastMulGathReshAddMeanSubMulMeanAddSqrtDivMulMulAddEtc_myl25_38",
+    "/inner/model/text_backbone/encoder/layer.0/attention/self/value/MatMul+/inner/model/text_backbone/encoder/layer.0/attention/self/key/MatMul+/inner/model/text_backbone/encoder/layer.0/attention/self/query/MatMul_myl25_39",
+    "__myl_CastAddReshTran_myl25_40",
+    "__myl_CastAddReshTran_myl25_41",
+    "__myl_CastAddReshTran_myl25_63"
+  ],
+  "bindings": {
+    "input_ids": "DataType.INT64",
+    "token_type_ids": "DataType.INT64",
+    "attention_mask": "DataType.INT64",
+    "pixel_mask": "DataType.INT64",
+    "swin_stage2": "DataType.FLOAT",
+    "swin_stage3": "DataType.FLOAT",
+    "swin_stage4": "DataType.FLOAT",
+    "logits": "DataType.FLOAT",
+    "pred_boxes": "DataType.FLOAT"
+  }
+}

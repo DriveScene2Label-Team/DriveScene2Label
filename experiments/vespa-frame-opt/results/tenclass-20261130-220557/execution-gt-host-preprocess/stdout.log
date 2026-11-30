@@ -1,0 +1,14 @@
+{
+  "decode": {
+    "wall_seconds": 0.016084115000921884,
+    "process_cpu_seconds": 0.01613212899999983
+  },
+  "images": {
+    "wall_seconds": 0.2690127899986692,
+    "process_cpu_seconds": 0.2847259210000006
+  },
+  "text": {
+    "wall_seconds": 0.0009190719993057428,
+    "process_cpu_seconds": 0.0009224599999999583
+  }
+} {'pixel_values': {'dtype': 'torch.float32', 'shape': [6, 3, 750, 1333], 'bytes': 71982000}, 'pixel_mask': {'dtype': 'torch.int64', 'shape': [6, 750, 1333], 'bytes': 47988000}}

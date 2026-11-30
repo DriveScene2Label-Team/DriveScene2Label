@@ -1,0 +1,51 @@
+{
+  "native_batch": 2,
+  "engine_sha256": "3a9e79a2745fa752aaae9655af43f07970e5fee1eea5f4304206621f3e6b5792",
+  "io_shapes": {
+    "input_ids": [
+      2,
+      4
+    ],
+    "token_type_ids": [
+      2,
+      4
+    ],
+    "attention_mask": [
+      2,
+      4
+    ],
+    "pixel_values": [
+      2,
+      3,
+      750,
+      1333
+    ],
+    "pixel_mask": [
+      2,
+      750,
+      1333
+    ],
+    "logits": [
+      2,
+      900,
+      256
+    ],
+    "pred_boxes": [
+      2,
+      900,
+      4
+    ]
+  },
+  "io_dtypes": {
+    "input_ids": "int64",
+    "token_type_ids": "int64",
+    "attention_mask": "int64",
+    "pixel_values": "float32",
+    "pixel_mask": "int64",
+    "logits": "float32",
+    "pred_boxes": "float32"
+  },
+  "tensorrt": "11.4.0.106",
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "context_device_bytes": 1315508736
+}

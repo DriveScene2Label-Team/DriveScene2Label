@@ -44,6 +44,53 @@ class RuntimeTest(unittest.TestCase):
             with self.assertRaises(RuntimeError): module._vlm_detection(np.zeros((1,1,3)),pipeline,['car'],0.3)
             self.assertEqual(pipeline.preprocess,previous);self.assertEqual(trace.read_text(),'')
 
+    def test_backbone_cache_lasts_one_image_and_keeps_forward_lists_private(self):
+        class Backbone:
+            def __init__(self):
+                self.images = []
+
+            def forward(self, image):
+                self.images.append(image)
+                return [image], [image]
+
+        backbone = Backbone()
+        pipeline = Pipeline()
+        pipeline.model = SimpleNamespace(config=Pipeline.model.config, training=False,
+                                         model=SimpleNamespace(backbone=backbone))
+        def detect(frame, detector, classes, threshold):
+            for label in classes:
+                features, positions = backbone.forward(frame)
+                self.assertEqual(features, [frame])
+                self.assertEqual(positions, [frame])
+                positions.append(label)
+            return classes
+
+        module = SimpleNamespace(_vlm_detection=detect)
+        configure_detection(module, 'backbone')
+        labels = ['car', 'truck', 'pedestrian']
+        for image in ('front', 'rear'):
+            self.assertEqual(module._vlm_detection(image, pipeline, labels, 0.3), labels)
+            self.assertNotIn('forward', vars(backbone))
+        self.assertEqual(backbone.images, ['front', 'rear'])
+
+    def test_backbone_failure_restores_instance_override_and_processor(self):
+        original_forward = lambda frame: ([frame], [frame])
+        backbone = SimpleNamespace(forward=original_forward)
+        pipeline = Pipeline()
+        pipeline.model = SimpleNamespace(config=Pipeline.model.config, training=False,
+                                         model=SimpleNamespace(backbone=backbone))
+        original_preprocess = pipeline.preprocess
+        def fail(frame, *args):
+            backbone.forward(frame)
+            raise RuntimeError('test failure')
+
+        module = SimpleNamespace(_vlm_detection=fail)
+        configure_detection(module, 'backbone')
+        with self.assertRaisesRegex(RuntimeError, 'test failure'):
+            module._vlm_detection('front', pipeline, ['car', 'truck'], 0.3)
+        self.assertIs(backbone.forward, original_forward)
+        self.assertEqual(pipeline.preprocess, original_preprocess)
+
     def test_invalid_mode_rejected_before_mutation(self):
         original=lambda *args:[];module=SimpleNamespace(_vlm_detection=original)
         with self.assertRaises(ValueError): configure_detection(module,'invalid')

@@ -1,0 +1,495 @@
+{
+  "case": "trt-fp32",
+  "scope": "one frame, six camera BGR arrays, ten separate prompts, GT-free 2D output",
+  "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+  "scene": "scene-0061",
+  "threshold": 0.3,
+  "prompts": [
+    "car",
+    "truck",
+    "bus",
+    "trailer",
+    "excavator",
+    "pedestrian",
+    "motorcycle",
+    "bicycle",
+    "barrier",
+    "traffic cone"
+  ],
+  "model": "IDEA-Research/grounding-dino-base",
+  "model_commit": "12bdfa3120f3e7ec7b434d90674b3396eccf88eb",
+  "camera_order": [
+    "CAM_FRONT",
+    "CAM_FRONT_LEFT",
+    "CAM_FRONT_RIGHT",
+    "CAM_BACK",
+    "CAM_BACK_LEFT",
+    "CAM_BACK_RIGHT"
+  ],
+  "image_sha256": [
+    "b7b7d466207462cf46742297a36afdd65315c05ae33126d5d36412aae70a0b62",
+    "2c8c49149411fa88cd36f9076d19e064be963deaf4e7c0dde4a7c691e83e1e5a",
+    "005ce4aff67c8df56233457218363687132fe7f40de758cf030aace578f55497",
+    "51fe14c13dc4f2ab0f7f59b6634b98925b767939b3417a9db617bd3c178c9bb4",
+    "3ffae8abed7fc7e703cad8f10f92535c5f55314433660f11b1ed6ef02ebd41bf",
+    "ab220a717b467d4fbed66b1a8a923dc522cc3aaaafa041613bcbfca3dd34ad9b"
+  ],
+  "tokenization": {
+    "car": {
+      "ids": [
+        101,
+        2482,
+        1012,
+        102
+      ],
+      "length": 4,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          2,
+          1012
+        ],
+        [
+          3,
+          102
+        ]
+      ],
+      "text_mask_sha256": "0441c98e9a128963fb27b84931f081198ba101a45844b39a0afebfa6608ea55a",
+      "position_ids_sha256": "5c760ceba4f3258b4fe8a31c4da5815c33e2ed289fcfcf5393d347285ca98aa3"
+    },
+    "truck": {
+      "ids": [
+        101,
+        4744,
+        1012,
+        102
+      ],
+      "length": 4,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          2,
+          1012
+        ],
+        [
+          3,
+          102
+        ]
+      ],
+      "text_mask_sha256": "0441c98e9a128963fb27b84931f081198ba101a45844b39a0afebfa6608ea55a",
+      "position_ids_sha256": "5c760ceba4f3258b4fe8a31c4da5815c33e2ed289fcfcf5393d347285ca98aa3"
+    },
+    "bus": {
+      "ids": [
+        101,
+        3902,
+        1012,
+        102
+      ],
+      "length": 4,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          2,
+          1012
+        ],
+        [
+          3,
+          102
+        ]
+      ],
+      "text_mask_sha256": "0441c98e9a128963fb27b84931f081198ba101a45844b39a0afebfa6608ea55a",
+      "position_ids_sha256": "5c760ceba4f3258b4fe8a31c4da5815c33e2ed289fcfcf5393d347285ca98aa3"
+    },
+    "trailer": {
+      "ids": [
+        101,
+        9117,
+        1012,
+        102
+      ],
+      "length": 4,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          2,
+          1012
+        ],
+        [
+          3,
+          102
+        ]
+      ],
+      "text_mask_sha256": "0441c98e9a128963fb27b84931f081198ba101a45844b39a0afebfa6608ea55a",
+      "position_ids_sha256": "5c760ceba4f3258b4fe8a31c4da5815c33e2ed289fcfcf5393d347285ca98aa3"
+    },
+    "excavator": {
+      "ids": [
+        101,
+        4654,
+        3540,
+        22879,
+        2953,
+        1012,
+        102
+      ],
+      "length": 7,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          5,
+          1012
+        ],
+        [
+          6,
+          102
+        ]
+      ],
+      "text_mask_sha256": "abd79fe19779a0df55a27373cffb802d4a9af2fdbdd9c25c44957aaa72ad8902",
+      "position_ids_sha256": "19c2fb2c92b06ad87f2e701037f9491436c337a394b376799dc95d080b9c58b6"
+    },
+    "pedestrian": {
+      "ids": [
+        101,
+        14662,
+        1012,
+        102
+      ],
+      "length": 4,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          2,
+          1012
+        ],
+        [
+          3,
+          102
+        ]
+      ],
+      "text_mask_sha256": "0441c98e9a128963fb27b84931f081198ba101a45844b39a0afebfa6608ea55a",
+      "position_ids_sha256": "5c760ceba4f3258b4fe8a31c4da5815c33e2ed289fcfcf5393d347285ca98aa3"
+    },
+    "motorcycle": {
+      "ids": [
+        101,
+        9055,
+        1012,
+        102
+      ],
+      "length": 4,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          2,
+          1012
+        ],
+        [
+          3,
+          102
+        ]
+      ],
+      "text_mask_sha256": "0441c98e9a128963fb27b84931f081198ba101a45844b39a0afebfa6608ea55a",
+      "position_ids_sha256": "5c760ceba4f3258b4fe8a31c4da5815c33e2ed289fcfcf5393d347285ca98aa3"
+    },
+    "bicycle": {
+      "ids": [
+        101,
+        10165,
+        1012,
+        102
+      ],
+      "length": 4,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          2,
+          1012
+        ],
+        [
+          3,
+          102
+        ]
+      ],
+      "text_mask_sha256": "0441c98e9a128963fb27b84931f081198ba101a45844b39a0afebfa6608ea55a",
+      "position_ids_sha256": "5c760ceba4f3258b4fe8a31c4da5815c33e2ed289fcfcf5393d347285ca98aa3"
+    },
+    "barrier": {
+      "ids": [
+        101,
+        8803,
+        1012,
+        102
+      ],
+      "length": 4,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          2,
+          1012
+        ],
+        [
+          3,
+          102
+        ]
+      ],
+      "text_mask_sha256": "0441c98e9a128963fb27b84931f081198ba101a45844b39a0afebfa6608ea55a",
+      "position_ids_sha256": "5c760ceba4f3258b4fe8a31c4da5815c33e2ed289fcfcf5393d347285ca98aa3"
+    },
+    "traffic cone": {
+      "ids": [
+        101,
+        4026,
+        13171,
+        1012,
+        102
+      ],
+      "length": 5,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          3,
+          1012
+        ],
+        [
+          4,
+          102
+        ]
+      ],
+      "text_mask_sha256": "8faac23b4ba9f2f3770f7bf9b7daebbbc9bd9bb4afc352461a2f1eac0be53338",
+      "position_ids_sha256": "e41c525ae5ffa998a935b6d597b6d6d56c557e778188c65bf7d7de989612aebf"
+    }
+  },
+  "adapter_sha256": "8edafe919a4978f8ff0780163945973a8838ca20d6630882d37d5649bf36be8f",
+  "docker_image": "sha256:24778191ef1f438e4d705dc6bd98002271e732f781dce44adc1ae1aa722bfa5e",
+  "warmups": 1,
+  "repeats": 3,
+  "precision": "fp32",
+  "gpu": "NVIDIA GeForce RTX 5060 Ti",
+  "pytorch": "2.14.1+cu130",
+  "runtime": {
+    "4": {
+      "path": "/scratch/len4/model.engine",
+      "sha256": "652c470ef154ec275cf02daeb59d555d46681ab6a4b7d39c1b26e95a7740165b",
+      "io_shapes": {
+        "input_ids": [
+          6,
+          4
+        ],
+        "token_type_ids": [
+          6,
+          4
+        ],
+        "attention_mask": [
+          6,
+          4
+        ],
+        "pixel_values": [
+          6,
+          3,
+          750,
+          1333
+        ],
+        "pixel_mask": [
+          6,
+          750,
+          1333
+        ],
+        "logits": [
+          6,
+          900,
+          256
+        ],
+        "pred_boxes": [
+          6,
+          900,
+          4
+        ]
+      },
+      "io_dtypes": {
+        "input_ids": "int64",
+        "token_type_ids": "int64",
+        "attention_mask": "int64",
+        "pixel_values": "float32",
+        "pixel_mask": "int64",
+        "logits": "float32",
+        "pred_boxes": "float32"
+      },
+      "context_bytes": 4007941120
+    },
+    "7": {
+      "path": "/scratch/len7/model.engine",
+      "sha256": "17620cb2596dda7f57d4cd82f977d23c5f2c9444a0d3f2a06e6ebba503a29c2d",
+      "io_shapes": {
+        "input_ids": [
+          6,
+          7
+        ],
+        "token_type_ids": [
+          6,
+          7
+        ],
+        "attention_mask": [
+          6,
+          7
+        ],
+        "pixel_values": [
+          6,
+          3,
+          750,
+          1333
+        ],
+        "pixel_mask": [
+          6,
+          750,
+          1333
+        ],
+        "logits": [
+          6,
+          900,
+          256
+        ],
+        "pred_boxes": [
+          6,
+          900,
+          4
+        ]
+      },
+      "io_dtypes": {
+        "input_ids": "int64",
+        "token_type_ids": "int64",
+        "attention_mask": "int64",
+        "pixel_values": "float32",
+        "pixel_mask": "int64",
+        "logits": "float32",
+        "pred_boxes": "float32"
+      },
+      "context_bytes": 3975943168
+    },
+    "5": {
+      "path": "/scratch/len5/model.engine",
+      "sha256": "4349c5a81b2c0e914a87f7cb2eb1a8ae9eb554d7e11dada91d21138c68644c39",
+      "io_shapes": {
+        "input_ids": [
+          6,
+          5
+        ],
+        "token_type_ids": [
+          6,
+          5
+        ],
+        "attention_mask": [
+          6,
+          5
+        ],
+        "pixel_values": [
+          6,
+          3,
+          750,
+          1333
+        ],
+        "pixel_mask": [
+          6,
+          750,
+          1333
+        ],
+        "logits": [
+          6,
+          900,
+          256
+        ],
+        "pred_boxes": [
+          6,
+          900,
+          4
+        ]
+      },
+      "io_dtypes": {
+        "input_ids": "int64",
+        "token_type_ids": "int64",
+        "attention_mask": "int64",
+        "pixel_values": "float32",
+        "pixel_mask": "int64",
+        "logits": "float32",
+        "pred_boxes": "float32"
+      },
+      "context_bytes": 3975943168
+    }
+  },
+  "original_car_tensor_parity_by_camera": {
+    "CAM_FRONT": {
+      "pixel_values": true,
+      "pixel_mask": true,
+      "input_ids": true,
+      "token_type_ids": true,
+      "attention_mask": true
+    },
+    "CAM_FRONT_LEFT": {
+      "pixel_values": true,
+      "pixel_mask": true,
+      "input_ids": true,
+      "token_type_ids": true,
+      "attention_mask": true
+    },
+    "CAM_FRONT_RIGHT": {
+      "pixel_values": true,
+      "pixel_mask": true,
+      "input_ids": true,
+      "token_type_ids": true,
+      "attention_mask": true
+    },
+    "CAM_BACK": {
+      "pixel_values": true,
+      "pixel_mask": true,
+      "input_ids": true,
+      "token_type_ids": true,
+      "attention_mask": true
+    },
+    "CAM_BACK_LEFT": {
+      "pixel_values": true,
+      "pixel_mask": true,
+      "input_ids": true,
+      "token_type_ids": true,
+      "attention_mask": true
+    },
+    "CAM_BACK_RIGHT": {
+      "pixel_values": true,
+      "pixel_mask": true,
+      "input_ids": true,
+      "token_type_ids": true,
+      "attention_mask": true
+    }
+  },
+  "timing": "preloaded BGR arrays through per-image RGB conversion and HF image preprocessing, ten independently tokenized prompts, H2D, native engine forwards, D2H, installed per-image HF pipeline postprocessing and sorted boxes; raw artifact serialization outside timer",
+  "engine_timing": "CUDA event duration around enqueue only, sum of sequential engine operations"
+}

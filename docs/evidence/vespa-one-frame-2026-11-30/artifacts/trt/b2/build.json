@@ -1,0 +1,7 @@
+{
+  "build_seconds": 99.32521762400029,
+  "engine_bytes": 968587652,
+  "engine_sha256": "3a9e79a2745fa752aaae9655af43f07970e5fee1eea5f4304206621f3e6b5792",
+  "workspace_bytes": 2147483648,
+  "tensorrt": "11.4.0.106"
+}

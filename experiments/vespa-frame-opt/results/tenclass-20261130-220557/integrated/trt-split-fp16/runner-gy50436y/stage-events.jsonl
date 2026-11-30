@@ -1,0 +1,93 @@
+{"at": "2026-11-30T13:49:03.911420+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "runtime_import", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:03.916717+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "runtime_import", "event": "completed", "call": 1, "wall_seconds": 3.6e-05, "cpu_seconds": 4.3e-05}
+{"at": "2026-11-30T13:49:03.937264+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "experiment_seed", "event": "configured", "seed": 42}
+{"at": "2026-11-30T13:49:03.943076+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "grounding_preprocessing", "event": "configured", "mode": "baseline"}
+{"at": "2026-11-30T13:49:03.951466+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "sam_inference_mode", "event": "enabled"}
+{"at": "2026-11-30T13:49:03.969120+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "class_prior_preparation", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:03.987049+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "class_prior_preparation", "event": "completed", "call": 1, "wall_seconds": 0.01382, "cpu_seconds": 0.013931}
+{"at": "2026-11-30T13:49:04.040149+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "dataset_load", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:04.150039+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "dataset_load", "event": "completed", "call": 1, "wall_seconds": 0.104731, "cpu_seconds": 0.105574}
+{"at": "2026-11-30T13:49:04.174760+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "ground_removal", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:04.314126+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "ground_removal", "event": "completed", "call": 1, "wall_seconds": 0.13394, "cpu_seconds": 0.126548}
+{"at": "2026-11-30T13:49:04.322432+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "image_detection_segmentation", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:04.419574+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "detector_model_get", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:04.423644+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "detector_model_get", "event": "completed", "call": 1, "wall_seconds": 1.4e-05, "cpu_seconds": 1.9e-05}
+{"at": "2026-11-30T13:49:04.432777+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "sam_model_get", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:04.847296+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "sam_model_get", "event": "completed", "call": 1, "wall_seconds": 0.405822, "cpu_seconds": 0.392615}
+{"at": "2026-11-30T13:49:04.852750+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:11.448844+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "completed", "call": 1, "wall_seconds": 6.586312, "cpu_seconds": 6.652754}
+{"at": "2026-11-30T13:49:11.454446+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:14.066219+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "completed", "call": 1, "wall_seconds": 2.601693, "cpu_seconds": 2.60251}
+{"at": "2026-11-30T13:49:14.071852+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_refinement", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:14.092978+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_refinement", "event": "completed", "call": 1, "wall_seconds": 0.01186, "cpu_seconds": 0.034082}
+{"at": "2026-11-30T13:49:14.100492+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_nms", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:14.201445+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_nms", "event": "completed", "call": 1, "wall_seconds": 0.093988, "cpu_seconds": 0.094856}
+{"at": "2026-11-30T13:49:14.207724+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "started", "call": 2}
+{"at": "2026-11-30T13:49:14.217491+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "completed", "call": 2, "wall_seconds": 0.000154, "cpu_seconds": 0.000164}
+{"at": "2026-11-30T13:49:14.226943+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "started", "call": 2}
+{"at": "2026-11-30T13:49:14.866935+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "completed", "call": 2, "wall_seconds": 0.630891, "cpu_seconds": 0.64438}
+{"at": "2026-11-30T13:49:14.874735+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_refinement", "event": "started", "call": 2}
+{"at": "2026-11-30T13:49:14.890507+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_refinement", "event": "completed", "call": 2, "wall_seconds": 0.003986, "cpu_seconds": 0.009222}
+{"at": "2026-11-30T13:49:14.898574+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_nms", "event": "started", "call": 2}
+{"at": "2026-11-30T13:49:14.915576+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_nms", "event": "completed", "call": 2, "wall_seconds": 0.007634, "cpu_seconds": 0.00769}
+{"at": "2026-11-30T13:49:14.921236+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "started", "call": 3}
+{"at": "2026-11-30T13:49:14.932554+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "completed", "call": 3, "wall_seconds": 0.000175, "cpu_seconds": 0.000187}
+{"at": "2026-11-30T13:49:14.941673+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "started", "call": 3}
+{"at": "2026-11-30T13:49:15.795646+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "completed", "call": 3, "wall_seconds": 0.844081, "cpu_seconds": 0.855546}
+{"at": "2026-11-30T13:49:15.800207+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_refinement", "event": "started", "call": 3}
+{"at": "2026-11-30T13:49:15.811932+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_refinement", "event": "completed", "call": 3, "wall_seconds": 0.002246, "cpu_seconds": 0.011988}
+{"at": "2026-11-30T13:49:15.819146+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_nms", "event": "started", "call": 3}
+{"at": "2026-11-30T13:49:15.847729+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_nms", "event": "completed", "call": 3, "wall_seconds": 0.021, "cpu_seconds": 0.021119}
+{"at": "2026-11-30T13:49:15.851979+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "started", "call": 4}
+{"at": "2026-11-30T13:49:15.861965+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "completed", "call": 4, "wall_seconds": 0.000176, "cpu_seconds": 0.000184}
+{"at": "2026-11-30T13:49:15.868597+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "started", "call": 4}
+{"at": "2026-11-30T13:49:17.493741+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "completed", "call": 4, "wall_seconds": 1.616291, "cpu_seconds": 1.630068}
+{"at": "2026-11-30T13:49:17.499838+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_refinement", "event": "started", "call": 4}
+{"at": "2026-11-30T13:49:17.513028+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_refinement", "event": "completed", "call": 4, "wall_seconds": 0.004475, "cpu_seconds": 0.026886}
+{"at": "2026-11-30T13:49:17.521694+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_nms", "event": "started", "call": 4}
+{"at": "2026-11-30T13:49:17.649966+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_nms", "event": "completed", "call": 4, "wall_seconds": 0.120151, "cpu_seconds": 0.121166}
+{"at": "2026-11-30T13:49:17.655788+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "started", "call": 5}
+{"at": "2026-11-30T13:49:17.666490+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "completed", "call": 5, "wall_seconds": 0.000294, "cpu_seconds": 0.000313}
+{"at": "2026-11-30T13:49:17.675479+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "started", "call": 5}
+{"at": "2026-11-30T13:49:18.451531+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "completed", "call": 5, "wall_seconds": 0.765654, "cpu_seconds": 0.774479}
+{"at": "2026-11-30T13:49:18.456090+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_refinement", "event": "started", "call": 5}
+{"at": "2026-11-30T13:49:18.467038+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_refinement", "event": "completed", "call": 5, "wall_seconds": 0.002055, "cpu_seconds": 0.010126}
+{"at": "2026-11-30T13:49:18.477151+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_nms", "event": "started", "call": 5}
+{"at": "2026-11-30T13:49:18.506666+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_nms", "event": "completed", "call": 5, "wall_seconds": 0.021263, "cpu_seconds": 0.021458}
+{"at": "2026-11-30T13:49:18.512326+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "started", "call": 6}
+{"at": "2026-11-30T13:49:18.523737+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "completed", "call": 6, "wall_seconds": 0.000106, "cpu_seconds": 0.000115}
+{"at": "2026-11-30T13:49:18.535993+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "started", "call": 6}
+{"at": "2026-11-30T13:49:19.572017+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "completed", "call": 6, "wall_seconds": 1.025515, "cpu_seconds": 1.036112}
+{"at": "2026-11-30T13:49:19.580050+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_refinement", "event": "started", "call": 6}
+{"at": "2026-11-30T13:49:19.592158+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_refinement", "event": "completed", "call": 6, "wall_seconds": 0.003321, "cpu_seconds": 0.015557}
+{"at": "2026-11-30T13:49:19.600101+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_nms", "event": "started", "call": 6}
+{"at": "2026-11-30T13:49:19.631217+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "mask_nms", "event": "completed", "call": 6, "wall_seconds": 0.024277, "cpu_seconds": 0.024376}
+{"at": "2026-11-30T13:49:19.757028+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "image_detection_segmentation", "event": "completed", "call": 1, "wall_seconds": 15.429627, "cpu_seconds": 15.241378}
+{"at": "2026-11-30T13:49:19.771195+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "lidar_reprojection", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:19.967635+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "lidar_reprojection", "event": "completed", "call": 1, "wall_seconds": 0.19173, "cpu_seconds": 0.181308}
+{"at": "2026-11-30T13:49:19.975272+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "cluster_denoising", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:20.073321+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "cluster_denoising", "event": "completed", "call": 1, "wall_seconds": 0.092418, "cpu_seconds": 0.084366}
+{"at": "2026-11-30T13:49:20.081466+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "dinov2_features", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:20.088751+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "dinov2_model_get", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:21.261981+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "dinov2_model_get", "event": "completed", "call": 1, "wall_seconds": 1.166863, "cpu_seconds": 1.169337}
+{"at": "2026-11-30T13:49:24.541501+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "dinov2_features", "event": "completed", "call": 1, "wall_seconds": 4.455643, "cpu_seconds": 4.464208}
+{"at": "2026-11-30T13:49:24.552012+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "multicamera_merge", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:24.749960+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "multicamera_merge", "event": "completed", "call": 1, "wall_seconds": 0.190792, "cpu_seconds": 0.180515}
+{"at": "2026-11-30T13:49:24.758386+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "velocity_tracking", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:24.778828+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "velocity_tracking", "event": "completed", "call": 1, "wall_seconds": 0.015574, "cpu_seconds": 0.002079}
+{"at": "2026-11-30T13:49:24.785311+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "tracklet_build", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:24.796590+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "tracklet_build", "event": "completed", "call": 1, "wall_seconds": 8.2e-05, "cpu_seconds": 8.9e-05}
+{"at": "2026-11-30T13:49:24.807252+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "yaw_estimation", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:24.818940+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "yaw_estimation", "event": "completed", "call": 1, "wall_seconds": 0.001783, "cpu_seconds": 0.001803}
+{"at": "2026-11-30T13:49:24.826595+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "bbox_inflation", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:24.835702+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "bbox_inflation", "event": "completed", "call": 1, "wall_seconds": 0.000832, "cpu_seconds": 0.000835}
+{"at": "2026-11-30T13:49:24.844067+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "rigid_cache_save", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:25.428667+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "rigid_cache_save", "event": "completed", "call": 1, "wall_seconds": 0.575782, "cpu_seconds": 0.393755}
+{"at": "2026-11-30T13:49:25.447898+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "object_filtering", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:25.469607+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "object_filtering", "event": "completed", "call": 1, "wall_seconds": 0.000481, "cpu_seconds": 0.000486}
+{"at": "2026-11-30T13:49:25.482941+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "class_assignment", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:25.504257+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "class_assignment", "event": "completed", "call": 1, "wall_seconds": 0.011121, "cpu_seconds": 0.011269}
+{"at": "2026-11-30T13:49:25.516290+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "annotation_mapping", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:25.547180+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "annotation_mapping", "event": "completed", "call": 1, "wall_seconds": 0.018682, "cpu_seconds": 0.018832}
+{"at": "2026-11-30T13:49:25.564911+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "result_json_write", "event": "started", "call": 1}
+{"at": "2026-11-30T13:49:25.580713+00:00", "job_id": 6130, "run_id": "runner-gy50436y", "scene": "scene-0061", "stage": "result_json_write", "event": "completed", "call": 1, "wall_seconds": 0.007487, "cpu_seconds": 0.001641}

@@ -1,0 +1,2794 @@
+{
+  "reference": {
+    "2d": [
+      {
+        "matched": 45,
+        "missing": 0,
+        "extra": 0,
+        "min_iou": 1.0,
+        "max_score_delta": 0.0,
+        "exact_in_order": true,
+        "class_counts": {
+          "bus.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "trailer.": {
+            "reference": 2,
+            "candidate": 2,
+            "matched": 2,
+            "missing": 0,
+            "extra": 0
+          },
+          "truck.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "car.": {
+            "reference": 6,
+            "candidate": 6,
+            "matched": 6,
+            "missing": 0,
+            "extra": 0
+          },
+          "pedestrian.": {
+            "reference": 13,
+            "candidate": 13,
+            "matched": 13,
+            "missing": 0,
+            "extra": 0
+          },
+          "barrier.": {
+            "reference": 8,
+            "candidate": 8,
+            "matched": 8,
+            "missing": 0,
+            "extra": 0
+          },
+          "excavator.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "traffic cone.": {
+            "reference": 3,
+            "candidate": 3,
+            "matched": 3,
+            "missing": 0,
+            "extra": 0
+          },
+          "bicycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "motorcycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "reference_classes_present": 10,
+        "candidate_classes_present": 10
+      },
+      {
+        "matched": 45,
+        "missing": 0,
+        "extra": 0,
+        "min_iou": 1.0,
+        "max_score_delta": 0.0,
+        "exact_in_order": true,
+        "class_counts": {
+          "bus.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "trailer.": {
+            "reference": 2,
+            "candidate": 2,
+            "matched": 2,
+            "missing": 0,
+            "extra": 0
+          },
+          "truck.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "car.": {
+            "reference": 6,
+            "candidate": 6,
+            "matched": 6,
+            "missing": 0,
+            "extra": 0
+          },
+          "pedestrian.": {
+            "reference": 13,
+            "candidate": 13,
+            "matched": 13,
+            "missing": 0,
+            "extra": 0
+          },
+          "barrier.": {
+            "reference": 8,
+            "candidate": 8,
+            "matched": 8,
+            "missing": 0,
+            "extra": 0
+          },
+          "excavator.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "traffic cone.": {
+            "reference": 3,
+            "candidate": 3,
+            "matched": 3,
+            "missing": 0,
+            "extra": 0
+          },
+          "bicycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "motorcycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "reference_classes_present": 10,
+        "candidate_classes_present": 10
+      },
+      {
+        "matched": 45,
+        "missing": 0,
+        "extra": 0,
+        "min_iou": 1.0,
+        "max_score_delta": 0.0,
+        "exact_in_order": true,
+        "class_counts": {
+          "bus.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "trailer.": {
+            "reference": 2,
+            "candidate": 2,
+            "matched": 2,
+            "missing": 0,
+            "extra": 0
+          },
+          "truck.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "car.": {
+            "reference": 6,
+            "candidate": 6,
+            "matched": 6,
+            "missing": 0,
+            "extra": 0
+          },
+          "pedestrian.": {
+            "reference": 13,
+            "candidate": 13,
+            "matched": 13,
+            "missing": 0,
+            "extra": 0
+          },
+          "barrier.": {
+            "reference": 8,
+            "candidate": 8,
+            "matched": 8,
+            "missing": 0,
+            "extra": 0
+          },
+          "excavator.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "traffic cone.": {
+            "reference": 3,
+            "candidate": 3,
+            "matched": 3,
+            "missing": 0,
+            "extra": 0
+          },
+          "bicycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "motorcycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "reference_classes_present": 10,
+        "candidate_classes_present": 10
+      }
+    ],
+    "3d": {
+      "matched": 24,
+      "missing": 0,
+      "extra": 0,
+      "class_counts": {
+        "barrier": {
+          "reference": 4,
+          "candidate": 4,
+          "matched": 4,
+          "missing": 0,
+          "extra": 0
+        },
+        "bus": {
+          "reference": 1,
+          "candidate": 1,
+          "matched": 1,
+          "missing": 0,
+          "extra": 0
+        },
+        "car": {
+          "reference": 5,
+          "candidate": 5,
+          "matched": 5,
+          "missing": 0,
+          "extra": 0
+        },
+        "pedestrian": {
+          "reference": 11,
+          "candidate": 11,
+          "matched": 11,
+          "missing": 0,
+          "extra": 0
+        },
+        "traffic_cone": {
+          "reference": 2,
+          "candidate": 2,
+          "matched": 2,
+          "missing": 0,
+          "extra": 0
+        },
+        "trailer": {
+          "reference": 1,
+          "candidate": 1,
+          "matched": 1,
+          "missing": 0,
+          "extra": 0
+        }
+      },
+      "reference_classes_present": 6,
+      "candidate_classes_present": 6,
+      "missing_indices": [],
+      "extra_indices": [],
+      "ordered_boxes_exact": true,
+      "matched_track_ids_equal": true,
+      "max_center_xy_m": 0.0,
+      "max_center_xyz_m": 0.0,
+      "max_size_delta_m": 0.0,
+      "max_yaw_deg": 0.0,
+      "min_bev_iou": 1.0,
+      "min_3d_iou": 1.0
+    },
+    "pairs": [
+      {
+        "class": "barrier",
+        "reference_index": 2,
+        "candidate_index": 2,
+        "reference_track": 2,
+        "candidate_track": 2,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "barrier",
+        "reference_index": 13,
+        "candidate_index": 13,
+        "reference_track": 13,
+        "candidate_track": 13,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "barrier",
+        "reference_index": 20,
+        "candidate_index": 20,
+        "reference_track": 20,
+        "candidate_track": 20,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "barrier",
+        "reference_index": 23,
+        "candidate_index": 23,
+        "reference_track": 23,
+        "candidate_track": 23,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "bus",
+        "reference_index": 6,
+        "candidate_index": 6,
+        "reference_track": 6,
+        "candidate_track": 6,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 4,
+        "candidate_index": 4,
+        "reference_track": 4,
+        "candidate_track": 4,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 5,
+        "candidate_index": 5,
+        "reference_track": 5,
+        "candidate_track": 5,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 7,
+        "candidate_index": 7,
+        "reference_track": 7,
+        "candidate_track": 7,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 16,
+        "candidate_index": 16,
+        "reference_track": 16,
+        "candidate_track": 16,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 19,
+        "candidate_index": 19,
+        "reference_track": 19,
+        "candidate_track": 19,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 0,
+        "candidate_index": 0,
+        "reference_track": 0,
+        "candidate_track": 0,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 3,
+        "candidate_index": 3,
+        "reference_track": 3,
+        "candidate_track": 3,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 9,
+        "candidate_index": 9,
+        "reference_track": 9,
+        "candidate_track": 9,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 10,
+        "candidate_index": 10,
+        "reference_track": 10,
+        "candidate_track": 10,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 11,
+        "candidate_index": 11,
+        "reference_track": 11,
+        "candidate_track": 11,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 12,
+        "candidate_index": 12,
+        "reference_track": 12,
+        "candidate_track": 12,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 14,
+        "candidate_index": 14,
+        "reference_track": 14,
+        "candidate_track": 14,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 15,
+        "candidate_index": 15,
+        "reference_track": 15,
+        "candidate_track": 15,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 17,
+        "candidate_index": 17,
+        "reference_track": 17,
+        "candidate_track": 17,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 21,
+        "candidate_index": 21,
+        "reference_track": 21,
+        "candidate_track": 21,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 22,
+        "candidate_index": 22,
+        "reference_track": 22,
+        "candidate_track": 22,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "traffic_cone",
+        "reference_index": 8,
+        "candidate_index": 8,
+        "reference_track": 8,
+        "candidate_track": 8,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "traffic_cone",
+        "reference_index": 18,
+        "candidate_index": 18,
+        "reference_track": 18,
+        "candidate_track": 18,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "trailer",
+        "reference_index": 1,
+        "candidate_index": 1,
+        "reference_track": 1,
+        "candidate_track": 1,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      }
+    ]
+  },
+  "mask": {
+    "2d": [
+      {
+        "matched": 45,
+        "missing": 0,
+        "extra": 0,
+        "min_iou": 1.0,
+        "max_score_delta": 0.0,
+        "exact_in_order": true,
+        "class_counts": {
+          "bus.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "trailer.": {
+            "reference": 2,
+            "candidate": 2,
+            "matched": 2,
+            "missing": 0,
+            "extra": 0
+          },
+          "truck.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "car.": {
+            "reference": 6,
+            "candidate": 6,
+            "matched": 6,
+            "missing": 0,
+            "extra": 0
+          },
+          "pedestrian.": {
+            "reference": 13,
+            "candidate": 13,
+            "matched": 13,
+            "missing": 0,
+            "extra": 0
+          },
+          "barrier.": {
+            "reference": 8,
+            "candidate": 8,
+            "matched": 8,
+            "missing": 0,
+            "extra": 0
+          },
+          "excavator.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "traffic cone.": {
+            "reference": 3,
+            "candidate": 3,
+            "matched": 3,
+            "missing": 0,
+            "extra": 0
+          },
+          "bicycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "motorcycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "reference_classes_present": 10,
+        "candidate_classes_present": 10
+      },
+      {
+        "matched": 45,
+        "missing": 0,
+        "extra": 0,
+        "min_iou": 1.0,
+        "max_score_delta": 0.0,
+        "exact_in_order": true,
+        "class_counts": {
+          "bus.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "trailer.": {
+            "reference": 2,
+            "candidate": 2,
+            "matched": 2,
+            "missing": 0,
+            "extra": 0
+          },
+          "truck.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "car.": {
+            "reference": 6,
+            "candidate": 6,
+            "matched": 6,
+            "missing": 0,
+            "extra": 0
+          },
+          "pedestrian.": {
+            "reference": 13,
+            "candidate": 13,
+            "matched": 13,
+            "missing": 0,
+            "extra": 0
+          },
+          "barrier.": {
+            "reference": 8,
+            "candidate": 8,
+            "matched": 8,
+            "missing": 0,
+            "extra": 0
+          },
+          "excavator.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "traffic cone.": {
+            "reference": 3,
+            "candidate": 3,
+            "matched": 3,
+            "missing": 0,
+            "extra": 0
+          },
+          "bicycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "motorcycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "reference_classes_present": 10,
+        "candidate_classes_present": 10
+      },
+      {
+        "matched": 45,
+        "missing": 0,
+        "extra": 0,
+        "min_iou": 1.0,
+        "max_score_delta": 0.0,
+        "exact_in_order": true,
+        "class_counts": {
+          "bus.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "trailer.": {
+            "reference": 2,
+            "candidate": 2,
+            "matched": 2,
+            "missing": 0,
+            "extra": 0
+          },
+          "truck.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "car.": {
+            "reference": 6,
+            "candidate": 6,
+            "matched": 6,
+            "missing": 0,
+            "extra": 0
+          },
+          "pedestrian.": {
+            "reference": 13,
+            "candidate": 13,
+            "matched": 13,
+            "missing": 0,
+            "extra": 0
+          },
+          "barrier.": {
+            "reference": 8,
+            "candidate": 8,
+            "matched": 8,
+            "missing": 0,
+            "extra": 0
+          },
+          "excavator.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "traffic cone.": {
+            "reference": 3,
+            "candidate": 3,
+            "matched": 3,
+            "missing": 0,
+            "extra": 0
+          },
+          "bicycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "motorcycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "reference_classes_present": 10,
+        "candidate_classes_present": 10
+      }
+    ],
+    "3d": {
+      "matched": 24,
+      "missing": 0,
+      "extra": 0,
+      "class_counts": {
+        "barrier": {
+          "reference": 4,
+          "candidate": 4,
+          "matched": 4,
+          "missing": 0,
+          "extra": 0
+        },
+        "bus": {
+          "reference": 1,
+          "candidate": 1,
+          "matched": 1,
+          "missing": 0,
+          "extra": 0
+        },
+        "car": {
+          "reference": 5,
+          "candidate": 5,
+          "matched": 5,
+          "missing": 0,
+          "extra": 0
+        },
+        "pedestrian": {
+          "reference": 11,
+          "candidate": 11,
+          "matched": 11,
+          "missing": 0,
+          "extra": 0
+        },
+        "traffic_cone": {
+          "reference": 2,
+          "candidate": 2,
+          "matched": 2,
+          "missing": 0,
+          "extra": 0
+        },
+        "trailer": {
+          "reference": 1,
+          "candidate": 1,
+          "matched": 1,
+          "missing": 0,
+          "extra": 0
+        }
+      },
+      "reference_classes_present": 6,
+      "candidate_classes_present": 6,
+      "missing_indices": [],
+      "extra_indices": [],
+      "ordered_boxes_exact": true,
+      "matched_track_ids_equal": true,
+      "max_center_xy_m": 0.0,
+      "max_center_xyz_m": 0.0,
+      "max_size_delta_m": 0.0,
+      "max_yaw_deg": 0.0,
+      "min_bev_iou": 1.0,
+      "min_3d_iou": 1.0
+    },
+    "pairs": [
+      {
+        "class": "barrier",
+        "reference_index": 2,
+        "candidate_index": 2,
+        "reference_track": 2,
+        "candidate_track": 2,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "barrier",
+        "reference_index": 13,
+        "candidate_index": 13,
+        "reference_track": 13,
+        "candidate_track": 13,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "barrier",
+        "reference_index": 20,
+        "candidate_index": 20,
+        "reference_track": 20,
+        "candidate_track": 20,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "barrier",
+        "reference_index": 23,
+        "candidate_index": 23,
+        "reference_track": 23,
+        "candidate_track": 23,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "bus",
+        "reference_index": 6,
+        "candidate_index": 6,
+        "reference_track": 6,
+        "candidate_track": 6,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 4,
+        "candidate_index": 4,
+        "reference_track": 4,
+        "candidate_track": 4,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 5,
+        "candidate_index": 5,
+        "reference_track": 5,
+        "candidate_track": 5,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 7,
+        "candidate_index": 7,
+        "reference_track": 7,
+        "candidate_track": 7,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 16,
+        "candidate_index": 16,
+        "reference_track": 16,
+        "candidate_track": 16,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 19,
+        "candidate_index": 19,
+        "reference_track": 19,
+        "candidate_track": 19,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 0,
+        "candidate_index": 0,
+        "reference_track": 0,
+        "candidate_track": 0,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 3,
+        "candidate_index": 3,
+        "reference_track": 3,
+        "candidate_track": 3,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 9,
+        "candidate_index": 9,
+        "reference_track": 9,
+        "candidate_track": 9,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 10,
+        "candidate_index": 10,
+        "reference_track": 10,
+        "candidate_track": 10,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 11,
+        "candidate_index": 11,
+        "reference_track": 11,
+        "candidate_track": 11,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 12,
+        "candidate_index": 12,
+        "reference_track": 12,
+        "candidate_track": 12,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 14,
+        "candidate_index": 14,
+        "reference_track": 14,
+        "candidate_track": 14,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 15,
+        "candidate_index": 15,
+        "reference_track": 15,
+        "candidate_track": 15,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 17,
+        "candidate_index": 17,
+        "reference_track": 17,
+        "candidate_track": 17,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 21,
+        "candidate_index": 21,
+        "reference_track": 21,
+        "candidate_track": 21,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 22,
+        "candidate_index": 22,
+        "reference_track": 22,
+        "candidate_track": 22,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "traffic_cone",
+        "reference_index": 8,
+        "candidate_index": 8,
+        "reference_track": 8,
+        "candidate_track": 8,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "traffic_cone",
+        "reference_index": 18,
+        "candidate_index": 18,
+        "reference_track": 18,
+        "candidate_track": 18,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "trailer",
+        "reference_index": 1,
+        "candidate_index": 1,
+        "reference_track": 1,
+        "candidate_track": 1,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      }
+    ]
+  },
+  "dali": {
+    "2d": [
+      {
+        "matched": 45,
+        "missing": 0,
+        "extra": 2,
+        "min_iou": 0.9272976680384087,
+        "max_score_delta": 0.028501957654953003,
+        "exact_in_order": false,
+        "class_counts": {
+          "bus.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "trailer.": {
+            "reference": 2,
+            "candidate": 2,
+            "matched": 2,
+            "missing": 0,
+            "extra": 0
+          },
+          "truck.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "car.": {
+            "reference": 6,
+            "candidate": 6,
+            "matched": 6,
+            "missing": 0,
+            "extra": 0
+          },
+          "pedestrian.": {
+            "reference": 13,
+            "candidate": 14,
+            "matched": 13,
+            "missing": 0,
+            "extra": 1
+          },
+          "barrier.": {
+            "reference": 8,
+            "candidate": 8,
+            "matched": 8,
+            "missing": 0,
+            "extra": 0
+          },
+          "excavator.": {
+            "reference": 1,
+            "candidate": 2,
+            "matched": 1,
+            "missing": 0,
+            "extra": 1
+          },
+          "traffic cone.": {
+            "reference": 3,
+            "candidate": 3,
+            "matched": 3,
+            "missing": 0,
+            "extra": 0
+          },
+          "bicycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "motorcycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "reference_classes_present": 10,
+        "candidate_classes_present": 10
+      },
+      {
+        "matched": 45,
+        "missing": 0,
+        "extra": 2,
+        "min_iou": 0.9272976680384087,
+        "max_score_delta": 0.028501957654953003,
+        "exact_in_order": false,
+        "class_counts": {
+          "bus.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "trailer.": {
+            "reference": 2,
+            "candidate": 2,
+            "matched": 2,
+            "missing": 0,
+            "extra": 0
+          },
+          "truck.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "car.": {
+            "reference": 6,
+            "candidate": 6,
+            "matched": 6,
+            "missing": 0,
+            "extra": 0
+          },
+          "pedestrian.": {
+            "reference": 13,
+            "candidate": 14,
+            "matched": 13,
+            "missing": 0,
+            "extra": 1
+          },
+          "barrier.": {
+            "reference": 8,
+            "candidate": 8,
+            "matched": 8,
+            "missing": 0,
+            "extra": 0
+          },
+          "excavator.": {
+            "reference": 1,
+            "candidate": 2,
+            "matched": 1,
+            "missing": 0,
+            "extra": 1
+          },
+          "traffic cone.": {
+            "reference": 3,
+            "candidate": 3,
+            "matched": 3,
+            "missing": 0,
+            "extra": 0
+          },
+          "bicycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "motorcycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "reference_classes_present": 10,
+        "candidate_classes_present": 10
+      },
+      {
+        "matched": 45,
+        "missing": 0,
+        "extra": 2,
+        "min_iou": 0.9272976680384087,
+        "max_score_delta": 0.028501957654953003,
+        "exact_in_order": false,
+        "class_counts": {
+          "bus.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "trailer.": {
+            "reference": 2,
+            "candidate": 2,
+            "matched": 2,
+            "missing": 0,
+            "extra": 0
+          },
+          "truck.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "car.": {
+            "reference": 6,
+            "candidate": 6,
+            "matched": 6,
+            "missing": 0,
+            "extra": 0
+          },
+          "pedestrian.": {
+            "reference": 13,
+            "candidate": 14,
+            "matched": 13,
+            "missing": 0,
+            "extra": 1
+          },
+          "barrier.": {
+            "reference": 8,
+            "candidate": 8,
+            "matched": 8,
+            "missing": 0,
+            "extra": 0
+          },
+          "excavator.": {
+            "reference": 1,
+            "candidate": 2,
+            "matched": 1,
+            "missing": 0,
+            "extra": 1
+          },
+          "traffic cone.": {
+            "reference": 3,
+            "candidate": 3,
+            "matched": 3,
+            "missing": 0,
+            "extra": 0
+          },
+          "bicycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "motorcycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "reference_classes_present": 10,
+        "candidate_classes_present": 10
+      }
+    ],
+    "3d": {
+      "matched": 24,
+      "missing": 0,
+      "extra": 1,
+      "class_counts": {
+        "barrier": {
+          "reference": 4,
+          "candidate": 4,
+          "matched": 4,
+          "missing": 0,
+          "extra": 0
+        },
+        "bus": {
+          "reference": 1,
+          "candidate": 1,
+          "matched": 1,
+          "missing": 0,
+          "extra": 0
+        },
+        "car": {
+          "reference": 5,
+          "candidate": 5,
+          "matched": 5,
+          "missing": 0,
+          "extra": 0
+        },
+        "pedestrian": {
+          "reference": 11,
+          "candidate": 12,
+          "matched": 11,
+          "missing": 0,
+          "extra": 1
+        },
+        "traffic_cone": {
+          "reference": 2,
+          "candidate": 2,
+          "matched": 2,
+          "missing": 0,
+          "extra": 0
+        },
+        "trailer": {
+          "reference": 1,
+          "candidate": 1,
+          "matched": 1,
+          "missing": 0,
+          "extra": 0
+        }
+      },
+      "reference_classes_present": 6,
+      "candidate_classes_present": 6,
+      "missing_indices": [],
+      "extra_indices": [
+        9
+      ],
+      "ordered_boxes_exact": false,
+      "matched_track_ids_equal": false,
+      "max_center_xy_m": 0.0,
+      "max_center_xyz_m": 0.0,
+      "max_size_delta_m": 0.0,
+      "max_yaw_deg": 0.0,
+      "min_bev_iou": 1.0,
+      "min_3d_iou": 1.0
+    },
+    "pairs": [
+      {
+        "class": "barrier",
+        "reference_index": 2,
+        "candidate_index": 2,
+        "reference_track": 2,
+        "candidate_track": 2,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "barrier",
+        "reference_index": 13,
+        "candidate_index": 14,
+        "reference_track": 13,
+        "candidate_track": 14,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "barrier",
+        "reference_index": 20,
+        "candidate_index": 21,
+        "reference_track": 20,
+        "candidate_track": 21,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "barrier",
+        "reference_index": 23,
+        "candidate_index": 24,
+        "reference_track": 23,
+        "candidate_track": 24,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "bus",
+        "reference_index": 6,
+        "candidate_index": 7,
+        "reference_track": 6,
+        "candidate_track": 7,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 4,
+        "candidate_index": 5,
+        "reference_track": 4,
+        "candidate_track": 5,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 5,
+        "candidate_index": 4,
+        "reference_track": 5,
+        "candidate_track": 4,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 7,
+        "candidate_index": 6,
+        "reference_track": 7,
+        "candidate_track": 6,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 16,
+        "candidate_index": 18,
+        "reference_track": 16,
+        "candidate_track": 18,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 19,
+        "candidate_index": 20,
+        "reference_track": 19,
+        "candidate_track": 20,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 0,
+        "candidate_index": 0,
+        "reference_track": 0,
+        "candidate_track": 0,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 3,
+        "candidate_index": 3,
+        "reference_track": 3,
+        "candidate_track": 3,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 9,
+        "candidate_index": 10,
+        "reference_track": 9,
+        "candidate_track": 10,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 10,
+        "candidate_index": 11,
+        "reference_track": 10,
+        "candidate_track": 11,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 11,
+        "candidate_index": 12,
+        "reference_track": 11,
+        "candidate_track": 12,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 12,
+        "candidate_index": 13,
+        "reference_track": 12,
+        "candidate_track": 13,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 14,
+        "candidate_index": 15,
+        "reference_track": 14,
+        "candidate_track": 15,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 15,
+        "candidate_index": 16,
+        "reference_track": 15,
+        "candidate_track": 16,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 17,
+        "candidate_index": 17,
+        "reference_track": 17,
+        "candidate_track": 17,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 21,
+        "candidate_index": 22,
+        "reference_track": 21,
+        "candidate_track": 22,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 22,
+        "candidate_index": 23,
+        "reference_track": 22,
+        "candidate_track": 23,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "traffic_cone",
+        "reference_index": 8,
+        "candidate_index": 8,
+        "reference_track": 8,
+        "candidate_track": 8,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "traffic_cone",
+        "reference_index": 18,
+        "candidate_index": 19,
+        "reference_track": 18,
+        "candidate_track": 19,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "trailer",
+        "reference_index": 1,
+        "candidate_index": 1,
+        "reference_track": 1,
+        "candidate_track": 1,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      }
+    ]
+  },
+  "triton": {
+    "2d": [
+      {
+        "matched": 45,
+        "missing": 0,
+        "extra": 2,
+        "min_iou": 0.9272976680384087,
+        "max_score_delta": 0.028501957654953003,
+        "exact_in_order": false,
+        "class_counts": {
+          "bus.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "trailer.": {
+            "reference": 2,
+            "candidate": 2,
+            "matched": 2,
+            "missing": 0,
+            "extra": 0
+          },
+          "truck.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "car.": {
+            "reference": 6,
+            "candidate": 6,
+            "matched": 6,
+            "missing": 0,
+            "extra": 0
+          },
+          "pedestrian.": {
+            "reference": 13,
+            "candidate": 14,
+            "matched": 13,
+            "missing": 0,
+            "extra": 1
+          },
+          "barrier.": {
+            "reference": 8,
+            "candidate": 8,
+            "matched": 8,
+            "missing": 0,
+            "extra": 0
+          },
+          "excavator.": {
+            "reference": 1,
+            "candidate": 2,
+            "matched": 1,
+            "missing": 0,
+            "extra": 1
+          },
+          "traffic cone.": {
+            "reference": 3,
+            "candidate": 3,
+            "matched": 3,
+            "missing": 0,
+            "extra": 0
+          },
+          "bicycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "motorcycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "reference_classes_present": 10,
+        "candidate_classes_present": 10
+      },
+      {
+        "matched": 45,
+        "missing": 0,
+        "extra": 2,
+        "min_iou": 0.9272976680384087,
+        "max_score_delta": 0.028501957654953003,
+        "exact_in_order": false,
+        "class_counts": {
+          "bus.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "trailer.": {
+            "reference": 2,
+            "candidate": 2,
+            "matched": 2,
+            "missing": 0,
+            "extra": 0
+          },
+          "truck.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "car.": {
+            "reference": 6,
+            "candidate": 6,
+            "matched": 6,
+            "missing": 0,
+            "extra": 0
+          },
+          "pedestrian.": {
+            "reference": 13,
+            "candidate": 14,
+            "matched": 13,
+            "missing": 0,
+            "extra": 1
+          },
+          "barrier.": {
+            "reference": 8,
+            "candidate": 8,
+            "matched": 8,
+            "missing": 0,
+            "extra": 0
+          },
+          "excavator.": {
+            "reference": 1,
+            "candidate": 2,
+            "matched": 1,
+            "missing": 0,
+            "extra": 1
+          },
+          "traffic cone.": {
+            "reference": 3,
+            "candidate": 3,
+            "matched": 3,
+            "missing": 0,
+            "extra": 0
+          },
+          "bicycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "motorcycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "reference_classes_present": 10,
+        "candidate_classes_present": 10
+      },
+      {
+        "matched": 45,
+        "missing": 0,
+        "extra": 2,
+        "min_iou": 0.9272976680384087,
+        "max_score_delta": 0.028501957654953003,
+        "exact_in_order": false,
+        "class_counts": {
+          "bus.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "trailer.": {
+            "reference": 2,
+            "candidate": 2,
+            "matched": 2,
+            "missing": 0,
+            "extra": 0
+          },
+          "truck.": {
+            "reference": 5,
+            "candidate": 5,
+            "matched": 5,
+            "missing": 0,
+            "extra": 0
+          },
+          "car.": {
+            "reference": 6,
+            "candidate": 6,
+            "matched": 6,
+            "missing": 0,
+            "extra": 0
+          },
+          "pedestrian.": {
+            "reference": 13,
+            "candidate": 14,
+            "matched": 13,
+            "missing": 0,
+            "extra": 1
+          },
+          "barrier.": {
+            "reference": 8,
+            "candidate": 8,
+            "matched": 8,
+            "missing": 0,
+            "extra": 0
+          },
+          "excavator.": {
+            "reference": 1,
+            "candidate": 2,
+            "matched": 1,
+            "missing": 0,
+            "extra": 1
+          },
+          "traffic cone.": {
+            "reference": 3,
+            "candidate": 3,
+            "matched": 3,
+            "missing": 0,
+            "extra": 0
+          },
+          "bicycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          },
+          "motorcycle.": {
+            "reference": 1,
+            "candidate": 1,
+            "matched": 1,
+            "missing": 0,
+            "extra": 0
+          }
+        },
+        "reference_classes_present": 10,
+        "candidate_classes_present": 10
+      }
+    ],
+    "3d": {
+      "matched": 24,
+      "missing": 0,
+      "extra": 1,
+      "class_counts": {
+        "barrier": {
+          "reference": 4,
+          "candidate": 4,
+          "matched": 4,
+          "missing": 0,
+          "extra": 0
+        },
+        "bus": {
+          "reference": 1,
+          "candidate": 1,
+          "matched": 1,
+          "missing": 0,
+          "extra": 0
+        },
+        "car": {
+          "reference": 5,
+          "candidate": 5,
+          "matched": 5,
+          "missing": 0,
+          "extra": 0
+        },
+        "pedestrian": {
+          "reference": 11,
+          "candidate": 12,
+          "matched": 11,
+          "missing": 0,
+          "extra": 1
+        },
+        "traffic_cone": {
+          "reference": 2,
+          "candidate": 2,
+          "matched": 2,
+          "missing": 0,
+          "extra": 0
+        },
+        "trailer": {
+          "reference": 1,
+          "candidate": 1,
+          "matched": 1,
+          "missing": 0,
+          "extra": 0
+        }
+      },
+      "reference_classes_present": 6,
+      "candidate_classes_present": 6,
+      "missing_indices": [],
+      "extra_indices": [
+        9
+      ],
+      "ordered_boxes_exact": false,
+      "matched_track_ids_equal": false,
+      "max_center_xy_m": 0.0,
+      "max_center_xyz_m": 0.0,
+      "max_size_delta_m": 0.0,
+      "max_yaw_deg": 0.0,
+      "min_bev_iou": 1.0,
+      "min_3d_iou": 1.0
+    },
+    "pairs": [
+      {
+        "class": "barrier",
+        "reference_index": 2,
+        "candidate_index": 2,
+        "reference_track": 2,
+        "candidate_track": 2,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "barrier",
+        "reference_index": 13,
+        "candidate_index": 14,
+        "reference_track": 13,
+        "candidate_track": 14,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "barrier",
+        "reference_index": 20,
+        "candidate_index": 21,
+        "reference_track": 20,
+        "candidate_track": 21,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "barrier",
+        "reference_index": 23,
+        "candidate_index": 24,
+        "reference_track": 23,
+        "candidate_track": 24,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "bus",
+        "reference_index": 6,
+        "candidate_index": 7,
+        "reference_track": 6,
+        "candidate_track": 7,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 4,
+        "candidate_index": 5,
+        "reference_track": 4,
+        "candidate_track": 5,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 5,
+        "candidate_index": 4,
+        "reference_track": 5,
+        "candidate_track": 4,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 7,
+        "candidate_index": 6,
+        "reference_track": 7,
+        "candidate_track": 6,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 16,
+        "candidate_index": 18,
+        "reference_track": 16,
+        "candidate_track": 18,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "car",
+        "reference_index": 19,
+        "candidate_index": 20,
+        "reference_track": 19,
+        "candidate_track": 20,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 0,
+        "candidate_index": 0,
+        "reference_track": 0,
+        "candidate_track": 0,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 3,
+        "candidate_index": 3,
+        "reference_track": 3,
+        "candidate_track": 3,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 9,
+        "candidate_index": 10,
+        "reference_track": 9,
+        "candidate_track": 10,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 10,
+        "candidate_index": 11,
+        "reference_track": 10,
+        "candidate_track": 11,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 11,
+        "candidate_index": 12,
+        "reference_track": 11,
+        "candidate_track": 12,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 12,
+        "candidate_index": 13,
+        "reference_track": 12,
+        "candidate_track": 13,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 14,
+        "candidate_index": 15,
+        "reference_track": 14,
+        "candidate_track": 15,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 15,
+        "candidate_index": 16,
+        "reference_track": 15,
+        "candidate_track": 16,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 17,
+        "candidate_index": 17,
+        "reference_track": 17,
+        "candidate_track": 17,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 21,
+        "candidate_index": 22,
+        "reference_track": 21,
+        "candidate_track": 22,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "pedestrian",
+        "reference_index": 22,
+        "candidate_index": 23,
+        "reference_track": 22,
+        "candidate_track": 23,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "traffic_cone",
+        "reference_index": 8,
+        "candidate_index": 8,
+        "reference_track": 8,
+        "candidate_track": 8,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "traffic_cone",
+        "reference_index": 18,
+        "candidate_index": 19,
+        "reference_track": 18,
+        "candidate_track": 19,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      },
+      {
+        "class": "trailer",
+        "reference_index": 1,
+        "candidate_index": 1,
+        "reference_track": 1,
+        "candidate_track": 1,
+        "center_xy_m": 0.0,
+        "center_xyz_m": 0.0,
+        "width_m": 0.0,
+        "length_m": 0.0,
+        "height_m": 0.0,
+        "size_delta_m": 0.0,
+        "yaw_deg": 0.0,
+        "bev_iou": 1.0,
+        "iou_3d": 1.0
+      }
+    ]
+  }
+}

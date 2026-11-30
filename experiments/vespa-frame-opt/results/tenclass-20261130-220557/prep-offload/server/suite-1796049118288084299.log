@@ -1,0 +1,69 @@
+I1130 14:31:58.706812 117 pinned_memory_manager.cc:277] "Pinned memory pool is created at '0x204c00000' with size 268435456"
+I1130 14:31:58.707613 117 cuda_memory_manager.cc:107] "CUDA memory pool is created on device 0 with size 536870912"
+I1130 14:31:58.715566 117 model_lifecycle.cc:472] "loading: vespa_detector:1"
+I1130 14:31:58.716226 117 model_lifecycle.cc:472] "loading: vespa_images:1"
+I1130 14:31:58.719899 117 python_be.cc:2249] "TRITONBACKEND_ModelInstanceInitialize: vespa_detector_0_0 (GPU device 0)"
+I1130 14:31:58.720038 117 python_be.cc:2249] "TRITONBACKEND_ModelInstanceInitialize: vespa_images_0_0 (CPU device 0)"
+I1130 14:31:59.028416 117 model_lifecycle.cc:839] "successfully loaded 'vespa_images'"
+Using a slow image processor as `use_fast` is unset and a slow processor was saved with this model. `use_fast=True` will be the default behavior in v4.48, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+[/opt/dali/dali/util/nvml.h:264] nvmlDeviceGetCpuAffinityWithinScope/nvmlDeviceGetCpuAffinity is not supported on this platform, skipping CPU affinity setting.
+[/opt/dali/dali/util/nvml.cc:156] CPU affinity requested by user or recommended by nvml setting does not meet allowed affinity for given DALI thread. Use taskset tool to check allowed affinity
+[/opt/dali/dali/util/nvml.cc:156] CPU affinity requested by user or recommended by nvml setting does not meet allowed affinity for given DALI thread. Use taskset tool to check allowed affinity
+I1130 14:32:08.015531 117 model_lifecycle.cc:839] "successfully loaded 'vespa_detector'"
+I1130 14:32:08.016024 117 model_lifecycle.cc:472] "loading: vespa_ensemble:1"
+I1130 14:32:08.016351 117 model_lifecycle.cc:839] "successfully loaded 'vespa_ensemble'"
+I1130 14:32:08.016722 117 server.cc:604] 
++------------------+------+
+| Repository Agent | Path |
++------------------+------+
++------------------+------+
+
+I1130 14:32:08.017007 117 server.cc:631] 
++---------+----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Backend | Path                                                           | Config                                                                                                                                                                                                     |
++---------+----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| python  | /tmp/vespa-models-grbrez4u/backends/python/libtriton_python.so | {"cmdline":{"auto-complete-config":"false","backend-directory":"/tmp/vespa-models-grbrez4u/backends","min-compute-capability":"6.000000","shm-default-byte-size":"16777216","default-max-batch-size":"4"}} |
++---------+----------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+I1130 14:32:08.017352 117 server.cc:674] 
++----------------+---------+--------+
+| Model          | Version | Status |
++----------------+---------+--------+
+| vespa_detector | 1       | READY  |
+| vespa_ensemble | 1       | READY  |
+| vespa_images   | 1       | READY  |
++----------------+---------+--------+
+
+I1130 14:32:08.017878 117 tritonserver.cc:2598] 
++----------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Option                           | Value                                                                                                                                                                                                           |
++----------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| server_id                        | triton                                                                                                                                                                                                          |
+| server_version                   | 2.51.0                                                                                                                                                                                                          |
+| server_extensions                | classification sequence model_repository model_repository(unload_dependents) schedule_policy model_configuration system_shared_memory cuda_shared_memory binary_tensor_data parameters statistics trace logging |
+| model_repository_path[0]         | /tmp/vespa-models-grbrez4u/repo                                                                                                                                                                                 |
+| model_control_mode               | MODE_NONE                                                                                                                                                                                                       |
+| strict_model_config              | 1                                                                                                                                                                                                               |
+| model_config_name                |                                                                                                                                                                                                                 |
+| rate_limit                       | OFF                                                                                                                                                                                                             |
+| pinned_memory_pool_byte_size     | 268435456                                                                                                                                                                                                       |
+| cuda_memory_pool_byte_size{0}    | 536870912                                                                                                                                                                                                       |
+| min_supported_compute_capability | 6.0                                                                                                                                                                                                             |
+| strict_readiness                 | 1                                                                                                                                                                                                               |
+| exit_timeout                     | 30                                                                                                                                                                                                              |
+| cache_enabled                    | 0                                                                                                                                                                                                               |
++----------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+I1130 14:32:08.018561 117 http_server.cc:4713] "Started HTTPService at 127.0.0.1:18444"
+I1130 14:32:16.667461 117 prep_backends.py:43] "VESPA DALI CUDA tensor=cuda:0 shape=(6, 3, 750, 1333) direct_TRT_binding=True"
+Signal (15) received.
+I1130 14:37:40.521882 117 server.cc:305] "Waiting for in-flight requests to complete."
+I1130 14:37:40.522302 117 server.cc:321] "Timeout 30: Found 0 model versions that have in-flight inferences"
+I1130 14:37:40.522814 117 server.cc:336] "All models are stopped, unloading models"
+I1130 14:37:40.523156 117 server.cc:345] "Timeout 30: Found 3 live models and 0 in-flight non-inference requests"
+I1130 14:37:40.522969 117 model_lifecycle.cc:624] "successfully unloaded 'vespa_ensemble' version 1"
+I1130 14:37:41.523482 117 server.cc:345] "Timeout 29: Found 2 live models and 0 in-flight non-inference requests"
+I1130 14:37:41.693531 117 model_lifecycle.cc:624] "successfully unloaded 'vespa_images' version 1"
+I1130 14:37:42.524385 117 server.cc:345] "Timeout 28: Found 1 live models and 0 in-flight non-inference requests"
+I1130 14:37:43.081406 117 model_lifecycle.cc:624] "successfully unloaded 'vespa_detector' version 1"
+I1130 14:37:43.525248 117 server.cc:345] "Timeout 27: Found 0 live models and 0 in-flight non-inference requests"

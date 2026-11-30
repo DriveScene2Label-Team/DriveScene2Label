@@ -1,0 +1,23 @@
+{
+  "fp32_source_sha256": "908d674956756cfef46a4126f4714f748fc1db66cc05000e2a17fca4bf5cd135",
+  "mixed_onnx_sha256": "a1ab1078cbabedaf9bed607c84944a653a9d9175d68ddeabdde2092e433504dc",
+  "weighted_ops_lowered": {
+    "MatMul": 268,
+    "Conv": 4
+  },
+  "retained_dynamic_or_excluded_ops": {
+    "MatMul": 134
+  },
+  "half_initializers": 276,
+  "io": {
+    "input_ids": 7,
+    "token_type_ids": 7,
+    "attention_mask": 7,
+    "pixel_mask": 7,
+    "swin_stage2": 1,
+    "swin_stage3": 1,
+    "swin_stage4": 1,
+    "logits": 1,
+    "pred_boxes": 1
+  }
+}
