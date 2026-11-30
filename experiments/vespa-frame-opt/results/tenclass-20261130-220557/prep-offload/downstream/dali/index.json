@@ -1,0 +1,18 @@
+{
+  "case": "dali",
+  "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+  "runs": {
+    "795ad8e3133cfbfd675cd3c69262bb717ba43f3db9b8fe0f884862797c212f1c": {
+      "directory": "rep-1-mdow3fgr",
+      "representative_repeat": 1,
+      "box_count": 25,
+      "seconds": 18.488997342999937
+    }
+  },
+  "repeats": {
+    "1": "795ad8e3133cfbfd675cd3c69262bb717ba43f3db9b8fe0f884862797c212f1c",
+    "2": "795ad8e3133cfbfd675cd3c69262bb717ba43f3db9b8fe0f884862797c212f1c",
+    "3": "795ad8e3133cfbfd675cd3c69262bb717ba43f3db9b8fe0f884862797c212f1c"
+  },
+  "scope": "Independent process per detector case and per distinct output within that case. Identical repeats map to the representative cold execution."
+}

@@ -1,0 +1,6 @@
+B6 export started
+B6 export finished {'returncode': 0, 'seconds': 36.17188039499979, 'started_unix': 1796037770.5682416}
+B6 build started
+B6 build finished {'returncode': 0, 'seconds': 137.31175859899986, 'started_unix': 1796037806.7486825}
+B6 measure started
+B6 measure finished {'returncode': 0, 'seconds': 8.870394224999927, 'started_unix': 1796037944.0254593}

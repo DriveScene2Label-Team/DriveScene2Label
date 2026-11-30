@@ -1,0 +1,14 @@
+Starting export-len4
+Completed export-len4 {'returncode': 0, 'start_unix': 1796044844.0346658, 'seconds': 33.33078384399414}
+Starting export-len5
+Completed export-len5 {'returncode': 0, 'start_unix': 1796044877.378461, 'seconds': 31.53092336654663}
+Starting export-len7
+Completed export-len7 {'returncode': 0, 'start_unix': 1796044908.918876, 'seconds': 31.797715187072754}
+Starting build-len4
+Completed build-len4 {'returncode': 0, 'start_unix': 1796044940.7300153, 'seconds': 156.94162917137146}
+Starting build-len5
+Completed build-len5 {'returncode': 0, 'start_unix': 1796045097.6918259, 'seconds': 80.02497506141663}
+Starting build-len7
+Completed build-len7 {'returncode': 0, 'start_unix': 1796045177.729646, 'seconds': 61.42960739135742}
+Starting measure-six-camera
+Completed measure-six-camera {'returncode': 0, 'start_unix': 1796045239.1684792, 'seconds': 64.93249893188477}

@@ -1,0 +1,51 @@
+{
+  "scope": "Ten-class FP32 detector for the six cameras. LIDAR_TOP is recorded here for the separate single-frame 3D stage.",
+  "scene": "scene-0061",
+  "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+  "repeats": 3,
+  "median_seconds": {
+    "preprocess_reuse": 26.95029675800015,
+    "backbone_reuse": 19.403938496000137
+  },
+  "median_time_reduction_percent": 28.001021026827434,
+  "quality_gate": "Same camera and class; maximum eligible one-to-one matches at IoU >= 0.5, then total IoU",
+  "quality": [
+    {
+      "repeat": 1,
+      "baseline_boxes": 45,
+      "candidate_boxes": 45,
+      "matched": 45,
+      "baseline_unmatched": 0,
+      "candidate_unmatched": 0,
+      "min_iou": 1.0,
+      "mean_iou": 1.0,
+      "max_abs_score_delta": 0.0,
+      "all_six_exact_in_order": true
+    },
+    {
+      "repeat": 2,
+      "baseline_boxes": 45,
+      "candidate_boxes": 45,
+      "matched": 45,
+      "baseline_unmatched": 0,
+      "candidate_unmatched": 0,
+      "min_iou": 1.0,
+      "mean_iou": 1.0,
+      "max_abs_score_delta": 0.0,
+      "all_six_exact_in_order": true
+    },
+    {
+      "repeat": 3,
+      "baseline_boxes": 45,
+      "candidate_boxes": 45,
+      "matched": 45,
+      "baseline_unmatched": 0,
+      "candidate_unmatched": 0,
+      "min_iou": 1.0,
+      "mean_iou": 1.0,
+      "max_abs_score_delta": 0.0,
+      "all_six_exact_in_order": true
+    }
+  ],
+  "all_camera_lists_exact": true
+}

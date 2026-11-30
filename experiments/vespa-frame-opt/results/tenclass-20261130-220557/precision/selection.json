@@ -1,0 +1,9 @@
+{
+  "metric": "six-camera predecoded BGR to 10-prompt final 2D boxes, median of 3",
+  "seconds": {
+    "trt-fp32": 12.96562302500024,
+    "trt-split-fp32": 8.669787240000005
+  },
+  "winner": "trt-split-fp32",
+  "family": "split"
+}

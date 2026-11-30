@@ -1,0 +1,58 @@
+/opt/vespa-env /usr/local
+/scratch/prep-packages/pytriton/tritonserver/bin/tritonserver
+/scratch/prep-packages/pytriton/tritonserver/backends/python/libtriton_python.so
+/scratch/prep-packages/pytriton/tritonserver/python_backend_stubs/3.11/triton_python_backend_stub
+/scratch/prep-packages/pytriton/tritonserver/python_backend_stubs/3.10/triton_python_backend_stub
+/scratch/prep-packages/pytriton/tritonserver/python_backend_stubs/3.9/triton_python_backend_stub
+/scratch/prep-packages/pytriton/tritonserver/python_backend_stubs/3.13/triton_python_backend_stub
+/scratch/prep-packages/pytriton/tritonserver/python_backend_stubs/3.8/triton_python_backend_stub
+/scratch/prep-packages/pytriton/tritonserver/python_backend_stubs/3.12/triton_python_backend_stub
+	linux-vdso.so.1 (0x00007ffde7ea7000)
+	libcudart-09529672.so.12.6.77 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libcudart-09529672.so.12.6.77 (0x000074aed8e00000)
+	libb64-98cb6333.so.0d => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libb64-98cb6333.so.0d (0x000074aed8a00000)
+	libz.so.1 => /lib/x86_64-linux-gnu/libz.so.1 (0x000074aeda64d000)
+	libtritonserver-717102f0.so => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libtritonserver-717102f0.so (0x000074aed7400000)
+	libssl-57118d4e.so.3 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libssl-57118d4e.so.3 (0x000074aeda59a000)
+	libcrypto-b24afd48.so.3 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libcrypto-b24afd48.so.3 (0x000074aed6e00000)
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x000074aed6be6000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x000074aed9120000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x000074aeda57a000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x000074aed8c1e000)
+	/lib64/ld-linux-x86-64.so.2 (0x000074aeda671000)
+	libdl.so.2 => /lib/x86_64-linux-gnu/libdl.so.2 (0x000074aeda573000)
+	libpthread.so.0 => /lib/x86_64-linux-gnu/libpthread.so.0 (0x000074aeda56e000)
+	librt.so.1 => /lib/x86_64-linux-gnu/librt.so.1 (0x000074aeda569000)
+	libnuma-3582bce9.so.1.0.0 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libnuma-3582bce9.so.1.0.0 (0x000074aeda55b000)
+	libdcgm-7f88035e.so.3.2.6 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libdcgm-7f88035e.so.3.2.6 (0x000074aed6800000)
+	libcurl-75a2bf80.so.4.7.0 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libcurl-75a2bf80.so.4.7.0 (0x000074aed8953000)
+	libxml2-4b4b5b24.so.2.9.13 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libxml2-4b4b5b24.so.2.9.13 (0x000074aed6607000)
+	libnghttp2-1cc16764.so.14.20.1 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libnghttp2-1cc16764.so.14.20.1 (0x000074aeda52d000)
+	libidn2-1420c60a.so.0.3.7 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libidn2-1420c60a.so.0.3.7 (0x000074aeda50a000)
+	librtmp-2401c4fc.so.1 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/librtmp-2401c4fc.so.1 (0x000074aeda4e6000)
+	libssh-c00fffad.so.4.8.7 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libssh-c00fffad.so.4.8.7 (0x000074aed88dd000)
+	libpsl-95ca960e.so.5.3.2 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libpsl-95ca960e.so.5.3.2 (0x000074aeda4d0000)
+	libgssapi_krb5-0e3e5402.so.2.2 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libgssapi_krb5-0e3e5402.so.2.2 (0x000074aed90c6000)
+	libldap-2-858af7e7.5.so.0.1.13 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libldap-2-858af7e7.5.so.0.1.13 (0x000074aed7396000)
+	liblber-2-a810b5b5.5.so.0.1.13 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/liblber-2-a810b5b5.5.so.0.1.13 (0x000074aed8c0c000)
+	libzstd-5df4f4df.so.1.4.8 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libzstd-5df4f4df.so.1.4.8 (0x000074aed72c2000)
+	libbrotlidec-db9dbda7.so.1.0.9 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libbrotlidec-db9dbda7.so.1.0.9 (0x000074aed90b6000)
+	libicuuc-4683f362.so.70.1 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libicuuc-4683f362.so.70.1 (0x000074aed6200000)
+	liblzma-493cb401.so.5.2.5 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/liblzma-493cb401.so.5.2.5 (0x000074aed7296000)
+	libunistring-9c28d595.so.2.2.0 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libunistring-9c28d595.so.2.2.0 (0x000074aed6457000)
+	libgnutls-79be57f8.so.30.31.0 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libgnutls-79be57f8.so.30.31.0 (0x000074aed5e00000)
+	libhogweed-47d56894.so.6.4 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libhogweed-47d56894.so.6.4 (0x000074aed6b98000)
+	libnettle-2d3bda6c.so.8.4 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libnettle-2d3bda6c.so.8.4 (0x000074aed61b6000)
+	libgmp-4dc20a90.so.10.4.1 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libgmp-4dc20a90.so.10.4.1 (0x000074aed6130000)
+	libkrb5-d42e9f9a.so.3.3 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libkrb5-d42e9f9a.so.3.3 (0x000074aed605a000)
+	libk5crypto-6f3ba266.so.3.1 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libk5crypto-6f3ba266.so.3.1 (0x000074aed6b67000)
+	libcom_err-f196091d.so.2.1 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libcom_err-f196091d.so.2.1 (0x000074aed88d6000)
+	libkrb5support-f18d07ca.so.0.1 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libkrb5support-f18d07ca.so.0.1 (0x000074aed88c7000)
+	libsasl2-344870a9.so.2.0.25 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libsasl2-344870a9.so.2.0.25 (0x000074aed727a000)
+	libbrotlicommon-abf86ae9.so.1.0.9 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libbrotlicommon-abf86ae9.so.1.0.9 (0x000074aed6036000)
+	libicudata-c1404396.so.70.1 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libicudata-c1404396.so.70.1 (0x000074aed4000000)
+	libp11-kit-d2b01eaa.so.0.3.0 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libp11-kit-d2b01eaa.so.0.3.0 (0x000074aed5cc2000)
+	libtasn1-02557ad1.so.6.6.2 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libtasn1-02557ad1.so.6.6.2 (0x000074aed601d000)
+	libkeyutils-ad20d5fb.so.1.9 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libkeyutils-ad20d5fb.so.1.9 (0x000074aed88bf000)
+	libresolv.so.2 => /lib/x86_64-linux-gnu/libresolv.so.2 (0x000074aed600c000)
+	libffi-247da4d5.so.8.1.0 => /scratch/prep-packages/pytriton/tritonserver/bin/../../../nvidia_pytriton.libs/libffi-247da4d5.so.8.1.0 (0x000074aed726c000)
+

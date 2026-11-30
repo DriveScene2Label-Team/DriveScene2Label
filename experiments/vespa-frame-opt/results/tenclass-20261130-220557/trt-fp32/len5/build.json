@@ -1,0 +1,11 @@
+{
+  "length": 5,
+  "tensorrt": "11.4.0.106",
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "build_seconds": 68.73076659700018,
+  "onnx_sha256": "5aae697c9f52e20c25538da7537eb475958c47fc49b9e1dbe79107cbf92c68f7",
+  "engine_sha256": "4349c5a81b2c0e914a87f7cb2eb1a8ae9eb554d7e11dada91d21138c68644c39",
+  "engine_bytes": 969416004,
+  "workspace_gib": 4,
+  "builder_tf32": false
+}

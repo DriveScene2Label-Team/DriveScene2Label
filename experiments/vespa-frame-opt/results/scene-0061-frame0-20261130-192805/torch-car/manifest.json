@@ -1,0 +1,94 @@
+{
+  "case": "torch_fp32_b1",
+  "model": "IDEA-Research/grounding-dino-base",
+  "revision": "12bdfa3120f3e7ec7b434d90674b3396eccf88eb",
+  "torch": "2.14.1+cu130",
+  "transformers": "4.49.0",
+  "device": "NVIDIA GeForce RTX 5060 Ti",
+  "image": "sha256:24778191ef1f438e4d705dc6bd98002271e732f781dce44adc1ae1aa722bfa5e",
+  "tf32_matmul": false,
+  "tf32_cudnn": true,
+  "parameter_dtype": "float32",
+  "boundary": "Six sequential car. forwards. Synchronized prepared host inputs through H2D, eager model forward and D2H.",
+  "outputs": [
+    "logits",
+    "pred_boxes"
+  ],
+  "batch": 1,
+  "warmups": 1,
+  "repeats": 3,
+  "torch_host_buffers": "CPU tensor views and destination arrays allocated before the timer. Blocking copies on one CUDA stream.",
+  "trt_host_buffers": "TRT wraps existing input arrays and allocates host result arrays inside its timer.",
+  "source_sha256": "9378ee99a3f770b8a349b98d8ee627ea7390f0ddc4e2083256cd9e301387e811",
+  "trt_source_sha256": "8983dcc544bf526c535688ca77a69f467d10c08f3ac59a5e710bcd13383272f5",
+  "input_shapes": {
+    "input_ids": [
+      1,
+      4
+    ],
+    "token_type_ids": [
+      1,
+      4
+    ],
+    "attention_mask": [
+      1,
+      4
+    ],
+    "pixel_values": [
+      1,
+      3,
+      750,
+      1333
+    ],
+    "pixel_mask": [
+      1,
+      750,
+      1333
+    ]
+  },
+  "input_dtypes": {
+    "input_ids": "torch.int64",
+    "token_type_ids": "torch.int64",
+    "attention_mask": "torch.int64",
+    "pixel_values": "torch.float32",
+    "pixel_mask": "torch.int64"
+  },
+  "cameras": [
+    {
+      "camera": "CAM_FRONT_LEFT",
+      "image_sha256": "2c8c49149411fa88cd36f9076d19e064be963deaf4e7c0dde4a7c691e83e1e5a",
+      "input_sha256": "62a092d6c8cd24bd08705d6af828add8afd4aab83ff1eac4d4a6ef8d9db299ff",
+      "reference_sha256": "3079a8e4708ecfeb4d7665decb1dbdea791300513ae254c2d1fa1a3a4d7a44aa"
+    },
+    {
+      "camera": "CAM_FRONT",
+      "image_sha256": "b7b7d466207462cf46742297a36afdd65315c05ae33126d5d36412aae70a0b62",
+      "input_sha256": "d0a1e38f0c3bc69408fd769bf7cfa2e482d0dee1a41acd662cdb520412a36f55",
+      "reference_sha256": "857e7d6782b962a68ec32de5cf77b3cd1163eb73f0081fa6b9fa62325f66b0ac"
+    },
+    {
+      "camera": "CAM_FRONT_RIGHT",
+      "image_sha256": "005ce4aff67c8df56233457218363687132fe7f40de758cf030aace578f55497",
+      "input_sha256": "2a3d27388a42da19912a6eca42a8860a55e35ebdf6c0c60c2e33aff48cb9aa7b",
+      "reference_sha256": "313e257936cb36d400e3ed31670f30bb1a3bbaeaf048e24430f7ccadfa88e6cc"
+    },
+    {
+      "camera": "CAM_BACK_RIGHT",
+      "image_sha256": "ab220a717b467d4fbed66b1a8a923dc522cc3aaaafa041613bcbfca3dd34ad9b",
+      "input_sha256": "11526d68ecdc6a0ae4c4fc765a65bbf0061c7d888847c2e16a8ef67cf632703a",
+      "reference_sha256": "9f05c3b8dbd9257392bdb8b8c397109cec2f653647fb632654dc30d6064047c7"
+    },
+    {
+      "camera": "CAM_BACK",
+      "image_sha256": "51fe14c13dc4f2ab0f7f59b6634b98925b767939b3417a9db617bd3c178c9bb4",
+      "input_sha256": "22b6ed2d259bbcf98acd9315987797cfeb240744f07ca3e0b21c407436ae2205",
+      "reference_sha256": "81f0b1c6e017ba6a1513586114ae56388a1e9cb2ee6afb76c74dbd2685ddf018"
+    },
+    {
+      "camera": "CAM_BACK_LEFT",
+      "image_sha256": "3ffae8abed7fc7e703cad8f10f92535c5f55314433660f11b1ed6ef02ebd41bf",
+      "input_sha256": "42dcab8b120656eca80bb3745eaad24ecbcf9803f2753ce4b85b351f04214789",
+      "reference_sha256": "17c7bb6cebd97fb851a15eb00574d7b278bd416cfea7aa15ed3bc5646e89dd34"
+    }
+  ]
+}

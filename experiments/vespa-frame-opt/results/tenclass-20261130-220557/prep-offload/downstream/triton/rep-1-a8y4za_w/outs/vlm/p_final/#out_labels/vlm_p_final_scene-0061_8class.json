@@ -1,0 +1,693 @@
+{
+  "split": "train",
+  "mapping_name": "8class",
+  "meta": {
+    "use_camera": true,
+    "use_lidar": true,
+    "use_radar": false,
+    "use_map": false,
+    "use_external": false
+  },
+  "results": {
+    "ca9a282c9e77460f8360f564131a8af5": [
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          423.76294169196103,
+          1167.4158434030119,
+          1.3505451762094918
+        ],
+        "size": [
+          0.6,
+          0.6,
+          1.75
+        ],
+        "rotation": [
+          0.9844975345653575,
+          -0.0,
+          -0.0,
+          -0.1753984162834222
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "pedestrian",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 0
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          409.9734293812578,
+          1164.3853340624778,
+          1.5255703831696794
+        ],
+        "size": [
+          2.7881303754738624,
+          9.269194128162365,
+          3.3559723308868232
+        ],
+        "rotation": [
+          0.5869333779339428,
+          -0.0,
+          -0.0,
+          -0.8096352325998736
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "trailer",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 1
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          399.8767618257251,
+          1170.314613978658,
+          0.48391465561981717
+        ],
+        "size": [
+          0.65,
+          5.084197244001789,
+          0.9416192365400169
+        ],
+        "rotation": [
+          0.5720258925037154,
+          -0.0,
+          -0.0,
+          -0.8202355626924059
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "barrier",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 2
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          407.57792471711076,
+          1163.08006206363,
+          0.7037216397966759
+        ],
+        "size": [
+          0.6,
+          0.5034336814988755,
+          1.75
+        ],
+        "rotation": [
+          0.07060864590816414,
+          0.0,
+          0.0,
+          0.9975040947900994
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "pedestrian",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 3
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          392.41308977786997,
+          1149.116711477778,
+          0.5363868555624776
+        ],
+        "size": [
+          1.8,
+          4.0,
+          1.5
+        ],
+        "rotation": [
+          0.5720258925037154,
+          -0.0,
+          -0.0,
+          -0.8202355626924059
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "car",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 4
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          400.03961325248963,
+          1143.8014643962113,
+          0.5341073239058679
+        ],
+        "size": [
+          1.8,
+          4.0,
+          1.718927504018184
+        ],
+        "rotation": [
+          0.5720258925037154,
+          -0.0,
+          -0.0,
+          -0.8202355626924059
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "car",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 5
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          393.76198860921136,
+          1143.403902002514,
+          0.4266157864414475
+        ],
+        "size": [
+          1.8,
+          4.0,
+          1.5
+        ],
+        "rotation": [
+          0.5720258925037154,
+          -0.0,
+          -0.0,
+          -0.8202355626924059
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "car",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 6
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          387.8097533996577,
+          1136.604714597833,
+          1.2291657166183043
+        ],
+        "size": [
+          2.4,
+          10.0,
+          3.15
+        ],
+        "rotation": [
+          0.5720258925037154,
+          -0.0,
+          -0.0,
+          -0.8202355626924059
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "bus",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 7
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          400.98658607883965,
+          1173.3607200610072,
+          0.40492398702662974
+        ],
+        "size": [
+          0.45,
+          0.45,
+          0.7200226002278174
+        ],
+        "rotation": [
+          0.5720258925037154,
+          -0.0,
+          -0.0,
+          -0.8202355626924059
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "traffic_cone",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 8
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          386.46790895594114,
+          1164.9534847954387,
+          0.9973726924107458
+        ],
+        "size": [
+          0.6,
+          0.6,
+          1.75
+        ],
+        "rotation": [
+          0.17539841628342212,
+          0.0,
+          0.0,
+          0.9844975345653575
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "pedestrian",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 9
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          401.29364953893287,
+          1193.3374684388518,
+          1.0282779497707217
+        ],
+        "size": [
+          0.6,
+          0.33141947891458223,
+          1.75
+        ],
+        "rotation": [
+          0.7307224035383473,
+          -0.0,
+          -0.0,
+          -0.682674716806724
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "pedestrian",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 10
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          385.83217410959094,
+          1201.4559447595668,
+          1.0963275767139722
+        ],
+        "size": [
+          0.6,
+          0.6,
+          1.6886573906758309
+        ],
+        "rotation": [
+          0.17539841628342212,
+          0.0,
+          0.0,
+          0.9844975345653575
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "pedestrian",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 11
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          382.5023780330932,
+          1210.151318685351,
+          1.1968400290907297
+        ],
+        "size": [
+          0.6,
+          0.6,
+          1.772517255239971
+        ],
+        "rotation": [
+          0.17539841628342212,
+          0.0,
+          0.0,
+          0.9844975345653575
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "pedestrian",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 12
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          389.20500696086253,
+          1221.7381820146284,
+          1.3613942338107954
+        ],
+        "size": [
+          0.6,
+          0.30835533142089844,
+          2.0184448107938344
+        ],
+        "rotation": [
+          0.5727065723567565,
+          -0.0,
+          -0.0,
+          -0.8197604418239363
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "pedestrian",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 13
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          406.42116464826915,
+          1187.6300171845655,
+          0.6436250469888465
+        ],
+        "size": [
+          0.65,
+          2.05,
+          1.05
+        ],
+        "rotation": [
+          0.5720258925037154,
+          -0.0,
+          -0.0,
+          -0.8202355626924059
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "barrier",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 14
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          419.5133720574815,
+          1191.6060095065386,
+          1.1405917740158054
+        ],
+        "size": [
+          0.6,
+          0.6,
+          1.5446750248558967
+        ],
+        "rotation": [
+          0.5720258925037154,
+          -0.0,
+          -0.0,
+          -0.8202355626924059
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "pedestrian",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 15
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          417.68682931869427,
+          1192.198703025981,
+          1.090040062201484
+        ],
+        "size": [
+          0.6,
+          0.6,
+          1.75
+        ],
+        "rotation": [
+          0.5720258925037154,
+          -0.0,
+          -0.0,
+          -0.8202355626924059
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "pedestrian",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 16
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          417.709814175762,
+          1193.7188126560723,
+          1.0963434466045
+        ],
+        "size": [
+          0.6,
+          0.6,
+          1.75
+        ],
+        "rotation": [
+          0.5720258925037154,
+          -0.0,
+          -0.0,
+          -0.8202355626924059
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "pedestrian",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 17
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          409.1363301817869,
+          1201.3935074799895,
+          1.1489731262728133
+        ],
+        "size": [
+          1.7093963623046875,
+          4.0,
+          1.5
+        ],
+        "rotation": [
+          0.5727065723567565,
+          -0.0,
+          -0.0,
+          -0.8197604418239363
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "car",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 18
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          408.9138674978506,
+          1192.063104033063,
+          0.5860826790401189
+        ],
+        "size": [
+          0.45,
+          0.45,
+          0.75
+        ],
+        "rotation": [
+          0.5720258925037154,
+          -0.0,
+          -0.0,
+          -0.8202355626924059
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "traffic_cone",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 19
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          421.5958560195258,
+          1232.1456439975177,
+          1.7055028966326669
+        ],
+        "size": [
+          1.8,
+          4.0,
+          1.6798428959259197
+        ],
+        "rotation": [
+          0.5720258925037154,
+          -0.0,
+          -0.0,
+          -0.8202355626924059
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "car",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 20
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          408.3748035543815,
+          1190.9242896802677,
+          0.6913890949572681
+        ],
+        "size": [
+          0.7930870600555942,
+          1.9814128100167023,
+          0.9956029480873889
+        ],
+        "rotation": [
+          0.5720258925037154,
+          -0.0,
+          -0.0,
+          -0.8202355626924059
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "barrier",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 21
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          431.6435424335396,
+          1172.5647932018612,
+          1.4676453628309412
+        ],
+        "size": [
+          0.6,
+          0.6,
+          1.75
+        ],
+        "rotation": [
+          0.9844975345653575,
+          -0.0,
+          -0.0,
+          -0.1753984162834222
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "pedestrian",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 22
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          438.6282975159096,
+          1171.2997726210751,
+          1.7858965729797787
+        ],
+        "size": [
+          0.6,
+          0.6,
+          1.75
+        ],
+        "rotation": [
+          0.9844975345653575,
+          -0.0,
+          -0.0,
+          -0.1753984162834222
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "pedestrian",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 23
+      },
+      {
+        "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+        "translation": [
+          417.2529389470935,
+          1181.531447895321,
+          0.7233129613572437
+        ],
+        "size": [
+          0.5612130929029508,
+          2.5426350735832446,
+          1.05
+        ],
+        "rotation": [
+          0.6618754415796028,
+          -0.0,
+          -0.0,
+          -0.7496138338063179
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "detection_name": "barrier",
+        "detection_score": 1.0,
+        "attribute_name": "",
+        "track_id": 24
+      }
+    ]
+  },
+  "track_frames": [
+    "ca9a282c9e77460f8360f564131a8af5"
+  ]
+}

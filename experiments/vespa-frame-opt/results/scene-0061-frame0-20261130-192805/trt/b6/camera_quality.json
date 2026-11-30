@@ -1,0 +1,902 @@
+[
+  {
+    "camera": "CAM_FRONT_LEFT",
+    "image_sha256": "2c8c49149411fa88cd36f9076d19e064be963deaf4e7c0dde4a7c691e83e1e5a",
+    "pytorch": {
+      "matched": 0,
+      "missing": 0,
+      "extra": 0,
+      "ious": [],
+      "score_deltas": [],
+      "reference_scores": [],
+      "candidate_scores": [],
+      "reference_boxes": [],
+      "candidate_boxes": [],
+      "raw_parity": {
+        "outputs": [
+          {
+            "name": "logits",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              256
+            ],
+            "actual_shape": [
+              1,
+              900,
+              256
+            ],
+            "max_finite_absolute_difference": 4.088348388671875,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          },
+          {
+            "name": "pred_boxes",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              4
+            ],
+            "actual_shape": [
+              1,
+              900,
+              4
+            ],
+            "max_finite_absolute_difference": 0.9683496952056885,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          }
+        ],
+        "passed": false,
+        "rtol": 0.0001,
+        "atol": 1e-05,
+        "scope": "raw logits/boxes for one fixed image and prompt only; padding negative infinities compared by sign"
+      }
+    },
+    "current_trt_b1": {
+      "matched": 0,
+      "missing": 0,
+      "extra": 0,
+      "ious": [],
+      "score_deltas": [],
+      "reference_scores": [],
+      "candidate_scores": [],
+      "reference_boxes": [],
+      "candidate_boxes": [],
+      "raw_parity": {
+        "outputs": [
+          {
+            "name": "logits",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              256
+            ],
+            "actual_shape": [
+              1,
+              900,
+              256
+            ],
+            "max_finite_absolute_difference": 1.8821196556091309,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          },
+          {
+            "name": "pred_boxes",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              4
+            ],
+            "actual_shape": [
+              1,
+              900,
+              4
+            ],
+            "max_finite_absolute_difference": 0.620466947555542,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          }
+        ],
+        "passed": false,
+        "rtol": 0.0001,
+        "atol": 1e-05,
+        "scope": "raw logits/boxes for one fixed image and prompt only; padding negative infinities compared by sign"
+      }
+    }
+  },
+  {
+    "camera": "CAM_FRONT",
+    "image_sha256": "b7b7d466207462cf46742297a36afdd65315c05ae33126d5d36412aae70a0b62",
+    "pytorch": {
+      "matched": 3,
+      "missing": 0,
+      "extra": 0,
+      "ious": [
+        0.9998866319656372,
+        0.9998912215232849,
+        0.9996370673179626
+      ],
+      "score_deltas": [
+        0.0009078085422515869,
+        0.00022530555725097656,
+        0.0006729960441589355
+      ],
+      "reference_scores": [
+        0.4530009925365448,
+        0.455477237701416,
+        0.4090326130390167
+      ],
+      "candidate_scores": [
+        0.4520931839942932,
+        0.455702543258667,
+        0.4083596169948578
+      ],
+      "reference_boxes": [
+        [
+          0.6272302865982056,
+          0.5268777012825012,
+          0.6746608018875122,
+          0.5926148295402527
+        ],
+        [
+          0.4479617774486542,
+          0.5136398077011108,
+          0.4911481440067291,
+          0.5880775451660156
+        ],
+        [
+          0.5601499676704407,
+          0.5291697978973389,
+          0.5979252457618713,
+          0.5841513872146606
+        ]
+      ],
+      "candidate_boxes": [
+        [
+          0.627231776714325,
+          0.5268803834915161,
+          0.6746596693992615,
+          0.5926159620285034
+        ],
+        [
+          0.44795921444892883,
+          0.5136419534683228,
+          0.49114862084388733,
+          0.5880768299102783
+        ],
+        [
+          0.5601518154144287,
+          0.5291812419891357,
+          0.597926139831543,
+          0.5841559171676636
+        ]
+      ],
+      "raw_parity": {
+        "outputs": [
+          {
+            "name": "logits",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              256
+            ],
+            "actual_shape": [
+              1,
+              900,
+              256
+            ],
+            "max_finite_absolute_difference": 4.758289337158203,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          },
+          {
+            "name": "pred_boxes",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              4
+            ],
+            "actual_shape": [
+              1,
+              900,
+              4
+            ],
+            "max_finite_absolute_difference": 0.9819323420524597,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          }
+        ],
+        "passed": false,
+        "rtol": 0.0001,
+        "atol": 1e-05,
+        "scope": "raw logits/boxes for one fixed image and prompt only; padding negative infinities compared by sign"
+      }
+    },
+    "current_trt_b1": {
+      "matched": 3,
+      "missing": 0,
+      "extra": 0,
+      "ious": [
+        0.9999902844429016,
+        0.9999968409538269,
+        0.9999935030937195
+      ],
+      "score_deltas": [
+        2.6792287826538086e-05,
+        1.5407800674438477e-05,
+        3.108382225036621e-05
+      ],
+      "reference_scores": [
+        0.45211997628211975,
+        0.45571795105934143,
+        0.40839070081710815
+      ],
+      "candidate_scores": [
+        0.4520931839942932,
+        0.455702543258667,
+        0.4083596169948578
+      ],
+      "reference_boxes": [
+        [
+          0.6272318363189697,
+          0.5268800854682922,
+          0.6746596097946167,
+          0.5926157832145691
+        ],
+        [
+          0.44795921444892883,
+          0.5136417746543884,
+          0.49114862084388733,
+          0.5880767703056335
+        ],
+        [
+          0.5601518154144287,
+          0.5291809439659119,
+          0.597926139831543,
+          0.5841558575630188
+        ]
+      ],
+      "candidate_boxes": [
+        [
+          0.627231776714325,
+          0.5268803834915161,
+          0.6746596693992615,
+          0.5926159620285034
+        ],
+        [
+          0.44795921444892883,
+          0.5136419534683228,
+          0.49114862084388733,
+          0.5880768299102783
+        ],
+        [
+          0.5601518154144287,
+          0.5291812419891357,
+          0.597926139831543,
+          0.5841559171676636
+        ]
+      ],
+      "raw_parity": {
+        "outputs": [
+          {
+            "name": "logits",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              256
+            ],
+            "actual_shape": [
+              1,
+              900,
+              256
+            ],
+            "max_finite_absolute_difference": 0.320648193359375,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          },
+          {
+            "name": "pred_boxes",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              4
+            ],
+            "actual_shape": [
+              1,
+              900,
+              4
+            ],
+            "max_finite_absolute_difference": 0.9831842184066772,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          }
+        ],
+        "passed": false,
+        "rtol": 0.0001,
+        "atol": 1e-05,
+        "scope": "raw logits/boxes for one fixed image and prompt only; padding negative infinities compared by sign"
+      }
+    }
+  },
+  {
+    "camera": "CAM_FRONT_RIGHT",
+    "image_sha256": "005ce4aff67c8df56233457218363687132fe7f40de758cf030aace578f55497",
+    "pytorch": {
+      "matched": 0,
+      "missing": 0,
+      "extra": 0,
+      "ious": [],
+      "score_deltas": [],
+      "reference_scores": [],
+      "candidate_scores": [],
+      "reference_boxes": [],
+      "candidate_boxes": [],
+      "raw_parity": {
+        "outputs": [
+          {
+            "name": "logits",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              256
+            ],
+            "actual_shape": [
+              1,
+              900,
+              256
+            ],
+            "max_finite_absolute_difference": 3.823284387588501,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          },
+          {
+            "name": "pred_boxes",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              4
+            ],
+            "actual_shape": [
+              1,
+              900,
+              4
+            ],
+            "max_finite_absolute_difference": 0.9503511786460876,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          }
+        ],
+        "passed": false,
+        "rtol": 0.0001,
+        "atol": 1e-05,
+        "scope": "raw logits/boxes for one fixed image and prompt only; padding negative infinities compared by sign"
+      }
+    },
+    "current_trt_b1": {
+      "matched": 0,
+      "missing": 0,
+      "extra": 0,
+      "ious": [],
+      "score_deltas": [],
+      "reference_scores": [],
+      "candidate_scores": [],
+      "reference_boxes": [],
+      "candidate_boxes": [],
+      "raw_parity": {
+        "outputs": [
+          {
+            "name": "logits",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              256
+            ],
+            "actual_shape": [
+              1,
+              900,
+              256
+            ],
+            "max_finite_absolute_difference": 1.5827698707580566,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          },
+          {
+            "name": "pred_boxes",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              4
+            ],
+            "actual_shape": [
+              1,
+              900,
+              4
+            ],
+            "max_finite_absolute_difference": 0.5488094091415405,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          }
+        ],
+        "passed": false,
+        "rtol": 0.0001,
+        "atol": 1e-05,
+        "scope": "raw logits/boxes for one fixed image and prompt only; padding negative infinities compared by sign"
+      }
+    }
+  },
+  {
+    "camera": "CAM_BACK_RIGHT",
+    "image_sha256": "ab220a717b467d4fbed66b1a8a923dc522cc3aaaafa041613bcbfca3dd34ad9b",
+    "pytorch": {
+      "matched": 0,
+      "missing": 0,
+      "extra": 0,
+      "ious": [],
+      "score_deltas": [],
+      "reference_scores": [],
+      "candidate_scores": [],
+      "reference_boxes": [],
+      "candidate_boxes": [],
+      "raw_parity": {
+        "outputs": [
+          {
+            "name": "logits",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              256
+            ],
+            "actual_shape": [
+              1,
+              900,
+              256
+            ],
+            "max_finite_absolute_difference": 4.728087425231934,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          },
+          {
+            "name": "pred_boxes",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              4
+            ],
+            "actual_shape": [
+              1,
+              900,
+              4
+            ],
+            "max_finite_absolute_difference": 0.9535714983940125,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          }
+        ],
+        "passed": false,
+        "rtol": 0.0001,
+        "atol": 1e-05,
+        "scope": "raw logits/boxes for one fixed image and prompt only; padding negative infinities compared by sign"
+      }
+    },
+    "current_trt_b1": {
+      "matched": 0,
+      "missing": 0,
+      "extra": 0,
+      "ious": [],
+      "score_deltas": [],
+      "reference_scores": [],
+      "candidate_scores": [],
+      "reference_boxes": [],
+      "candidate_boxes": [],
+      "raw_parity": {
+        "outputs": [
+          {
+            "name": "logits",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              256
+            ],
+            "actual_shape": [
+              1,
+              900,
+              256
+            ],
+            "max_finite_absolute_difference": 1.052922248840332,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          },
+          {
+            "name": "pred_boxes",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              4
+            ],
+            "actual_shape": [
+              1,
+              900,
+              4
+            ],
+            "max_finite_absolute_difference": 0.47875165939331055,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          }
+        ],
+        "passed": false,
+        "rtol": 0.0001,
+        "atol": 1e-05,
+        "scope": "raw logits/boxes for one fixed image and prompt only; padding negative infinities compared by sign"
+      }
+    }
+  },
+  {
+    "camera": "CAM_BACK",
+    "image_sha256": "51fe14c13dc4f2ab0f7f59b6634b98925b767939b3417a9db617bd3c178c9bb4",
+    "pytorch": {
+      "matched": 3,
+      "missing": 0,
+      "extra": 0,
+      "ious": [
+        0.9998626708984375,
+        0.9996433854103088,
+        0.999755322933197
+      ],
+      "score_deltas": [
+        0.0029601454734802246,
+        0.0003139972686767578,
+        0.0001232922077178955
+      ],
+      "reference_scores": [
+        0.6280824542045593,
+        0.44086772203445435,
+        0.37790995836257935
+      ],
+      "candidate_scores": [
+        0.6310425996780396,
+        0.4405537247657776,
+        0.37803325057029724
+      ],
+      "reference_boxes": [
+        [
+          0.21018299460411072,
+          0.5645495057106018,
+          0.3182913362979889,
+          0.6457057595252991
+        ],
+        [
+          0.517018735408783,
+          0.5330989956855774,
+          0.533214271068573,
+          0.5608065724372864
+        ],
+        [
+          0.42057815194129944,
+          0.5208024382591248,
+          0.45829734206199646,
+          0.5543271899223328
+        ]
+      ],
+      "candidate_boxes": [
+        [
+          0.2101847529411316,
+          0.5645524263381958,
+          0.3182907700538635,
+          0.6457122564315796
+        ],
+        [
+          0.517017126083374,
+          0.5331012606620789,
+          0.5332133769989014,
+          0.5608099102973938
+        ],
+        [
+          0.420576274394989,
+          0.5208040475845337,
+          0.4582957625389099,
+          0.5543307065963745
+        ]
+      ],
+      "raw_parity": {
+        "outputs": [
+          {
+            "name": "logits",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              256
+            ],
+            "actual_shape": [
+              1,
+              900,
+              256
+            ],
+            "max_finite_absolute_difference": 4.334321022033691,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          },
+          {
+            "name": "pred_boxes",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              4
+            ],
+            "actual_shape": [
+              1,
+              900,
+              4
+            ],
+            "max_finite_absolute_difference": 0.9709529876708984,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          }
+        ],
+        "passed": false,
+        "rtol": 0.0001,
+        "atol": 1e-05,
+        "scope": "raw logits/boxes for one fixed image and prompt only; padding negative infinities compared by sign"
+      }
+    },
+    "current_trt_b1": {
+      "matched": 3,
+      "missing": 0,
+      "extra": 0,
+      "ious": [
+        0.9999855756759644,
+        0.9999435544013977,
+        0.9999381303787231
+      ],
+      "score_deltas": [
+        0.0003654956817626953,
+        3.165006637573242e-05,
+        5.263090133666992e-05
+      ],
+      "reference_scores": [
+        0.6314080953598022,
+        0.4405853748321533,
+        0.3780858814716339
+      ],
+      "candidate_scores": [
+        0.6310425996780396,
+        0.4405537247657776,
+        0.37803325057029724
+      ],
+      "reference_boxes": [
+        [
+          0.21018482744693756,
+          0.5645520091056824,
+          0.31829071044921875,
+          0.6457116007804871
+        ],
+        [
+          0.5170168280601501,
+          0.5331006050109863,
+          0.5332133173942566,
+          0.5608096122741699
+        ],
+        [
+          0.4205753207206726,
+          0.5208037495613098,
+          0.4582964777946472,
+          0.5543310046195984
+        ]
+      ],
+      "candidate_boxes": [
+        [
+          0.2101847529411316,
+          0.5645524263381958,
+          0.3182907700538635,
+          0.6457122564315796
+        ],
+        [
+          0.517017126083374,
+          0.5331012606620789,
+          0.5332133769989014,
+          0.5608099102973938
+        ],
+        [
+          0.420576274394989,
+          0.5208040475845337,
+          0.4582957625389099,
+          0.5543307065963745
+        ]
+      ],
+      "raw_parity": {
+        "outputs": [
+          {
+            "name": "logits",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              256
+            ],
+            "actual_shape": [
+              1,
+              900,
+              256
+            ],
+            "max_finite_absolute_difference": 2.6923491954803467,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          },
+          {
+            "name": "pred_boxes",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              4
+            ],
+            "actual_shape": [
+              1,
+              900,
+              4
+            ],
+            "max_finite_absolute_difference": 0.3727928400039673,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          }
+        ],
+        "passed": false,
+        "rtol": 0.0001,
+        "atol": 1e-05,
+        "scope": "raw logits/boxes for one fixed image and prompt only; padding negative infinities compared by sign"
+      }
+    }
+  },
+  {
+    "camera": "CAM_BACK_LEFT",
+    "image_sha256": "3ffae8abed7fc7e703cad8f10f92535c5f55314433660f11b1ed6ef02ebd41bf",
+    "pytorch": {
+      "matched": 0,
+      "missing": 0,
+      "extra": 0,
+      "ious": [],
+      "score_deltas": [],
+      "reference_scores": [],
+      "candidate_scores": [],
+      "reference_boxes": [],
+      "candidate_boxes": [],
+      "raw_parity": {
+        "outputs": [
+          {
+            "name": "logits",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              256
+            ],
+            "actual_shape": [
+              1,
+              900,
+              256
+            ],
+            "max_finite_absolute_difference": 4.303093433380127,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          },
+          {
+            "name": "pred_boxes",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              4
+            ],
+            "actual_shape": [
+              1,
+              900,
+              4
+            ],
+            "max_finite_absolute_difference": 0.9908038973808289,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          }
+        ],
+        "passed": false,
+        "rtol": 0.0001,
+        "atol": 1e-05,
+        "scope": "raw logits/boxes for one fixed image and prompt only; padding negative infinities compared by sign"
+      }
+    },
+    "current_trt_b1": {
+      "matched": 0,
+      "missing": 0,
+      "extra": 0,
+      "ious": [],
+      "score_deltas": [],
+      "reference_scores": [],
+      "candidate_scores": [],
+      "reference_boxes": [],
+      "candidate_boxes": [],
+      "raw_parity": {
+        "outputs": [
+          {
+            "name": "logits",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              256
+            ],
+            "actual_shape": [
+              1,
+              900,
+              256
+            ],
+            "max_finite_absolute_difference": 2.7829365730285645,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          },
+          {
+            "name": "pred_boxes",
+            "same_shape": true,
+            "reference_shape": [
+              1,
+              900,
+              4
+            ],
+            "actual_shape": [
+              1,
+              900,
+              4
+            ],
+            "max_finite_absolute_difference": 0.42653757333755493,
+            "infinity_signs_match": true,
+            "has_nan": false,
+            "within_tolerance": false
+          }
+        ],
+        "passed": false,
+        "rtol": 0.0001,
+        "atol": 1e-05,
+        "scope": "raw logits/boxes for one fixed image and prompt only; padding negative infinities compared by sign"
+      }
+    }
+  }
+]

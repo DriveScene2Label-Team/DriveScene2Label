@@ -1,0 +1,9 @@
+name: "vespa_images"
+backend: "python"
+max_batch_size: 0
+input [{ name: "JPEG_FRAMES" data_type: TYPE_STRING dims: [6] }]
+output [
+  { name: "JPEG" data_type: TYPE_UINT8 dims: [-1] },
+  { name: "LENGTHS" data_type: TYPE_INT32 dims: [6] }
+]
+instance_group [{ kind: KIND_CPU count: 1 }]

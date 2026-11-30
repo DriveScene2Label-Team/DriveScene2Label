@@ -1,0 +1,31 @@
+{
+  "model": "IDEA-Research/grounding-dino-base",
+  "revision": "12bdfa3120f3e7ec7b434d90674b3396eccf88eb",
+  "onnx_sha256": "61b77f20db8a8f3bd4f775b245e8d88ff572b4c5d4a819900394693aa122ca77",
+  "parameter_dtype": "float32",
+  "input_shapes": {
+    "input_ids": [
+      2,
+      4
+    ],
+    "token_type_ids": [
+      2,
+      4
+    ],
+    "attention_mask": [
+      2,
+      4
+    ],
+    "pixel_values": [
+      2,
+      3,
+      750,
+      1333
+    ],
+    "pixel_mask": [
+      2,
+      750,
+      1333
+    ]
+  }
+}

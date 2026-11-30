@@ -1,0 +1,7 @@
+{
+  "normal_entry_exact_2d": true,
+  "explicit_padded_mask_preserved": true,
+  "unpadded_mask_restored": true,
+  "device_mask_pointer_stable": true,
+  "missing_mask_rejected": true
+}

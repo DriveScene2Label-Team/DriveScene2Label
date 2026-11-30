@@ -1,0 +1,121 @@
+DS2L_STAGE {"at": "2026-11-30T12:26:03.253842+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "runtime_import", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T12:26:10.824975+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "runtime_import", "event": "completed", "call": 1, "wall_seconds": 7.568503, "cpu_seconds": 6.546096}
+DS2L_STAGE {"at": "2026-11-30T12:26:10.837825+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "experiment_seed", "event": "configured", "seed": 42}
+DS2L_STAGE {"at": "2026-11-30T12:26:10.857672+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "grounding_preprocessing", "event": "configured", "mode": "backbone"}
+DS2L_STAGE {"at": "2026-11-30T12:26:10.860337+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "sam_inference_mode", "event": "enabled"}
+DS2L_STAGE {"at": "2026-11-30T12:26:10.875022+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "class_prior_preparation", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T12:26:10.892243+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "class_prior_preparation", "event": "completed", "call": 1, "wall_seconds": 0.013796, "cpu_seconds": 0.012519}
+DS2L_STAGE {"at": "2026-11-30T12:26:10.964543+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "dataset_load", "event": "started", "call": 1}
+/opt/vespa-env/lib/python3.12/site-packages/numpy/core/fromnumeric.py:3504: RuntimeWarning: Mean of empty slice.
+  return _methods._mean(a, axis=axis, dtype=dtype,
+/opt/vespa-env/lib/python3.12/site-packages/numpy/core/_methods.py:129: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+DS2L_STAGE {"at": "2026-11-30T12:26:11.147271+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "dataset_load", "event": "completed", "call": 1, "wall_seconds": 0.180955, "cpu_seconds": 0.174265}
+DS2L_STAGE {"at": "2026-11-30T12:26:11.161799+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "ground_removal", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00,  6.89it/s]100%|██████████| 1/1 [00:00<00:00,  6.86it/s]
+DS2L_STAGE {"at": "2026-11-30T12:26:11.312387+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "ground_removal", "event": "completed", "call": 1, "wall_seconds": 0.147776, "cpu_seconds": 0.134755}
+DS2L_STAGE {"at": "2026-11-30T12:26:11.321371+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "image_detection_segmentation", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]DS2L_STAGE {"at": "2026-11-30T12:26:11.415149+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "detector_model_get", "event": "started", "call": 1}
+Using a slow image processor as `use_fast` is unset and a slow processor was saved with this model. `use_fast=True` will be the default behavior in v4.48, even if the model was saved with a slow processor. This will result in minor differences in outputs. You'll still be able to use a slow processor with `use_fast=False`.
+Device set to use cuda
+DS2L_STAGE {"at": "2026-11-30T12:26:14.048173+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "detector_model_get", "event": "completed", "call": 1, "wall_seconds": 2.631124, "cpu_seconds": 2.099626}
+DS2L_STAGE {"at": "2026-11-30T12:26:14.051496+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "sam_model_get", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T12:26:14.640999+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "sam_model_get", "event": "completed", "call": 1, "wall_seconds": 0.578497, "cpu_seconds": 0.510966}
+DS2L_STAGE {"at": "2026-11-30T12:26:14.644325+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T12:26:22.401993+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "completed", "call": 1, "wall_seconds": 7.747248, "cpu_seconds": 7.221644}
+DS2L_STAGE {"at": "2026-11-30T12:26:22.405065+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "started", "call": 1}
+/opt/vespa-env/lib/python3.12/site-packages/transformers/image_processing_utils.py:42: UserWarning: The following named arguments are not valid for `SamImageProcessor.preprocess` and were ignored: 'point_pad_value'
+  return self.preprocess(images, **kwargs)
+DS2L_STAGE {"at": "2026-11-30T12:26:24.462885+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "completed", "call": 1, "wall_seconds": 2.048281, "cpu_seconds": 2.046828}
+DS2L_STAGE {"at": "2026-11-30T12:26:24.477712+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_refinement", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T12:26:24.503515+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_refinement", "event": "completed", "call": 1, "wall_seconds": 0.008163, "cpu_seconds": 0.030207}
+DS2L_STAGE {"at": "2026-11-30T12:26:24.541156+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_nms", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T12:26:24.773540+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_nms", "event": "completed", "call": 1, "wall_seconds": 0.211924, "cpu_seconds": 0.213866}
+DS2L_STAGE {"at": "2026-11-30T12:26:24.828590+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "started", "call": 2}
+DS2L_STAGE {"at": "2026-11-30T12:26:29.008384+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "completed", "call": 2, "wall_seconds": 4.141612, "cpu_seconds": 4.288608}
+DS2L_STAGE {"at": "2026-11-30T12:26:29.012725+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "started", "call": 2}
+DS2L_STAGE {"at": "2026-11-30T12:26:29.408894+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "completed", "call": 2, "wall_seconds": 0.386187, "cpu_seconds": 0.392668}
+DS2L_STAGE {"at": "2026-11-30T12:26:29.411855+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_refinement", "event": "started", "call": 2}
+DS2L_STAGE {"at": "2026-11-30T12:26:29.423348+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_refinement", "event": "completed", "call": 2, "wall_seconds": 0.002342, "cpu_seconds": 0.009113}
+DS2L_STAGE {"at": "2026-11-30T12:26:29.432363+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_nms", "event": "started", "call": 2}
+DS2L_STAGE {"at": "2026-11-30T12:26:29.449213+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_nms", "event": "completed", "call": 2, "wall_seconds": 0.008114, "cpu_seconds": 0.008197}
+DS2L_STAGE {"at": "2026-11-30T12:26:29.451864+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "started", "call": 3}
+DS2L_STAGE {"at": "2026-11-30T12:26:32.623202+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "completed", "call": 3, "wall_seconds": 3.174566, "cpu_seconds": 3.212051}
+DS2L_STAGE {"at": "2026-11-30T12:26:32.625473+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "started", "call": 3}
+DS2L_STAGE {"at": "2026-11-30T12:26:33.255506+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "completed", "call": 3, "wall_seconds": 0.621484, "cpu_seconds": 0.630656}
+DS2L_STAGE {"at": "2026-11-30T12:26:33.257661+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_refinement", "event": "started", "call": 3}
+DS2L_STAGE {"at": "2026-11-30T12:26:33.267483+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_refinement", "event": "completed", "call": 3, "wall_seconds": 0.002539, "cpu_seconds": 0.012021}
+DS2L_STAGE {"at": "2026-11-30T12:26:33.278890+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_nms", "event": "started", "call": 3}
+DS2L_STAGE {"at": "2026-11-30T12:26:33.309622+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_nms", "event": "completed", "call": 3, "wall_seconds": 0.021954, "cpu_seconds": 0.022271}
+DS2L_STAGE {"at": "2026-11-30T12:26:33.312965+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "started", "call": 4}
+DS2L_STAGE {"at": "2026-11-30T12:26:36.544205+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "completed", "call": 4, "wall_seconds": 3.221177, "cpu_seconds": 3.261452}
+DS2L_STAGE {"at": "2026-11-30T12:26:36.546430+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "started", "call": 4}
+DS2L_STAGE {"at": "2026-11-30T12:26:39.062485+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "completed", "call": 4, "wall_seconds": 2.506665, "cpu_seconds": 2.543463}
+DS2L_STAGE {"at": "2026-11-30T12:26:39.067823+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_refinement", "event": "started", "call": 4}
+DS2L_STAGE {"at": "2026-11-30T12:26:39.082984+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_refinement", "event": "completed", "call": 4, "wall_seconds": 0.004238, "cpu_seconds": 0.026628}
+DS2L_STAGE {"at": "2026-11-30T12:26:39.101019+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_nms", "event": "started", "call": 4}
+DS2L_STAGE {"at": "2026-11-30T12:26:39.263399+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_nms", "event": "completed", "call": 4, "wall_seconds": 0.154401, "cpu_seconds": 0.156274}
+DS2L_STAGE {"at": "2026-11-30T12:26:39.271363+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "started", "call": 5}
+DS2L_STAGE {"at": "2026-11-30T12:26:42.384553+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "completed", "call": 5, "wall_seconds": 3.103438, "cpu_seconds": 3.138597}
+DS2L_STAGE {"at": "2026-11-30T12:26:42.386386+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "started", "call": 5}
+DS2L_STAGE {"at": "2026-11-30T12:26:43.007905+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "completed", "call": 5, "wall_seconds": 0.612534, "cpu_seconds": 0.619637}
+DS2L_STAGE {"at": "2026-11-30T12:26:43.014959+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_refinement", "event": "started", "call": 5}
+DS2L_STAGE {"at": "2026-11-30T12:26:43.033444+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_refinement", "event": "completed", "call": 5, "wall_seconds": 0.003954, "cpu_seconds": 0.010144}
+DS2L_STAGE {"at": "2026-11-30T12:26:43.045621+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_nms", "event": "started", "call": 5}
+DS2L_STAGE {"at": "2026-11-30T12:26:43.083786+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_nms", "event": "completed", "call": 5, "wall_seconds": 0.027188, "cpu_seconds": 0.027402}
+DS2L_STAGE {"at": "2026-11-30T12:26:43.088741+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "started", "call": 6}
+DS2L_STAGE {"at": "2026-11-30T12:26:46.538764+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "grounding_dino_detection", "event": "completed", "call": 6, "wall_seconds": 3.440448, "cpu_seconds": 3.481399}
+DS2L_STAGE {"at": "2026-11-30T12:26:46.541289+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "started", "call": 6}
+DS2L_STAGE {"at": "2026-11-30T12:26:47.817591+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "sam_inference_postprocess", "event": "completed", "call": 6, "wall_seconds": 1.266787, "cpu_seconds": 1.286307}
+DS2L_STAGE {"at": "2026-11-30T12:26:47.821038+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_refinement", "event": "started", "call": 6}
+DS2L_STAGE {"at": "2026-11-30T12:26:47.839453+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_refinement", "event": "completed", "call": 6, "wall_seconds": 0.008076, "cpu_seconds": 0.026438}
+DS2L_STAGE {"at": "2026-11-30T12:26:47.848961+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_nms", "event": "started", "call": 6}
+DS2L_STAGE {"at": "2026-11-30T12:26:47.890019+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "mask_nms", "event": "completed", "call": 6, "wall_seconds": 0.031354, "cpu_seconds": 0.031753}
+100%|██████████| 1/1 [00:36<00:00, 36.62s/it]100%|██████████| 1/1 [00:36<00:00, 36.62s/it]
+DS2L_STAGE {"at": "2026-11-30T12:26:48.035278+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "image_detection_segmentation", "event": "completed", "call": 1, "wall_seconds": 36.720544, "cpu_seconds": 35.564525}
+DS2L_STAGE {"at": "2026-11-30T12:26:48.042308+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "lidar_reprojection", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00,  4.28it/s]100%|██████████| 1/1 [00:00<00:00,  4.27it/s]
+DS2L_STAGE {"at": "2026-11-30T12:26:48.284975+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "lidar_reprojection", "event": "completed", "call": 1, "wall_seconds": 0.235079, "cpu_seconds": 0.225211}
+DS2L_STAGE {"at": "2026-11-30T12:26:48.289870+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "cluster_denoising", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00,  8.08it/s]100%|██████████| 1/1 [00:00<00:00,  8.06it/s]
+DS2L_STAGE {"at": "2026-11-30T12:26:48.423613+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "cluster_denoising", "event": "completed", "call": 1, "wall_seconds": 0.125154, "cpu_seconds": 0.114158}
+DS2L_STAGE {"at": "2026-11-30T12:26:48.427804+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "dinov2_features", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]DS2L_STAGE {"at": "2026-11-30T12:26:48.438098+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "dinov2_model_get", "event": "started", "call": 1}
+/models/torch/hub/facebookresearch_dinov2_main/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/models/torch/hub/facebookresearch_dinov2_main/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/models/torch/hub/facebookresearch_dinov2_main/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+INFO:dinov2:using MLP layer as FFN
+DS2L_STAGE {"at": "2026-11-30T12:26:49.987254+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "dinov2_model_get", "event": "completed", "call": 1, "wall_seconds": 1.541877, "cpu_seconds": 1.532313}
+100%|██████████| 1/1 [00:04<00:00,  4.64s/it]100%|██████████| 1/1 [00:04<00:00,  4.64s/it]
+DS2L_STAGE {"at": "2026-11-30T12:26:53.079056+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "dinov2_features", "event": "completed", "call": 1, "wall_seconds": 4.643684, "cpu_seconds": 4.6533}
+DS2L_STAGE {"at": "2026-11-30T12:26:53.088517+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "multicamera_merge", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00,  5.23it/s]100%|██████████| 1/1 [00:00<00:00,  5.21it/s]
+DS2L_STAGE {"at": "2026-11-30T12:26:53.286576+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "multicamera_merge", "event": "completed", "call": 1, "wall_seconds": 0.194049, "cpu_seconds": 0.183635}
+DS2L_STAGE {"at": "2026-11-30T12:26:53.297697+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "velocity_tracking", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00, 11949.58it/s]
+DS2L_STAGE {"at": "2026-11-30T12:26:53.322240+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "velocity_tracking", "event": "completed", "call": 1, "wall_seconds": 0.020735, "cpu_seconds": 0.002598}
+INFO:main_pseudo_vlm_scene_ver2:Building tracklets
+DS2L_STAGE {"at": "2026-11-30T12:26:53.326429+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "tracklet_build", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T12:26:53.336543+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "tracklet_build", "event": "completed", "call": 1, "wall_seconds": 0.00018, "cpu_seconds": 0.00019}
+INFO:main_pseudo_vlm_scene_ver2:scene-0061: 24 tracks, median length 1, max 1
+DS2L_STAGE {"at": "2026-11-30T12:26:53.346360+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "yaw_estimation", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00, 750.32it/s]
+DS2L_STAGE {"at": "2026-11-30T12:26:53.357833+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "yaw_estimation", "event": "completed", "call": 1, "wall_seconds": 0.002237, "cpu_seconds": 0.00172}
+DS2L_STAGE {"at": "2026-11-30T12:26:53.364615+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "bbox_inflation", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00, 1662.43it/s]
+DS2L_STAGE {"at": "2026-11-30T12:26:53.375893+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "bbox_inflation", "event": "completed", "call": 1, "wall_seconds": 0.001934, "cpu_seconds": 0.001053}
+DS2L_STAGE {"at": "2026-11-30T12:26:53.384964+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "rigid_cache_save", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T12:26:53.920323+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "rigid_cache_save", "event": "completed", "call": 1, "wall_seconds": 0.526206, "cpu_seconds": 0.394095}
+DS2L_STAGE {"at": "2026-11-30T12:26:53.922272+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "object_filtering", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00, 13443.28it/s]
+DS2L_STAGE {"at": "2026-11-30T12:26:53.930477+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "object_filtering", "event": "completed", "call": 1, "wall_seconds": 0.000884, "cpu_seconds": 0.00039}
+DS2L_STAGE {"at": "2026-11-30T12:26:53.938948+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "class_assignment", "event": "started", "call": 1}
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00, 8612.53it/s]
+DS2L_STAGE {"at": "2026-11-30T12:26:53.956711+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "class_assignment", "event": "completed", "call": 1, "wall_seconds": 0.00953, "cpu_seconds": 0.008962}
+DS2L_STAGE {"at": "2026-11-30T12:26:53.958629+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "annotation_mapping", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T12:26:53.975140+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "annotation_mapping", "event": "completed", "call": 1, "wall_seconds": 0.008199, "cpu_seconds": 0.00823}
+DS2L_STAGE {"at": "2026-11-30T12:26:53.980821+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "result_json_write", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-11-30T12:26:53.990349+00:00", "job_id": 6130, "run_id": "eb2af640-7646-449b-a84c-5f930fd6800e", "scene": "scene-0061", "stage": "result_json_write", "event": "completed", "call": 1, "wall_seconds": 0.00384, "cpu_seconds": 0.001}

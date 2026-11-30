@@ -1,0 +1,2 @@
+converted /scratch/split/len5 {'MatMul': 268, 'Conv': 4}
+converted /scratch/split/len7 {'MatMul': 268, 'Conv': 4}

@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/bench/tenclass/prep_server.py", line 109, in <module>
+    with serve(args.action):
+         ^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "/bench/tenclass/prep_server.py", line 65, in serve
+    raise RuntimeError(f"Triton exited {process.returncode}, see {log.name}")
+RuntimeError: Triton exited 1, see /out/prep-offload/server/bench.log

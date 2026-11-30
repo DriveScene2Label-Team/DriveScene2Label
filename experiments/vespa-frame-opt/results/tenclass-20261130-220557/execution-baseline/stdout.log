@@ -1,0 +1,3 @@
+backbone 1 18.991042087000096 {'model_forwards': 60, 'backbone_requests': 60, 'feature_extractions': 6} 45 True
+backbone 2 18.68229640000027 {'model_forwards': 60, 'backbone_requests': 60, 'feature_extractions': 6} 45 True
+backbone 3 18.175643573000343 {'model_forwards': 60, 'backbone_requests': 60, 'feature_extractions': 6} 45 True

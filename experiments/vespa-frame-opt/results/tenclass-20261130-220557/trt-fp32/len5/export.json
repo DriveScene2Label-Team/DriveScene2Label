@@ -1,0 +1,292 @@
+{
+  "length": 5,
+  "model": "IDEA-Research/grounding-dino-base",
+  "model_commit": "12bdfa3120f3e7ec7b434d90674b3396eccf88eb",
+  "representative": "traffic cone.",
+  "tokenization": {
+    "car": {
+      "ids": [
+        101,
+        2482,
+        1012,
+        102
+      ],
+      "length": 4,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          2,
+          1012
+        ],
+        [
+          3,
+          102
+        ]
+      ],
+      "text_mask_sha256": "0441c98e9a128963fb27b84931f081198ba101a45844b39a0afebfa6608ea55a",
+      "position_ids_sha256": "5c760ceba4f3258b4fe8a31c4da5815c33e2ed289fcfcf5393d347285ca98aa3"
+    },
+    "truck": {
+      "ids": [
+        101,
+        4744,
+        1012,
+        102
+      ],
+      "length": 4,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          2,
+          1012
+        ],
+        [
+          3,
+          102
+        ]
+      ],
+      "text_mask_sha256": "0441c98e9a128963fb27b84931f081198ba101a45844b39a0afebfa6608ea55a",
+      "position_ids_sha256": "5c760ceba4f3258b4fe8a31c4da5815c33e2ed289fcfcf5393d347285ca98aa3"
+    },
+    "bus": {
+      "ids": [
+        101,
+        3902,
+        1012,
+        102
+      ],
+      "length": 4,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          2,
+          1012
+        ],
+        [
+          3,
+          102
+        ]
+      ],
+      "text_mask_sha256": "0441c98e9a128963fb27b84931f081198ba101a45844b39a0afebfa6608ea55a",
+      "position_ids_sha256": "5c760ceba4f3258b4fe8a31c4da5815c33e2ed289fcfcf5393d347285ca98aa3"
+    },
+    "trailer": {
+      "ids": [
+        101,
+        9117,
+        1012,
+        102
+      ],
+      "length": 4,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          2,
+          1012
+        ],
+        [
+          3,
+          102
+        ]
+      ],
+      "text_mask_sha256": "0441c98e9a128963fb27b84931f081198ba101a45844b39a0afebfa6608ea55a",
+      "position_ids_sha256": "5c760ceba4f3258b4fe8a31c4da5815c33e2ed289fcfcf5393d347285ca98aa3"
+    },
+    "excavator": {
+      "ids": [
+        101,
+        4654,
+        3540,
+        22879,
+        2953,
+        1012,
+        102
+      ],
+      "length": 7,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          5,
+          1012
+        ],
+        [
+          6,
+          102
+        ]
+      ],
+      "text_mask_sha256": "abd79fe19779a0df55a27373cffb802d4a9af2fdbdd9c25c44957aaa72ad8902",
+      "position_ids_sha256": "19c2fb2c92b06ad87f2e701037f9491436c337a394b376799dc95d080b9c58b6"
+    },
+    "pedestrian": {
+      "ids": [
+        101,
+        14662,
+        1012,
+        102
+      ],
+      "length": 4,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          2,
+          1012
+        ],
+        [
+          3,
+          102
+        ]
+      ],
+      "text_mask_sha256": "0441c98e9a128963fb27b84931f081198ba101a45844b39a0afebfa6608ea55a",
+      "position_ids_sha256": "5c760ceba4f3258b4fe8a31c4da5815c33e2ed289fcfcf5393d347285ca98aa3"
+    },
+    "motorcycle": {
+      "ids": [
+        101,
+        9055,
+        1012,
+        102
+      ],
+      "length": 4,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          2,
+          1012
+        ],
+        [
+          3,
+          102
+        ]
+      ],
+      "text_mask_sha256": "0441c98e9a128963fb27b84931f081198ba101a45844b39a0afebfa6608ea55a",
+      "position_ids_sha256": "5c760ceba4f3258b4fe8a31c4da5815c33e2ed289fcfcf5393d347285ca98aa3"
+    },
+    "bicycle": {
+      "ids": [
+        101,
+        10165,
+        1012,
+        102
+      ],
+      "length": 4,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          2,
+          1012
+        ],
+        [
+          3,
+          102
+        ]
+      ],
+      "text_mask_sha256": "0441c98e9a128963fb27b84931f081198ba101a45844b39a0afebfa6608ea55a",
+      "position_ids_sha256": "5c760ceba4f3258b4fe8a31c4da5815c33e2ed289fcfcf5393d347285ca98aa3"
+    },
+    "barrier": {
+      "ids": [
+        101,
+        8803,
+        1012,
+        102
+      ],
+      "length": 4,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          2,
+          1012
+        ],
+        [
+          3,
+          102
+        ]
+      ],
+      "text_mask_sha256": "0441c98e9a128963fb27b84931f081198ba101a45844b39a0afebfa6608ea55a",
+      "position_ids_sha256": "5c760ceba4f3258b4fe8a31c4da5815c33e2ed289fcfcf5393d347285ca98aa3"
+    },
+    "traffic cone": {
+      "ids": [
+        101,
+        4026,
+        13171,
+        1012,
+        102
+      ],
+      "length": 5,
+      "special_layout": [
+        [
+          0,
+          101
+        ],
+        [
+          3,
+          1012
+        ],
+        [
+          4,
+          102
+        ]
+      ],
+      "text_mask_sha256": "8faac23b4ba9f2f3770f7bf9b7daebbbc9bd9bb4afc352461a2f1eac0be53338",
+      "position_ids_sha256": "e41c525ae5ffa998a935b6d597b6d6d56c557e778188c65bf7d7de989612aebf"
+    }
+  },
+  "classes": [
+    "traffic cone"
+  ],
+  "onnx_sha256": "5aae697c9f52e20c25538da7537eb475958c47fc49b9e1dbe79107cbf92c68f7",
+  "input_shapes": {
+    "input_ids": [
+      6,
+      5
+    ],
+    "token_type_ids": [
+      6,
+      5
+    ],
+    "attention_mask": [
+      6,
+      5
+    ],
+    "pixel_values": [
+      6,
+      3,
+      750,
+      1333
+    ],
+    "pixel_mask": [
+      6,
+      750,
+      1333
+    ]
+  },
+  "script_sha256": "cec8b2bbaf02a9f4f75c6e42c83932f7d41acf5ca8d157cde42f77ec67af466c"
+}

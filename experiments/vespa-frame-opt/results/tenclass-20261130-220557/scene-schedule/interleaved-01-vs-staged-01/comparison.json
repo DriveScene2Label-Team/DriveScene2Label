@@ -1,0 +1,71 @@
+{
+  "gt_count": 2310,
+  "sample_count": 39,
+  "cases": [
+    {
+      "mode": "interleaved",
+      "detector": "trt-split-fp16",
+      "scene": "scene-0061",
+      "seconds": 1051.505568718003,
+      "frames": 39,
+      "views": 234,
+      "boxes_3d": 1306,
+      "stage_seconds": {
+        "detect_including_initialization": 272.7337007740025
+      },
+      "torch_peak_allocated_mib": 6739.59228515625,
+      "scene_sam_inputs_mib": 0.0,
+      "staged_cameras": 0,
+      "image": "sha256:b61b44a541b251dca8ec2ed3608f086f1cda3c9abc7a291676d35b7c7e593178",
+      "sampled_device_peak_mib": 11086.0,
+      "ground_seconds": 102.025568,
+      "vision_seconds": 764.443313,
+      "projection_seconds": 9.177887,
+      "sam_seconds": 443.04021700000027,
+      "appearance_seconds": 124.221331,
+      "rigid_save_seconds": 19.404655,
+      "TP": 852,
+      "FP": 361,
+      "FN": 1458,
+      "mAP": 0.15554378074210234,
+      "NDS": 0.19772246532815518
+    },
+    {
+      "mode": "staged",
+      "detector": "trt-split-fp16",
+      "scene": "scene-0061",
+      "seconds": 1016.7836866889993,
+      "frames": 39,
+      "views": 234,
+      "boxes_3d": 1306,
+      "stage_seconds": {
+        "stage_detector_inputs_and_initialize": 15.709617268999864,
+        "detect_including_initialization": 253.137988864004,
+        "prepare_scene_sam_inputs": 6.39469111300059
+      },
+      "torch_peak_allocated_mib": 6620.802734375,
+      "scene_detector_inputs_mib": 2677.248001098633,
+      "staged_detector_frames": 39,
+      "scene_sam_inputs_mib": 2796.0983276367188,
+      "staged_cameras": 233,
+      "packed_gpu_masks_mib": 404.77752685546875,
+      "image": "sha256:b61b44a541b251dca8ec2ed3608f086f1cda3c9abc7a291676d35b7c7e593178",
+      "sampled_device_peak_mib": 10669.0,
+      "ground_seconds": 102.641504,
+      "vision_seconds": 719.674182,
+      "projection_seconds": 8.435107,
+      "sam_seconds": 394.3764450000001,
+      "appearance_seconds": 126.241113,
+      "rigid_save_seconds": 21.341373,
+      "TP": 852,
+      "FP": 361,
+      "FN": 1458,
+      "mAP": 0.15554378074210234,
+      "NDS": 0.19772246532815518
+    }
+  ],
+  "differing_2d_frames": [],
+  "differing_mask_frames": [],
+  "differing_3d_frames": [],
+  "track_frame_order_equal": true
+}

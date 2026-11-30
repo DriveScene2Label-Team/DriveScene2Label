@@ -1,0 +1,22 @@
+{
+  "sha256": "53df50cb8cdd19d1661a584eafa414fd47bdcd6ca284ff6df340bdd440c06a3a",
+  "build_seconds": 84.78207705299974,
+  "size_bytes": 215036140,
+  "trt": "11.4.0.106",
+  "layers": 511,
+  "timing_cache_seed": "/scratch/split/fp32.timingcache",
+  "layers_with_fp16_io": 275,
+  "fp16_examples": [
+    "__myl_ReplReplConcMoveReplReplConcCast_myl0_1",
+    "/inner/model/backbone/conv_encoder/model/embeddings/patch_embeddings/projection/Conv_myl0_2",
+    "__myl_Resh_myl0_3",
+    "__myl_Tran_myl0_4",
+    "__myl_CastMeanSubMulMeanAddSqrtDivMulMulAddMeanSubMulMean_myl0_5"
+  ],
+  "bindings": {
+    "pixel_values": "DataType.FLOAT",
+    "swin_stage2": "DataType.FLOAT",
+    "swin_stage3": "DataType.FLOAT",
+    "swin_stage4": "DataType.FLOAT"
+  }
+}

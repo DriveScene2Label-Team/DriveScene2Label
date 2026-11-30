@@ -1,0 +1,124 @@
+built /scratch/split/prefix/model-fp16.engine 84.78207705299974 layers with FP16 I/O: 275
+[11/30/2026-13:38:58] [TRT] [W] ModelImporter.cpp:826: Make sure input input_ids has Int64 binding.
+[11/30/2026-13:38:58] [TRT] [W] ModelImporter.cpp:826: Make sure input token_type_ids has Int64 binding.
+[11/30/2026-13:38:58] [TRT] [W] ModelImporter.cpp:826: Make sure input attention_mask has Int64 binding.
+[11/30/2026-13:38:58] [TRT] [W] ModelImporter.cpp:826: Make sure input pixel_mask has Int64 binding.
+[11/30/2026-13:39:00] [TRT] [W] /inner/model/Reshape_3: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 1 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:39:00] [TRT] [W] /inner/model/Reshape_2: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 2 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:39:00] [TRT] [W] /inner/model/Reshape_9: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 1 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:39:00] [TRT] [W] /inner/model/Reshape_8: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 2 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:39:00] [TRT] [W] /inner/model/Reshape_15: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 1 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:39:00] [TRT] [W] /inner/model/Reshape_14: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 2 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:39:00] [TRT] [W] /inner/model/Reshape_21: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 1 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:39:00] [TRT] [W] /inner/model/Reshape_20: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 2 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:39:00] [TRT] [W] /inner/model/Reshape_27: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 1 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:39:00] [TRT] [W] /inner/model/Reshape_26: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 2 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:39:00] [TRT] [W] /inner/model/Reshape_33: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 1 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:39:00] [TRT] [W] /inner/model/Reshape_32: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 2 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_30_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_66_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_45_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_21_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_81_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_75_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_36_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_15_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_6_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_51_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_60_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_36_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_6_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_45_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_30_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_21_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_66_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_51_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_81_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_75_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_60_output_0. Using one(s).
+[11/30/2026-13:39:00] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_15_output_0. Using one(s).
+built /scratch/split/len4/model-fp16.engine 88.36084897 layers with FP16 I/O: 502
+[11/30/2026-13:40:31] [TRT] [W] ModelImporter.cpp:826: Make sure input input_ids has Int64 binding.
+[11/30/2026-13:40:31] [TRT] [W] ModelImporter.cpp:826: Make sure input token_type_ids has Int64 binding.
+[11/30/2026-13:40:31] [TRT] [W] ModelImporter.cpp:826: Make sure input attention_mask has Int64 binding.
+[11/30/2026-13:40:31] [TRT] [W] ModelImporter.cpp:826: Make sure input pixel_mask has Int64 binding.
+[11/30/2026-13:40:32] [TRT] [W] /inner/model/Reshape_3: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 1 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:40:32] [TRT] [W] /inner/model/Reshape_2: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 2 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:40:32] [TRT] [W] /inner/model/Reshape_9: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 1 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:40:32] [TRT] [W] /inner/model/Reshape_8: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 2 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:40:32] [TRT] [W] /inner/model/Reshape_15: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 1 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:40:32] [TRT] [W] /inner/model/Reshape_14: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 2 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:40:32] [TRT] [W] /inner/model/Reshape_21: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 1 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:40:32] [TRT] [W] /inner/model/Reshape_20: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 2 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:40:32] [TRT] [W] /inner/model/Reshape_27: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 1 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:40:32] [TRT] [W] /inner/model/Reshape_26: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 2 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:40:32] [TRT] [W] /inner/model/Reshape_33: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 1 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:40:32] [TRT] [W] /inner/model/Reshape_32: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 2 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_45_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_30_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_66_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_36_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_60_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_75_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_81_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_51_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_15_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_6_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_21_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_36_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_75_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_45_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_66_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_51_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_81_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_60_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_15_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_30_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_21_output_0. Using one(s).
+[11/30/2026-13:40:33] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_6_output_0. Using one(s).
+built /scratch/split/len5/model-fp16.engine 42.669333547999486 layers with FP16 I/O: 502
+[11/30/2026-13:41:18] [TRT] [W] ModelImporter.cpp:826: Make sure input input_ids has Int64 binding.
+[11/30/2026-13:41:18] [TRT] [W] ModelImporter.cpp:826: Make sure input token_type_ids has Int64 binding.
+[11/30/2026-13:41:18] [TRT] [W] ModelImporter.cpp:826: Make sure input attention_mask has Int64 binding.
+[11/30/2026-13:41:18] [TRT] [W] ModelImporter.cpp:826: Make sure input pixel_mask has Int64 binding.
+[11/30/2026-13:41:20] [TRT] [W] /inner/model/Reshape_3: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 1 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:41:20] [TRT] [W] /inner/model/Reshape_2: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 2 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:41:20] [TRT] [W] /inner/model/Reshape_9: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 1 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:41:20] [TRT] [W] /inner/model/Reshape_8: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 2 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:41:20] [TRT] [W] /inner/model/Reshape_15: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 1 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:41:20] [TRT] [W] /inner/model/Reshape_14: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 2 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:41:20] [TRT] [W] /inner/model/Reshape_21: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 1 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:41:20] [TRT] [W] /inner/model/Reshape_20: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 2 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:41:20] [TRT] [W] /inner/model/Reshape_27: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 1 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:41:20] [TRT] [W] /inner/model/Reshape_26: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 2 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:41:20] [TRT] [W] /inner/model/Reshape_33: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 1 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:41:20] [TRT] [W] /inner/model/Reshape_32: IShuffleLayer with zeroIsPlaceHolder=true has reshape dimension at position 2 that might or might not be zero. TensorRT resolves it at runtime, but this may cause excessive memory consumption and is usually a sign of a bug in the network.
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_36_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_60_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_66_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_81_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_75_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_30_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_45_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_51_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_21_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_15_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_6_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_51_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_75_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_30_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_66_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_45_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_81_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_36_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_6_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_21_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_60_output_0. Using one(s).
+[11/30/2026-13:41:20] [TRT] [W] Was not able to infer kOPT value(s) for tensor /inner/model/Gather_15_output_0. Using one(s).
+built /scratch/split/len7/model-fp16.engine 45.88821645600001 layers with FP16 I/O: 501

@@ -1,0 +1,18 @@
+{
+  "case": "reference",
+  "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+  "runs": {
+    "d87ba60a4700947e0e344f0c34d9d7506eb8f1e58eb6806825ee513557cb2b76": {
+      "directory": "rep-1-h4l5sewr",
+      "representative_repeat": 1,
+      "box_count": 24,
+      "seconds": 15.843979404000493
+    }
+  },
+  "repeats": {
+    "1": "d87ba60a4700947e0e344f0c34d9d7506eb8f1e58eb6806825ee513557cb2b76",
+    "2": "d87ba60a4700947e0e344f0c34d9d7506eb8f1e58eb6806825ee513557cb2b76",
+    "3": "d87ba60a4700947e0e344f0c34d9d7506eb8f1e58eb6806825ee513557cb2b76"
+  },
+  "scope": "Independent process per detector case and per distinct output within that case. Identical repeats map to the representative cold execution."
+}

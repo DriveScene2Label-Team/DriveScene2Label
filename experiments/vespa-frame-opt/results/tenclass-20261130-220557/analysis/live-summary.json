@@ -1,0 +1,22 @@
+{
+  "backbone": {
+    "integrated_seconds": 33.05042789700019,
+    "box_count": 24,
+    "engine_bytes": null
+  },
+  "trt-fp32": {
+    "integrated_seconds": 28.950280154998836,
+    "box_count": 24,
+    "engine_bytes": 2908125980
+  },
+  "trt-split-fp32": {
+    "integrated_seconds": 24.102691346000938,
+    "box_count": 24,
+    "engine_bytes": 2146420008
+  },
+  "trt-split-fp16": {
+    "integrated_seconds": 21.682981726000435,
+    "box_count": 24,
+    "engine_bytes": 1283709344
+  }
+}

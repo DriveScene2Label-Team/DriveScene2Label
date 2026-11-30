@@ -1,0 +1,113 @@
+{
+  "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+  "scene": "scene-0061",
+  "lidar_sweeps": 1,
+  "camera_count": 6,
+  "frame_count": 1,
+  "scope": "Single-frame geometry, no adjacent-frame velocity or tracking evidence.",
+  "coordinate_frame": "WORLD",
+  "size_order": "width,length,height",
+  "downstream_executions": 1,
+  "source_events_sha256": "7d2c261a4b560e51d2fe7f8b01d35100b59710f0e4452de47108a4634047c4d4",
+  "runs": {
+    "preprocess_reuse-1": {
+      "input_sha256": "959bef01355680e971da3cfb1f3d55d2751ecf41609d6f1051705a2c81bc57c6",
+      "shared_with": null,
+      "box_count": 24,
+      "seconds": 16.550451747000352,
+      "stage_seconds": {
+        "remove_ground": 0.30314348899992183,
+        "generate_segmentation_masks": 11.302460522999809,
+        "reproject_lidar_to_segmentation": 0.18320307900012267,
+        "denoise_object_clusters": 0.09520446100032132,
+        "appearance_embed_mask_based": 4.356369400999938,
+        "merge_multicamera_objects": 0.2062543359998017,
+        "estimate_velocity_by_appearance_tracking": 0.021168285999920045,
+        "estimate_yaw_from_tracking_and_shape": 0.0016807860001790687,
+        "inflate_bboxes_to_common_size": 0.0006440930001190281,
+        "filter_objects": 0.00016456899993499974,
+        "assign_pseudo_class_labels_from_sam_label": 0.014280768999924476,
+        "get_scene_pseudo_annotations_by_mapping": 0.009277878000375495
+      },
+      "comparison_to_preprocess_repeat1": {
+        "matched": 24,
+        "missing": 0,
+        "extra": 0,
+        "max_center_delta_m": 0.0,
+        "max_abs_size_delta_m": 0.0,
+        "max_yaw_delta_deg": 0.0,
+        "ordered_boxes_exact": true
+      }
+    },
+    "preprocess_reuse-2": {
+      "input_sha256": "959bef01355680e971da3cfb1f3d55d2751ecf41609d6f1051705a2c81bc57c6",
+      "shared_with": "preprocess_reuse-1",
+      "box_count": 24,
+      "comparison_to_preprocess_repeat1": {
+        "matched": 24,
+        "missing": 0,
+        "extra": 0,
+        "max_center_delta_m": 0.0,
+        "max_abs_size_delta_m": 0.0,
+        "max_yaw_delta_deg": 0.0,
+        "ordered_boxes_exact": true
+      }
+    },
+    "preprocess_reuse-3": {
+      "input_sha256": "959bef01355680e971da3cfb1f3d55d2751ecf41609d6f1051705a2c81bc57c6",
+      "shared_with": "preprocess_reuse-1",
+      "box_count": 24,
+      "comparison_to_preprocess_repeat1": {
+        "matched": 24,
+        "missing": 0,
+        "extra": 0,
+        "max_center_delta_m": 0.0,
+        "max_abs_size_delta_m": 0.0,
+        "max_yaw_delta_deg": 0.0,
+        "ordered_boxes_exact": true
+      }
+    },
+    "backbone_reuse-1": {
+      "input_sha256": "959bef01355680e971da3cfb1f3d55d2751ecf41609d6f1051705a2c81bc57c6",
+      "shared_with": "preprocess_reuse-1",
+      "box_count": 24,
+      "comparison_to_preprocess_repeat1": {
+        "matched": 24,
+        "missing": 0,
+        "extra": 0,
+        "max_center_delta_m": 0.0,
+        "max_abs_size_delta_m": 0.0,
+        "max_yaw_delta_deg": 0.0,
+        "ordered_boxes_exact": true
+      }
+    },
+    "backbone_reuse-2": {
+      "input_sha256": "959bef01355680e971da3cfb1f3d55d2751ecf41609d6f1051705a2c81bc57c6",
+      "shared_with": "preprocess_reuse-1",
+      "box_count": 24,
+      "comparison_to_preprocess_repeat1": {
+        "matched": 24,
+        "missing": 0,
+        "extra": 0,
+        "max_center_delta_m": 0.0,
+        "max_abs_size_delta_m": 0.0,
+        "max_yaw_delta_deg": 0.0,
+        "ordered_boxes_exact": true
+      }
+    },
+    "backbone_reuse-3": {
+      "input_sha256": "959bef01355680e971da3cfb1f3d55d2751ecf41609d6f1051705a2c81bc57c6",
+      "shared_with": "preprocess_reuse-1",
+      "box_count": 24,
+      "comparison_to_preprocess_repeat1": {
+        "matched": 24,
+        "missing": 0,
+        "extra": 0,
+        "max_center_delta_m": 0.0,
+        "max_abs_size_delta_m": 0.0,
+        "max_yaw_delta_deg": 0.0,
+        "ordered_boxes_exact": true
+      }
+    }
+  }
+}

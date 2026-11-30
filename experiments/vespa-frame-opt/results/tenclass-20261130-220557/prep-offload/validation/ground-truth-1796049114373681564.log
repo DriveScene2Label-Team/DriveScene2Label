@@ -1,0 +1,162 @@
+  0%|          | 0/323 [00:00<?, ?it/s]  6%|▌         | 20/323 [00:00<00:01, 187.99it/s] 17%|█▋        | 54/323 [00:00<00:00, 273.88it/s] 32%|███▏      | 104/323 [00:00<00:00, 374.06it/s] 76%|███████▌  | 246/323 [00:00<00:00, 779.95it/s]                                                  {
+  "sample": "ca9a282c9e77460f8360f564131a8af5",
+  "scene": "scene-0061",
+  "split": "mini_train",
+  "nuscenes_devkit": "1.2.0",
+  "matching": "Official detection filters and per-class confidence-ordered XY nearest unmatched GT, strict threshold.",
+  "class_range_m": {
+    "car": 50,
+    "truck": 50,
+    "bus": 50,
+    "trailer": 50,
+    "construction_vehicle": 50,
+    "pedestrian": 40,
+    "motorcycle": 40,
+    "bicycle": 40,
+    "traffic_cone": 30,
+    "barrier": 30
+  },
+  "all_annotation_count": 69,
+  "raw_detection_class_GT": 68,
+  "filtered_GT": 33,
+  "cases": {
+    "reference": {
+      "raw_predictions": 24,
+      "filtered_predictions": 20,
+      "thresholds": {
+        "0.5": {
+          "GT": 33,
+          "predicted": 20,
+          "TP": 15,
+          "FP": 5,
+          "FN": 18,
+          "precision": 0.75,
+          "recall": 0.45454545454545453,
+          "mean_matched_xy_m": 0.2838965718831761
+        },
+        "1.0": {
+          "GT": 33,
+          "predicted": 20,
+          "TP": 17,
+          "FP": 3,
+          "FN": 16,
+          "precision": 0.85,
+          "recall": 0.5151515151515151,
+          "mean_matched_xy_m": 0.33705802896543635
+        },
+        "2.0": {
+          "GT": 33,
+          "predicted": 20,
+          "TP": 17,
+          "FP": 3,
+          "FN": 16,
+          "precision": 0.85,
+          "recall": 0.5151515151515151,
+          "mean_matched_xy_m": 0.33705802896543635
+        },
+        "4.0": {
+          "GT": 33,
+          "predicted": 20,
+          "TP": 18,
+          "FP": 2,
+          "FN": 15,
+          "precision": 0.9,
+          "recall": 0.5454545454545454,
+          "mean_matched_xy_m": 0.5229330941216451
+        }
+      }
+    },
+    "mask": {
+      "raw_predictions": 24,
+      "filtered_predictions": 20,
+      "thresholds": {
+        "0.5": {
+          "GT": 33,
+          "predicted": 20,
+          "TP": 15,
+          "FP": 5,
+          "FN": 18,
+          "precision": 0.75,
+          "recall": 0.45454545454545453,
+          "mean_matched_xy_m": 0.2838965718831761
+        },
+        "1.0": {
+          "GT": 33,
+          "predicted": 20,
+          "TP": 17,
+          "FP": 3,
+          "FN": 16,
+          "precision": 0.85,
+          "recall": 0.5151515151515151,
+          "mean_matched_xy_m": 0.33705802896543635
+        },
+        "2.0": {
+          "GT": 33,
+          "predicted": 20,
+          "TP": 17,
+          "FP": 3,
+          "FN": 16,
+          "precision": 0.85,
+          "recall": 0.5151515151515151,
+          "mean_matched_xy_m": 0.33705802896543635
+        },
+        "4.0": {
+          "GT": 33,
+          "predicted": 20,
+          "TP": 18,
+          "FP": 2,
+          "FN": 15,
+          "precision": 0.9,
+          "recall": 0.5454545454545454,
+          "mean_matched_xy_m": 0.5229330941216451
+        }
+      }
+    },
+    "dali": {
+      "raw_predictions": 25,
+      "filtered_predictions": 21,
+      "thresholds": {
+        "0.5": {
+          "GT": 33,
+          "predicted": 21,
+          "TP": 15,
+          "FP": 6,
+          "FN": 18,
+          "precision": 0.7142857142857143,
+          "recall": 0.45454545454545453,
+          "mean_matched_xy_m": 0.2838965718831761
+        },
+        "1.0": {
+          "GT": 33,
+          "predicted": 21,
+          "TP": 17,
+          "FP": 4,
+          "FN": 16,
+          "precision": 0.8095238095238095,
+          "recall": 0.5151515151515151,
+          "mean_matched_xy_m": 0.33705802896543635
+        },
+        "2.0": {
+          "GT": 33,
+          "predicted": 21,
+          "TP": 17,
+          "FP": 4,
+          "FN": 16,
+          "precision": 0.8095238095238095,
+          "recall": 0.5151515151515151,
+          "mean_matched_xy_m": 0.33705802896543635
+        },
+        "4.0": {
+          "GT": 33,
+          "predicted": 21,
+          "TP": 18,
+          "FP": 3,
+          "FN": 15,
+          "precision": 0.8571428571428571,
+          "recall": 0.5454545454545454,
+          "mean_matched_xy_m": 0.5229330941216451
+        }
+      }
+    }
+  }
+}

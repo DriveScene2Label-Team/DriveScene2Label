@@ -1,0 +1,16 @@
+{
+  "mode": "interleaved",
+  "detector": "trt-split-fp16",
+  "scene": "scene-0061",
+  "seconds": 1051.505568718003,
+  "frames": 39,
+  "views": 234,
+  "boxes_3d": 1306,
+  "stage_seconds": {
+    "detect_including_initialization": 272.7337007740025
+  },
+  "torch_peak_allocated_mib": 6739.59228515625,
+  "scene_sam_inputs_mib": 0.0,
+  "staged_cameras": 0,
+  "image": "sha256:b61b44a541b251dca8ec2ed3608f086f1cda3c9abc7a291676d35b7c7e593178"
+}

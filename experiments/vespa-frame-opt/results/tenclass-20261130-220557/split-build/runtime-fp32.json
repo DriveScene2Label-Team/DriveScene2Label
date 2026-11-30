@@ -1,0 +1,98 @@
+{
+  "device_workspace_bytes_shared": 4066911232,
+  "prefix_reuse": "One prefix per six-camera pass, GPU-resident outputs reused across all prompts",
+  "suffix_lengths": [
+    4,
+    5,
+    7
+  ],
+  "feature_shapes": {
+    "swin_stage2": [
+      6,
+      256,
+      94,
+      167
+    ],
+    "swin_stage3": [
+      6,
+      512,
+      47,
+      84
+    ],
+    "swin_stage4": [
+      6,
+      1024,
+      24,
+      42
+    ]
+  },
+  "engines": {
+    "prefix": {
+      "file": "model.engine",
+      "sha256": "6fb7874271912446d8a57b47247e3222819be3dbd60d0ceb15551c71e6eb67ef",
+      "context_bytes": 3162073088,
+      "input_dtype": {
+        "pixel_values": "torch.float32"
+      },
+      "output_dtype": {
+        "swin_stage2": "torch.float32",
+        "swin_stage3": "torch.float32",
+        "swin_stage4": "torch.float32"
+      }
+    },
+    "4": {
+      "file": "model.engine",
+      "sha256": "abc4d302392e50d94a4da08fdd28c509e99fb45a412c1c9ae6f09d1ac21c9e49",
+      "context_bytes": 4066702848,
+      "input_dtype": {
+        "input_ids": "torch.int64",
+        "token_type_ids": "torch.int64",
+        "attention_mask": "torch.int64",
+        "pixel_mask": "torch.int64",
+        "swin_stage2": "torch.float32",
+        "swin_stage3": "torch.float32",
+        "swin_stage4": "torch.float32"
+      },
+      "output_dtype": {
+        "logits": "torch.float32",
+        "pred_boxes": "torch.float32"
+      }
+    },
+    "7": {
+      "file": "model.engine",
+      "sha256": "bd5587b35ffb5010cc43198de1d546095b5d0869ecf5a097f164f84fcdecda36",
+      "context_bytes": 4066911232,
+      "input_dtype": {
+        "input_ids": "torch.int64",
+        "token_type_ids": "torch.int64",
+        "attention_mask": "torch.int64",
+        "pixel_mask": "torch.int64",
+        "swin_stage2": "torch.float32",
+        "swin_stage3": "torch.float32",
+        "swin_stage4": "torch.float32"
+      },
+      "output_dtype": {
+        "logits": "torch.float32",
+        "pred_boxes": "torch.float32"
+      }
+    },
+    "5": {
+      "file": "model.engine",
+      "sha256": "2eb8d713b76167883943e02dc14ef8b40b6afb67b1a78affe657732060303df3",
+      "context_bytes": 4066771968,
+      "input_dtype": {
+        "input_ids": "torch.int64",
+        "token_type_ids": "torch.int64",
+        "attention_mask": "torch.int64",
+        "pixel_mask": "torch.int64",
+        "swin_stage2": "torch.float32",
+        "swin_stage3": "torch.float32",
+        "swin_stage4": "torch.float32"
+      },
+      "output_dtype": {
+        "logits": "torch.float32",
+        "pred_boxes": "torch.float32"
+      }
+    }
+  }
+}

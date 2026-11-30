@@ -1,0 +1,92 @@
+I1130 14:26:22.800355 7 pinned_memory_manager.cc:277] "Pinned memory pool is created at '0x204c00000' with size 268435456"
+I1130 14:26:22.801062 7 cuda_memory_manager.cc:107] "CUDA memory pool is created on device 0 with size 67108864"
+I1130 14:26:22.804511 7 model_lifecycle.cc:472] "loading: vespa_images:1"
+I1130 14:26:22.805318 7 model_lifecycle.cc:472] "loading: vespa_detector:1"
+I1130 14:26:22.819689 7 python_be.cc:1845] "Input tensors can be both in CPU and GPU. FORCE_CPU_ONLY_INPUT_TENSORS is off."
+I1130 14:26:22.843852 23 pb_stub.cc:298]  I1130 14:26:22.843851 22 pb_stub.cc:298]  Failed to initialize Python stub for auto-complete: ModuleNotFoundError: No module named 'prep_backends'
+
+At:
+  /tmp/vespa-models-8xxmayps/repo/vespa_images/1/model.py(1): <module>
+  <frozen importlib._bootstrap>(488): _call_with_frames_removed
+  <frozen importlib._bootstrap_external>(999): exec_module
+  <frozen importlib._bootstrap>(950): _load_unlocked
+  <frozen importlib._bootstrap>(1334): _find_and_load_unlocked
+  <frozen importlib._bootstrap>(1360): _find_and_load
+
+Failed to initialize Python stub for auto-complete: ModuleNotFoundError: No module named 'prep_backends'
+
+At:
+  /tmp/vespa-models-8xxmayps/repo/vespa_detector/1/model.py(1): <module>
+  <frozen importlib._bootstrap>(488): _call_with_frames_removed
+  <frozen importlib._bootstrap_external>(999): exec_module
+  <frozen importlib._bootstrap>(950): _load_unlocked
+  <frozen importlib._bootstrap>(1334): _find_and_load_unlocked
+  <frozen importlib._bootstrap>(1360): _find_and_load
+
+E1130 14:26:22.846263 7 model_lifecycle.cc:642] "failed to load 'vespa_images' version 1: Internal: ModuleNotFoundError: No module named 'prep_backends'\n\nAt:\n  /tmp/vespa-models-8xxmayps/repo/vespa_images/1/model.py(1): <module>\n  <frozen importlib._bootstrap>(488): _call_with_frames_removed\n  <frozen importlib._bootstrap_external>(999): exec_module\n  <frozen importlib._bootstrap>(950): _load_unlocked\n  <frozen importlib._bootstrap>(1334): _find_and_load_unlocked\n  <frozen importlib._bootstrap>(1360): _find_and_load\n"
+E1130 14:26:22.846263 7 model_lifecycle.cc:642] "failed to load 'vespa_detector' version 1: Internal: ModuleNotFoundError: No module named 'prep_backends'\n\nAt:\n  /tmp/vespa-models-8xxmayps/repo/vespa_detector/1/model.py(1): <module>\n  <frozen importlib._bootstrap>(488): _call_with_frames_removed\n  <frozen importlib._bootstrap_external>(999): exec_module\n  <frozen importlib._bootstrap>(950): _load_unlocked\n  <frozen importlib._bootstrap>(1334): _find_and_load_unlocked\n  <frozen importlib._bootstrap>(1360): _find_and_load\n"
+I1130 14:26:22.846589 7 model_lifecycle.cc:777] "failed to load 'vespa_images'"
+I1130 14:26:22.847021 7 model_lifecycle.cc:777] "failed to load 'vespa_detector'"
+E1130 14:26:22.847228 7 model_repository_manager.cc:703] "Invalid argument: ensemble 'vespa_ensemble' depends on 'vespa_detector' which has no loaded version. Model 'vespa_detector' loading failed with error: version 1 is at UNAVAILABLE state: Internal: ModuleNotFoundError: No module named 'prep_backends'\n\nAt:\n  /tmp/vespa-models-8xxmayps/repo/vespa_detector/1/model.py(1): <module>\n  <frozen importlib._bootstrap>(488): _call_with_frames_removed\n  <frozen importlib._bootstrap_external>(999): exec_module\n  <frozen importlib._bootstrap>(950): _load_unlocked\n  <frozen importlib._bootstrap>(1334): _find_and_load_unlocked\n  <frozen importlib._bootstrap>(1360): _find_and_load\n;"
+I1130 14:26:22.847429 7 server.cc:604] 
++------------------+------+
+| Repository Agent | Path |
++------------------+------+
++------------------+------+
+
+I1130 14:26:22.847612 7 server.cc:631] 
++---------+----------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Backend | Path                                                           | Config                                                                                                                                                                                                    |
++---------+----------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| python  | /tmp/vespa-models-8xxmayps/backends/python/libtriton_python.so | {"cmdline":{"auto-complete-config":"true","backend-directory":"/tmp/vespa-models-8xxmayps/backends","min-compute-capability":"6.000000","shm-default-byte-size":"16777216","default-max-batch-size":"4"}} |
++---------+----------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+I1130 14:26:22.847845 7 server.cc:674] 
++----------------+---------+-----------------------------------------------------------------------------+
+| Model          | Version | Status                                                                      |
++----------------+---------+-----------------------------------------------------------------------------+
+| vespa_detector | 1       | UNAVAILABLE: Internal: ModuleNotFoundError: No module named 'prep_backends' |
+|                |         |                                                                             |
+|                |         | At:                                                                         |
+|                |         |   /tmp/vespa-models-8xxmayps/repo/vespa_detector/1/model.py(1): <module>    |
+|                |         |   <frozen importlib._bootstrap>(488): _call_with_frames_removed             |
+|                |         |   <frozen importlib._bootstrap_external>(999): exec_module                  |
+|                |         |   <frozen importlib._bootstrap>(950): _load_unlocked                        |
+|                |         |   <frozen importlib._bootstrap>(1334): _find_and_load_unlocked              |
+|                |         |   <frozen importlib._bootstrap>(1360): _find_and_load                       |
+| vespa_images   | 1       | UNAVAILABLE: Internal: ModuleNotFoundError: No module named 'prep_backends' |
+|                |         |                                                                             |
+|                |         | At:                                                                         |
+|                |         |   /tmp/vespa-models-8xxmayps/repo/vespa_images/1/model.py(1): <module>      |
+|                |         |   <frozen importlib._bootstrap>(488): _call_with_frames_removed             |
+|                |         |   <frozen importlib._bootstrap_external>(999): exec_module                  |
+|                |         |   <frozen importlib._bootstrap>(950): _load_unlocked                        |
+|                |         |   <frozen importlib._bootstrap>(1334): _find_and_load_unlocked              |
+|                |         |   <frozen importlib._bootstrap>(1360): _find_and_load                       |
++----------------+---------+-----------------------------------------------------------------------------+
+
+I1130 14:26:22.848273 7 tritonserver.cc:2598] 
++----------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Option                           | Value                                                                                                                                                                                                           |
++----------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| server_id                        | triton                                                                                                                                                                                                          |
+| server_version                   | 2.51.0                                                                                                                                                                                                          |
+| server_extensions                | classification sequence model_repository model_repository(unload_dependents) schedule_policy model_configuration system_shared_memory cuda_shared_memory binary_tensor_data parameters statistics trace logging |
+| model_repository_path[0]         | /tmp/vespa-models-8xxmayps/repo                                                                                                                                                                                 |
+| model_control_mode               | MODE_NONE                                                                                                                                                                                                       |
+| strict_model_config              | 0                                                                                                                                                                                                               |
+| model_config_name                |                                                                                                                                                                                                                 |
+| rate_limit                       | OFF                                                                                                                                                                                                             |
+| pinned_memory_pool_byte_size     | 268435456                                                                                                                                                                                                       |
+| cuda_memory_pool_byte_size{0}    | 67108864                                                                                                                                                                                                        |
+| min_supported_compute_capability | 6.0                                                                                                                                                                                                             |
+| strict_readiness                 | 1                                                                                                                                                                                                               |
+| exit_timeout                     | 30                                                                                                                                                                                                              |
+| cache_enabled                    | 0                                                                                                                                                                                                               |
++----------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+
+I1130 14:26:22.848495 7 server.cc:305] "Waiting for in-flight requests to complete."
+I1130 14:26:22.848668 7 server.cc:321] "Timeout 30: Found 0 model versions that have in-flight inferences"
+I1130 14:26:22.849158 7 server.cc:336] "All models are stopped, unloading models"
+I1130 14:26:22.849456 7 server.cc:345] "Timeout 30: Found 0 live models and 0 in-flight non-inference requests"
+error: creating server: Internal - failed to load all models

@@ -1,0 +1,2260 @@
+{
+  "sample_token": "ca9a282c9e77460f8360f564131a8af5",
+  "reference": "backbone",
+  "prompt_to_3d_class": {
+    "car.": "car",
+    "truck.": "truck",
+    "bus.": "bus",
+    "trailer.": "trailer",
+    "excavator.": "construction_vehicle",
+    "pedestrian.": "pedestrian",
+    "motorcycle.": "motorcycle",
+    "bicycle.": "bicycle",
+    "barrier.": "barrier",
+    "traffic cone.": "traffic_cone"
+  },
+  "cases": {
+    "backbone": {
+      "detector_seconds": [
+        18.991042087000096,
+        18.68229640000027,
+        18.175643573000343
+      ],
+      "detector_median_seconds": 18.68229640000027,
+      "downstream_executions": 1,
+      "downstream_seconds": [
+        20.6537211750001
+      ],
+      "stage_seconds_first": {
+        "runtime_import": 1.43153,
+        "class_prior_preparation": 0.012408,
+        "dataset_load": 0.131162,
+        "ground_removal": 0.1171,
+        "detector_model_get": 9e-06,
+        "sam_model_get": 1.337182,
+        "grounding_dino_detection": 0.024884,
+        "sam_inference_postprocess": 9.164732,
+        "mask_refinement": 0.032448000000000005,
+        "mask_nms": 0.300174,
+        "image_detection_segmentation": 11.662939,
+        "lidar_reprojection": 0.185428,
+        "cluster_denoising": 0.105805,
+        "dinov2_model_get": 2.025815,
+        "dinov2_features": 5.07355,
+        "multicamera_merge": 0.235382,
+        "velocity_tracking": 0.019047,
+        "tracklet_build": 8.1e-05,
+        "yaw_estimation": 0.00227,
+        "bbox_inflation": 0.003289,
+        "rigid_cache_save": 0.975044,
+        "object_filtering": 0.000817,
+        "class_assignment": 0.033762,
+        "annotation_mapping": 0.018127,
+        "result_json_write": 0.006899
+      },
+      "box_counts_3d": [
+        24
+      ],
+      "quality_2d_by_repeat": {
+        "1": {
+          "matched": 45,
+          "missing": 0,
+          "extra": 0,
+          "min_iou": 1.0,
+          "max_score_delta": 0.0,
+          "exact_in_order": true,
+          "class_counts": {
+            "car.": {
+              "reference": 6,
+              "candidate": 6,
+              "matched": 6,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer.": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            },
+            "excavator.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian.": {
+              "reference": 13,
+              "candidate": 13,
+              "matched": 13,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier.": {
+              "reference": 8,
+              "candidate": 8,
+              "matched": 8,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic cone.": {
+              "reference": 3,
+              "candidate": 3,
+              "matched": 3,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 10,
+          "candidate_classes_present": 10
+        },
+        "2": {
+          "matched": 45,
+          "missing": 0,
+          "extra": 0,
+          "min_iou": 1.0,
+          "max_score_delta": 0.0,
+          "exact_in_order": true,
+          "class_counts": {
+            "car.": {
+              "reference": 6,
+              "candidate": 6,
+              "matched": 6,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer.": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            },
+            "excavator.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian.": {
+              "reference": 13,
+              "candidate": 13,
+              "matched": 13,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier.": {
+              "reference": 8,
+              "candidate": 8,
+              "matched": 8,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic cone.": {
+              "reference": 3,
+              "candidate": 3,
+              "matched": 3,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 10,
+          "candidate_classes_present": 10
+        },
+        "3": {
+          "matched": 45,
+          "missing": 0,
+          "extra": 0,
+          "min_iou": 1.0,
+          "max_score_delta": 0.0,
+          "exact_in_order": true,
+          "class_counts": {
+            "car.": {
+              "reference": 6,
+              "candidate": 6,
+              "matched": 6,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer.": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            },
+            "excavator.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian.": {
+              "reference": 13,
+              "candidate": 13,
+              "matched": 13,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier.": {
+              "reference": 8,
+              "candidate": 8,
+              "matched": 8,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic cone.": {
+              "reference": 3,
+              "candidate": 3,
+              "matched": 3,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 10,
+          "candidate_classes_present": 10
+        }
+      },
+      "quality_3d_by_repeat": {
+        "1": {
+          "matched": 24,
+          "missing": 0,
+          "extra": 0,
+          "class_counts": {
+            "car": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "construction_vehicle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian": {
+              "reference": 11,
+              "candidate": 11,
+              "matched": 11,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier": {
+              "reference": 4,
+              "candidate": 4,
+              "matched": 4,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic_cone": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 6,
+          "candidate_classes_present": 6,
+          "missing_indices": [],
+          "extra_indices": [],
+          "ordered_boxes_exact": true,
+          "matched_track_ids_equal": true,
+          "max_center_xy_m": 0.0,
+          "max_center_xyz_m": 0.0,
+          "max_size_delta_m": 0.0,
+          "max_yaw_deg": 0.0,
+          "min_bev_iou": 1.0,
+          "min_3d_iou": 1.0
+        },
+        "2": {
+          "matched": 24,
+          "missing": 0,
+          "extra": 0,
+          "class_counts": {
+            "car": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "construction_vehicle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian": {
+              "reference": 11,
+              "candidate": 11,
+              "matched": 11,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier": {
+              "reference": 4,
+              "candidate": 4,
+              "matched": 4,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic_cone": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 6,
+          "candidate_classes_present": 6,
+          "missing_indices": [],
+          "extra_indices": [],
+          "ordered_boxes_exact": true,
+          "matched_track_ids_equal": true,
+          "max_center_xy_m": 0.0,
+          "max_center_xyz_m": 0.0,
+          "max_size_delta_m": 0.0,
+          "max_yaw_deg": 0.0,
+          "min_bev_iou": 1.0,
+          "min_3d_iou": 1.0
+        },
+        "3": {
+          "matched": 24,
+          "missing": 0,
+          "extra": 0,
+          "class_counts": {
+            "car": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "construction_vehicle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian": {
+              "reference": 11,
+              "candidate": 11,
+              "matched": 11,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier": {
+              "reference": 4,
+              "candidate": 4,
+              "matched": 4,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic_cone": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 6,
+          "candidate_classes_present": 6,
+          "missing_indices": [],
+          "extra_indices": [],
+          "ordered_boxes_exact": true,
+          "matched_track_ids_equal": true,
+          "max_center_xy_m": 0.0,
+          "max_center_xyz_m": 0.0,
+          "max_size_delta_m": 0.0,
+          "max_yaw_deg": 0.0,
+          "min_bev_iou": 1.0,
+          "min_3d_iou": 1.0
+        }
+      }
+    },
+    "trt-fp32": {
+      "detector_seconds": [
+        13.166703849999976,
+        12.96562302500024,
+        12.89760761999969
+      ],
+      "detector_median_seconds": 12.96562302500024,
+      "downstream_executions": 1,
+      "downstream_seconds": [
+        18.613697553000748
+      ],
+      "stage_seconds_first": {
+        "runtime_import": 1.469444,
+        "class_prior_preparation": 0.013898,
+        "dataset_load": 0.139404,
+        "ground_removal": 0.127417,
+        "detector_model_get": 1e-05,
+        "sam_model_get": 1.357266,
+        "grounding_dino_detection": 0.010289,
+        "sam_inference_postprocess": 7.672988,
+        "mask_refinement": 0.02753,
+        "mask_nms": 0.267637,
+        "image_detection_segmentation": 10.024689,
+        "lidar_reprojection": 0.197275,
+        "cluster_denoising": 0.110376,
+        "dinov2_model_get": 2.153612,
+        "dinov2_features": 5.282052,
+        "multicamera_merge": 0.20285,
+        "velocity_tracking": 0.014117,
+        "tracklet_build": 0.000112,
+        "yaw_estimation": 0.003339,
+        "bbox_inflation": 0.001408,
+        "rigid_cache_save": 0.607125,
+        "object_filtering": 0.000638,
+        "class_assignment": 0.00925,
+        "annotation_mapping": 0.011491,
+        "result_json_write": 0.007831
+      },
+      "box_counts_3d": [
+        24
+      ],
+      "quality_2d_by_repeat": {
+        "1": {
+          "matched": 45,
+          "missing": 0,
+          "extra": 0,
+          "min_iou": 0.9993714644877436,
+          "max_score_delta": 0.005455523729324341,
+          "exact_in_order": false,
+          "class_counts": {
+            "car.": {
+              "reference": 6,
+              "candidate": 6,
+              "matched": 6,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer.": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            },
+            "excavator.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian.": {
+              "reference": 13,
+              "candidate": 13,
+              "matched": 13,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier.": {
+              "reference": 8,
+              "candidate": 8,
+              "matched": 8,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic cone.": {
+              "reference": 3,
+              "candidate": 3,
+              "matched": 3,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 10,
+          "candidate_classes_present": 10
+        },
+        "2": {
+          "matched": 45,
+          "missing": 0,
+          "extra": 0,
+          "min_iou": 0.9993714644877436,
+          "max_score_delta": 0.005455523729324341,
+          "exact_in_order": false,
+          "class_counts": {
+            "car.": {
+              "reference": 6,
+              "candidate": 6,
+              "matched": 6,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer.": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            },
+            "excavator.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian.": {
+              "reference": 13,
+              "candidate": 13,
+              "matched": 13,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier.": {
+              "reference": 8,
+              "candidate": 8,
+              "matched": 8,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic cone.": {
+              "reference": 3,
+              "candidate": 3,
+              "matched": 3,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 10,
+          "candidate_classes_present": 10
+        },
+        "3": {
+          "matched": 45,
+          "missing": 0,
+          "extra": 0,
+          "min_iou": 0.9993714644877436,
+          "max_score_delta": 0.005455523729324341,
+          "exact_in_order": false,
+          "class_counts": {
+            "car.": {
+              "reference": 6,
+              "candidate": 6,
+              "matched": 6,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer.": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            },
+            "excavator.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian.": {
+              "reference": 13,
+              "candidate": 13,
+              "matched": 13,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier.": {
+              "reference": 8,
+              "candidate": 8,
+              "matched": 8,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic cone.": {
+              "reference": 3,
+              "candidate": 3,
+              "matched": 3,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 10,
+          "candidate_classes_present": 10
+        }
+      },
+      "quality_3d_by_repeat": {
+        "1": {
+          "matched": 24,
+          "missing": 0,
+          "extra": 0,
+          "class_counts": {
+            "car": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "construction_vehicle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian": {
+              "reference": 11,
+              "candidate": 11,
+              "matched": 11,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier": {
+              "reference": 4,
+              "candidate": 4,
+              "matched": 4,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic_cone": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 6,
+          "candidate_classes_present": 6,
+          "missing_indices": [],
+          "extra_indices": [],
+          "ordered_boxes_exact": true,
+          "matched_track_ids_equal": true,
+          "max_center_xy_m": 0.0,
+          "max_center_xyz_m": 0.0,
+          "max_size_delta_m": 0.0,
+          "max_yaw_deg": 0.0,
+          "min_bev_iou": 1.0,
+          "min_3d_iou": 1.0
+        },
+        "2": {
+          "matched": 24,
+          "missing": 0,
+          "extra": 0,
+          "class_counts": {
+            "car": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "construction_vehicle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian": {
+              "reference": 11,
+              "candidate": 11,
+              "matched": 11,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier": {
+              "reference": 4,
+              "candidate": 4,
+              "matched": 4,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic_cone": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 6,
+          "candidate_classes_present": 6,
+          "missing_indices": [],
+          "extra_indices": [],
+          "ordered_boxes_exact": true,
+          "matched_track_ids_equal": true,
+          "max_center_xy_m": 0.0,
+          "max_center_xyz_m": 0.0,
+          "max_size_delta_m": 0.0,
+          "max_yaw_deg": 0.0,
+          "min_bev_iou": 1.0,
+          "min_3d_iou": 1.0
+        },
+        "3": {
+          "matched": 24,
+          "missing": 0,
+          "extra": 0,
+          "class_counts": {
+            "car": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "construction_vehicle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian": {
+              "reference": 11,
+              "candidate": 11,
+              "matched": 11,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier": {
+              "reference": 4,
+              "candidate": 4,
+              "matched": 4,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic_cone": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 6,
+          "candidate_classes_present": 6,
+          "missing_indices": [],
+          "extra_indices": [],
+          "ordered_boxes_exact": true,
+          "matched_track_ids_equal": true,
+          "max_center_xy_m": 0.0,
+          "max_center_xyz_m": 0.0,
+          "max_size_delta_m": 0.0,
+          "max_yaw_deg": 0.0,
+          "min_bev_iou": 1.0,
+          "min_3d_iou": 1.0
+        }
+      }
+    },
+    "trt-split-fp32": {
+      "detector_seconds": [
+        8.669787240000005,
+        8.690690477000317,
+        8.625165163999554
+      ],
+      "detector_median_seconds": 8.669787240000005,
+      "downstream_executions": 1,
+      "downstream_seconds": [
+        16.801543796998885
+      ],
+      "stage_seconds_first": {
+        "runtime_import": 1.287664,
+        "class_prior_preparation": 0.012922,
+        "dataset_load": 0.119779,
+        "ground_removal": 0.116537,
+        "detector_model_get": 1.1e-05,
+        "sam_model_get": 0.462031,
+        "grounding_dino_detection": 0.010676999999999999,
+        "sam_inference_postprocess": 7.86687,
+        "mask_refinement": 0.028191,
+        "mask_nms": 0.29004599999999997,
+        "image_detection_segmentation": 9.377545,
+        "lidar_reprojection": 0.218685,
+        "cluster_denoising": 0.103697,
+        "dinov2_model_get": 1.309635,
+        "dinov2_features": 4.522135,
+        "multicamera_merge": 0.176071,
+        "velocity_tracking": 0.009933,
+        "tracklet_build": 7.5e-05,
+        "yaw_estimation": 0.002061,
+        "bbox_inflation": 0.001172,
+        "rigid_cache_save": 0.502647,
+        "object_filtering": 0.000894,
+        "class_assignment": 0.008317,
+        "annotation_mapping": 0.009133,
+        "result_json_write": 0.004371
+      },
+      "box_counts_3d": [
+        24
+      ],
+      "quality_2d_by_repeat": {
+        "1": {
+          "matched": 45,
+          "missing": 0,
+          "extra": 0,
+          "min_iou": 0.9993714644877436,
+          "max_score_delta": 0.005455523729324341,
+          "exact_in_order": false,
+          "class_counts": {
+            "car.": {
+              "reference": 6,
+              "candidate": 6,
+              "matched": 6,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer.": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            },
+            "excavator.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian.": {
+              "reference": 13,
+              "candidate": 13,
+              "matched": 13,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier.": {
+              "reference": 8,
+              "candidate": 8,
+              "matched": 8,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic cone.": {
+              "reference": 3,
+              "candidate": 3,
+              "matched": 3,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 10,
+          "candidate_classes_present": 10
+        },
+        "2": {
+          "matched": 45,
+          "missing": 0,
+          "extra": 0,
+          "min_iou": 0.9993714644877436,
+          "max_score_delta": 0.005455523729324341,
+          "exact_in_order": false,
+          "class_counts": {
+            "car.": {
+              "reference": 6,
+              "candidate": 6,
+              "matched": 6,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer.": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            },
+            "excavator.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian.": {
+              "reference": 13,
+              "candidate": 13,
+              "matched": 13,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier.": {
+              "reference": 8,
+              "candidate": 8,
+              "matched": 8,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic cone.": {
+              "reference": 3,
+              "candidate": 3,
+              "matched": 3,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 10,
+          "candidate_classes_present": 10
+        },
+        "3": {
+          "matched": 45,
+          "missing": 0,
+          "extra": 0,
+          "min_iou": 0.9993714644877436,
+          "max_score_delta": 0.005455523729324341,
+          "exact_in_order": false,
+          "class_counts": {
+            "car.": {
+              "reference": 6,
+              "candidate": 6,
+              "matched": 6,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer.": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            },
+            "excavator.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian.": {
+              "reference": 13,
+              "candidate": 13,
+              "matched": 13,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier.": {
+              "reference": 8,
+              "candidate": 8,
+              "matched": 8,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic cone.": {
+              "reference": 3,
+              "candidate": 3,
+              "matched": 3,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 10,
+          "candidate_classes_present": 10
+        }
+      },
+      "quality_3d_by_repeat": {
+        "1": {
+          "matched": 24,
+          "missing": 0,
+          "extra": 0,
+          "class_counts": {
+            "car": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "construction_vehicle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian": {
+              "reference": 11,
+              "candidate": 11,
+              "matched": 11,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier": {
+              "reference": 4,
+              "candidate": 4,
+              "matched": 4,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic_cone": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 6,
+          "candidate_classes_present": 6,
+          "missing_indices": [],
+          "extra_indices": [],
+          "ordered_boxes_exact": true,
+          "matched_track_ids_equal": true,
+          "max_center_xy_m": 0.0,
+          "max_center_xyz_m": 0.0,
+          "max_size_delta_m": 0.0,
+          "max_yaw_deg": 0.0,
+          "min_bev_iou": 1.0,
+          "min_3d_iou": 1.0
+        },
+        "2": {
+          "matched": 24,
+          "missing": 0,
+          "extra": 0,
+          "class_counts": {
+            "car": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "construction_vehicle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian": {
+              "reference": 11,
+              "candidate": 11,
+              "matched": 11,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier": {
+              "reference": 4,
+              "candidate": 4,
+              "matched": 4,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic_cone": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 6,
+          "candidate_classes_present": 6,
+          "missing_indices": [],
+          "extra_indices": [],
+          "ordered_boxes_exact": true,
+          "matched_track_ids_equal": true,
+          "max_center_xy_m": 0.0,
+          "max_center_xyz_m": 0.0,
+          "max_size_delta_m": 0.0,
+          "max_yaw_deg": 0.0,
+          "min_bev_iou": 1.0,
+          "min_3d_iou": 1.0
+        },
+        "3": {
+          "matched": 24,
+          "missing": 0,
+          "extra": 0,
+          "class_counts": {
+            "car": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "construction_vehicle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian": {
+              "reference": 11,
+              "candidate": 11,
+              "matched": 11,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier": {
+              "reference": 4,
+              "candidate": 4,
+              "matched": 4,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic_cone": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 6,
+          "candidate_classes_present": 6,
+          "missing_indices": [],
+          "extra_indices": [],
+          "ordered_boxes_exact": true,
+          "matched_track_ids_equal": true,
+          "max_center_xy_m": 0.0,
+          "max_center_xyz_m": 0.0,
+          "max_size_delta_m": 0.0,
+          "max_yaw_deg": 0.0,
+          "min_bev_iou": 1.0,
+          "min_3d_iou": 1.0
+        }
+      }
+    },
+    "trt-split-fp16": {
+      "detector_seconds": [
+        6.80433524900036,
+        6.694125867001276,
+        6.6423330749985325
+      ],
+      "detector_median_seconds": 6.694125867001276,
+      "downstream_executions": 1,
+      "downstream_seconds": [
+        17.36284741000054
+      ],
+      "stage_seconds_first": {
+        "runtime_import": 1.32338,
+        "class_prior_preparation": 0.014138,
+        "dataset_load": 0.123259,
+        "ground_removal": 0.123313,
+        "detector_model_get": 1e-05,
+        "sam_model_get": 0.396562,
+        "grounding_dino_detection": 0.011354,
+        "sam_inference_postprocess": 8.393312,
+        "mask_refinement": 0.023175,
+        "mask_nms": 0.368575,
+        "image_detection_segmentation": 9.972859,
+        "lidar_reprojection": 0.211151,
+        "cluster_denoising": 0.130552,
+        "dinov2_model_get": 1.391366,
+        "dinov2_features": 4.455386,
+        "multicamera_merge": 0.172038,
+        "velocity_tracking": 0.006017,
+        "tracklet_build": 7.1e-05,
+        "yaw_estimation": 0.001756,
+        "bbox_inflation": 0.001183,
+        "rigid_cache_save": 0.486631,
+        "object_filtering": 0.000719,
+        "class_assignment": 0.008534,
+        "annotation_mapping": 0.007952,
+        "result_json_write": 0.004194
+      },
+      "box_counts_3d": [
+        24
+      ],
+      "quality_2d_by_repeat": {
+        "1": {
+          "matched": 45,
+          "missing": 0,
+          "extra": 0,
+          "min_iou": 1.0,
+          "max_score_delta": 0.004151761531829834,
+          "exact_in_order": false,
+          "class_counts": {
+            "car.": {
+              "reference": 6,
+              "candidate": 6,
+              "matched": 6,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer.": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            },
+            "excavator.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian.": {
+              "reference": 13,
+              "candidate": 13,
+              "matched": 13,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier.": {
+              "reference": 8,
+              "candidate": 8,
+              "matched": 8,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic cone.": {
+              "reference": 3,
+              "candidate": 3,
+              "matched": 3,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 10,
+          "candidate_classes_present": 10
+        },
+        "2": {
+          "matched": 45,
+          "missing": 0,
+          "extra": 0,
+          "min_iou": 1.0,
+          "max_score_delta": 0.004151761531829834,
+          "exact_in_order": false,
+          "class_counts": {
+            "car.": {
+              "reference": 6,
+              "candidate": 6,
+              "matched": 6,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer.": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            },
+            "excavator.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian.": {
+              "reference": 13,
+              "candidate": 13,
+              "matched": 13,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier.": {
+              "reference": 8,
+              "candidate": 8,
+              "matched": 8,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic cone.": {
+              "reference": 3,
+              "candidate": 3,
+              "matched": 3,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 10,
+          "candidate_classes_present": 10
+        },
+        "3": {
+          "matched": 45,
+          "missing": 0,
+          "extra": 0,
+          "min_iou": 1.0,
+          "max_score_delta": 0.004151761531829834,
+          "exact_in_order": false,
+          "class_counts": {
+            "car.": {
+              "reference": 6,
+              "candidate": 6,
+              "matched": 6,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus.": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer.": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            },
+            "excavator.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian.": {
+              "reference": 13,
+              "candidate": 13,
+              "matched": 13,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle.": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier.": {
+              "reference": 8,
+              "candidate": 8,
+              "matched": 8,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic cone.": {
+              "reference": 3,
+              "candidate": 3,
+              "matched": 3,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 10,
+          "candidate_classes_present": 10
+        }
+      },
+      "quality_3d_by_repeat": {
+        "1": {
+          "matched": 24,
+          "missing": 0,
+          "extra": 0,
+          "class_counts": {
+            "car": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "construction_vehicle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian": {
+              "reference": 11,
+              "candidate": 11,
+              "matched": 11,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier": {
+              "reference": 4,
+              "candidate": 4,
+              "matched": 4,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic_cone": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 6,
+          "candidate_classes_present": 6,
+          "missing_indices": [],
+          "extra_indices": [],
+          "ordered_boxes_exact": false,
+          "matched_track_ids_equal": false,
+          "max_center_xy_m": 0.0,
+          "max_center_xyz_m": 0.0,
+          "max_size_delta_m": 0.0,
+          "max_yaw_deg": 0.0,
+          "min_bev_iou": 1.0,
+          "min_3d_iou": 1.0
+        },
+        "2": {
+          "matched": 24,
+          "missing": 0,
+          "extra": 0,
+          "class_counts": {
+            "car": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "construction_vehicle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian": {
+              "reference": 11,
+              "candidate": 11,
+              "matched": 11,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier": {
+              "reference": 4,
+              "candidate": 4,
+              "matched": 4,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic_cone": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 6,
+          "candidate_classes_present": 6,
+          "missing_indices": [],
+          "extra_indices": [],
+          "ordered_boxes_exact": false,
+          "matched_track_ids_equal": false,
+          "max_center_xy_m": 0.0,
+          "max_center_xyz_m": 0.0,
+          "max_size_delta_m": 0.0,
+          "max_yaw_deg": 0.0,
+          "min_bev_iou": 1.0,
+          "min_3d_iou": 1.0
+        },
+        "3": {
+          "matched": 24,
+          "missing": 0,
+          "extra": 0,
+          "class_counts": {
+            "car": {
+              "reference": 5,
+              "candidate": 5,
+              "matched": 5,
+              "missing": 0,
+              "extra": 0
+            },
+            "truck": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bus": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "trailer": {
+              "reference": 1,
+              "candidate": 1,
+              "matched": 1,
+              "missing": 0,
+              "extra": 0
+            },
+            "construction_vehicle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "pedestrian": {
+              "reference": 11,
+              "candidate": 11,
+              "matched": 11,
+              "missing": 0,
+              "extra": 0
+            },
+            "motorcycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "bicycle": {
+              "reference": 0,
+              "candidate": 0,
+              "matched": 0,
+              "missing": 0,
+              "extra": 0
+            },
+            "barrier": {
+              "reference": 4,
+              "candidate": 4,
+              "matched": 4,
+              "missing": 0,
+              "extra": 0
+            },
+            "traffic_cone": {
+              "reference": 2,
+              "candidate": 2,
+              "matched": 2,
+              "missing": 0,
+              "extra": 0
+            }
+          },
+          "reference_classes_present": 6,
+          "candidate_classes_present": 6,
+          "missing_indices": [],
+          "extra_indices": [],
+          "ordered_boxes_exact": false,
+          "matched_track_ids_equal": false,
+          "max_center_xy_m": 0.0,
+          "max_center_xyz_m": 0.0,
+          "max_size_delta_m": 0.0,
+          "max_yaw_deg": 0.0,
+          "min_bev_iou": 1.0,
+          "min_3d_iou": 1.0
+        }
+      }
+    }
+  },
+  "notes": {
+    "matching_2d": "Per camera/class, Hungarian match with IoU >= .5.",
+    "matching_3d": "Per class, Hungarian maximum cardinality within XYZ 2 m then minimum total distance. Yaw wraps at 360 degrees. BEV/3D IoU use upright world boxes.",
+    "timing": "Detector median over recorded repeats. Cold rigid downstream runs once per distinct input per case; no cross-case reuse. Stage timings may be nested. These are separate timers; end-to-end API latency was not measured.",
+    "accuracy": "Agreement with reference, one keyframe. Ground-truth accuracy and temporal ID stability unmeasured."
+  }
+}

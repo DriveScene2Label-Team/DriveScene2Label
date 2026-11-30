@@ -1,0 +1,12 @@
+{
+  "matched": 6,
+  "missing": 0,
+  "extra": 0,
+  "min_iou": 1.0,
+  "max_score_delta": 0.0,
+  "raw_parity": true,
+  "elementwise_equal": {
+    "logits": true,
+    "pred_boxes": true
+  }
+}

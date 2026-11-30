@@ -1,0 +1,32 @@
+{
+  "CAM_FRONT": {
+    "opencv_rgb_sha256": "00f475d93b86eb5199b1d60ab80b63839978f814f87ec722039b492b6b89a38c",
+    "pil_rgb_sha256": "00f475d93b86eb5199b1d60ab80b63839978f814f87ec722039b492b6b89a38c",
+    "different_channels": 0
+  },
+  "CAM_FRONT_RIGHT": {
+    "opencv_rgb_sha256": "36d9b670da8396c95118441af1a85784cb3a2400322f633b912142f09d1ce5e7",
+    "pil_rgb_sha256": "36d9b670da8396c95118441af1a85784cb3a2400322f633b912142f09d1ce5e7",
+    "different_channels": 0
+  },
+  "CAM_BACK_RIGHT": {
+    "opencv_rgb_sha256": "ba17429be8af1d0b1a8144749ac15fa6410927b5a43e0341ccd7f607608a463b",
+    "pil_rgb_sha256": "ba17429be8af1d0b1a8144749ac15fa6410927b5a43e0341ccd7f607608a463b",
+    "different_channels": 0
+  },
+  "CAM_BACK": {
+    "opencv_rgb_sha256": "369bd99693f08ce5507c52851887f5776f3c5437df355d76660d92084588e41b",
+    "pil_rgb_sha256": "369bd99693f08ce5507c52851887f5776f3c5437df355d76660d92084588e41b",
+    "different_channels": 0
+  },
+  "CAM_BACK_LEFT": {
+    "opencv_rgb_sha256": "7f9dba9f67c325daa5914bcb4b6d42fa40142ea9328be5497f95e7b797b267d1",
+    "pil_rgb_sha256": "7f9dba9f67c325daa5914bcb4b6d42fa40142ea9328be5497f95e7b797b267d1",
+    "different_channels": 0
+  },
+  "CAM_FRONT_LEFT": {
+    "opencv_rgb_sha256": "45621866ff13ee4dea852bae4d00b47284a6e14bc9047856815b08882ac57379",
+    "pil_rgb_sha256": "45621866ff13ee4dea852bae4d00b47284a6e14bc9047856815b08882ac57379",
+    "different_channels": 0
+  }
+}

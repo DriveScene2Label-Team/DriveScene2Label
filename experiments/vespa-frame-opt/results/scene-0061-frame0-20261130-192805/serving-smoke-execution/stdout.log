@@ -1,0 +1,2 @@
+reuse 1 28.79917012299984 {'model_forwards': 60, 'backbone_requests': 60, 'feature_extractions': 60} 45 True
+backbone 1 19.92108166900016 {'model_forwards': 60, 'backbone_requests': 60, 'feature_extractions': 6} 45 True

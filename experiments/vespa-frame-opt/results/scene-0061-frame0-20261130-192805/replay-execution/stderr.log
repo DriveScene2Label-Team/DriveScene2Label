@@ -1,0 +1,37 @@
+/opt/vespa-env/lib/python3.12/site-packages/numpy/core/fromnumeric.py:3504: RuntimeWarning: Mean of empty slice.
+  return _methods._mean(a, axis=axis, dtype=dtype,
+/opt/vespa-env/lib/python3.12/site-packages/numpy/core/_methods.py:129: RuntimeWarning: invalid value encountered in scalar divide
+  ret = ret.dtype.type(ret / rcount)
+INFO:main_pseudo_vlm:Loading base scene
+INFO:main_pseudo_vlm:Removing ground points
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00,  6.44it/s]100%|██████████| 1/1 [00:00<00:00,  6.43it/s]
+INFO:main_pseudo_vlm:Generating segmentation masks
+  0%|          | 0/1 [00:00<?, ?it/s]/opt/vespa-env/lib/python3.12/site-packages/transformers/image_processing_utils.py:42: UserWarning: The following named arguments are not valid for `SamImageProcessor.preprocess` and were ignored: 'point_pad_value'
+  return self.preprocess(images, **kwargs)
+100%|██████████| 1/1 [00:11<00:00, 11.20s/it]100%|██████████| 1/1 [00:11<00:00, 11.20s/it]
+INFO:main_pseudo_vlm:Reprojecting lidar to segmentation
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00,  5.47it/s]100%|██████████| 1/1 [00:00<00:00,  5.47it/s]
+INFO:main_pseudo_vlm:Denoising object clusters
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00, 10.56it/s]
+INFO:main_pseudo_vlm:Appearance embedding based on masks
+  0%|          | 0/1 [00:00<?, ?it/s]/models/torch/hub/facebookresearch_dinov2_main/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+/models/torch/hub/facebookresearch_dinov2_main/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+/models/torch/hub/facebookresearch_dinov2_main/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+INFO:dinov2:using MLP layer as FFN
+100%|██████████| 1/1 [00:04<00:00,  4.35s/it]100%|██████████| 1/1 [00:04<00:00,  4.35s/it]
+INFO:main_pseudo_vlm:Merging multicamera objects
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00,  4.94it/s]100%|██████████| 1/1 [00:00<00:00,  4.94it/s]
+INFO:main_pseudo_vlm:Estimating velocity by appearance tracking
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00, 30393.51it/s]
+INFO:main_pseudo_vlm:Estimating yaw from tracking and shape
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00, 721.04it/s]
+INFO:main_pseudo_vlm:Inflating bboxes to common size
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00, 2317.30it/s]
+INFO:main_pseudo_vlm:Filtering objects
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00, 29330.80it/s]
+INFO:main_pseudo_vlm:Assigning pseudo class labels
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00, 6543.38it/s]
+INFO:main_pseudo_vlm:Creating pseudo annotations

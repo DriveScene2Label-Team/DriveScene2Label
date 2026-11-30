@@ -1,0 +1,12 @@
+{
+  "case": "trt-split-fp16",
+  "repeats": 3,
+  "median_seconds": 6.694125867001276,
+  "median_engine_seconds": 6.239538879394531,
+  "boxes": [
+    45,
+    45,
+    45
+  ],
+  "raw_repeats_equal": true
+}

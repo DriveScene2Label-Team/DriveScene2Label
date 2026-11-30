@@ -1,0 +1,12 @@
+{
+  "case": "trt-fp32",
+  "repeats": 3,
+  "median_seconds": 12.96562302500024,
+  "median_engine_seconds": 12.485895629882812,
+  "boxes": [
+    45,
+    45,
+    45
+  ],
+  "raw_repeats_equal": true
+}
