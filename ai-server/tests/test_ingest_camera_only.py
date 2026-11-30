@@ -22,7 +22,7 @@ from ingest.model import IngestError, pose_matrix  # noqa: E402
 from sensor_setup import analyze, from_tables  # noqa: E402
 
 MINI = Path(os.environ.get("NUSCENES_MINI_ROOT", AI.parent / "v1.0-mini"))
-SCENE, VERSION = "scene-0061", "v1.0-user"
+SCENE, VERSION = "scene-0061", "v1.0-trainval"
 HAVE_MINI = (MINI / "v1.0-mini" / "scene.json").exists()
 
 
@@ -140,11 +140,18 @@ def test_pseudo_points_match_real_lidar_world(converted):
     out, _, mini, _ = converted
     J = lambda n: json.loads((out / VERSION / f"{n}.json").read_text())
     ego = {e["token"]: e for e in J("ego_pose")}
-    key_lidar = [sd for sd in J("sample_data") if sd["fileformat"] == "pcd"]
+    key_lidar = sorted((sd for sd in J("sample_data") if sd["fileformat"] == "pcd"), key=lambda r: r["timestamp"])
+    # WORLD is the first keyframe's rig frame; map it onto nuScenes via the first CAM_FRONT image's true pose.
+    sensors = {s["token"]: s["channel"] for s in J("sensor")}
+    calib = {sensors[c["sensor_token"]]: c for c in J("calibrated_sensor")}
+    ego_from_cam = pose_matrix(calib["CAM_FRONT"]["translation"], calib["CAM_FRONT"]["rotation"])
+    e0 = ego[key_lidar[0]["ego_pose_token"]]
+    T = mini.cam[("CAM_FRONT", key_lidar[0]["timestamp"])] @ np.linalg.inv(ego_from_cam) @ np.linalg.inv(
+        pose_matrix(e0["translation"], e0["rotation"]))
     medians = []
     for sd in key_lidar[::8]:
         e = ego[sd["ego_pose_token"]]
-        m = pose_matrix(e["translation"], e["rotation"])
+        m = T @ pose_matrix(e["translation"], e["rotation"])
         p = np.fromfile(out / sd["filename"], dtype=np.float32).reshape(-1, 5)[:, :3].astype(float)
         world = p @ m[:3, :3].T + m[:3, 3]
         d, _ = NearestNeighbors(n_neighbors=1).fit(mini.world_points(sd["timestamp"])).kneighbors(world)
@@ -169,3 +176,48 @@ def test_eval_tool_reports_near_zero_error_with_ground_truth_inputs(converted):
     assert report["ate_m"] < 0.05, report
     near = next(b for b in report["point_to_real_lidar_m"] if b["range_m"] == "10-20")
     assert near["median"] < 0.3, report
+
+
+def droid_convention(mini):
+    """DROID-SLAM's world is its first camera frame (x right, y down, z forward), not z-up."""
+    def run(frames, depth_dir, out_json, **_):
+        first = np.linalg.inv(mini.cam[frame_key(frames[0])])
+        return [(int(f["timestamp_us"]), first @ mini.cam[frame_key(f)]) for f in frames]
+    return run
+
+
+@pytest.fixture(scope="module")
+def camera_rig(tmp_path_factory):
+    """Front camera only, rig origin at the camera (a common user rig), DROID-convention poses."""
+    if not HAVE_MINI:
+        pytest.skip("nuScenes mini not found")
+    mini = Mini()
+    base = tmp_path_factory.mktemp("rig")
+    user = export_user_format(MINI, "v1.0-mini", SCENE, base / "user", cameras=["CAM_FRONT"], no_lidar=True)
+    rig = json.loads((user / "rig.json").read_text())
+    rig["cameras"]["CAM_FRONT"]["translation"] = [0.0, 0.0, 0.0]
+    (user / "rig.json").write_text(json.dumps(rig))
+    manifest = convert_camera_only(user, base / "out", VERSION, SCENE, unidepth=fake_unidepth(mini, []),
+                                   droid=droid_convention(mini))
+    return base / "out", manifest
+
+
+def test_world_is_z_up_with_droid_poses(camera_rig):
+    """Boxes are WORLD z-up (CLAUDE.md); DROID's camera-frame world must be re-anchored (review C4)."""
+    out, _ = camera_rig
+    for e in json.loads((out / VERSION / "ego_pose.json").read_text()):
+        R = pose_matrix(e["translation"], e["rotation"])[:3, :3]
+        assert R[2, 2] > 0.99, e
+
+
+def test_rig_origin_above_ground_is_moved_down_for_vespa(camera_rig):
+    """VESPA's ground filter band (+-1 m around -LIDAR_TOP z) must hold the road (review C1)."""
+    out, manifest = camera_rig
+    assert manifest["lidar_height_m"] == pytest.approx(1.51, abs=0.01)
+    J = lambda n: json.loads((out / VERSION / f"{n}.json").read_text())
+    (lid,) = [c for c in J("calibrated_sensor") if c["camera_intrinsic"] == []]
+    z0 = -lid["translation"][2]
+    sd = next(r for r in J("sample_data") if r["fileformat"] == "pcd")
+    p = np.fromfile(out / sd["filename"], dtype=np.float32).reshape(-1, 5)[:, :3]
+    band = p[(p[:, 2] >= z0 - 1) & (p[:, 2] <= z0 + 1)]
+    assert len(band) > 1000 and abs(float(np.median(band[:, 2])) - z0) < 0.3

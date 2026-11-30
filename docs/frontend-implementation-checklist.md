@@ -266,3 +266,11 @@ Spring 정적 리소스는 `Cache-Control: no-cache`로 재검증한다. 이미 
 - [x] 검증(Mac, CPU): GPU 모델을 가짜로 바꿈(깊이 = 실제 LiDAR 투영, pose = nuScenes 정답). scene-0061에서 키프레임 38/39, 가짜 점과 실제 LiDAR world 최근접 거리 중앙값 < 0.3 m, 스케일 비율 0.958, `eval_converted.py` ATE < 0.05 m. sensor_setup manifest 판단 테스트 통과.
 - [ ] `ingest/gpu/unidepth_infer.py`, `droid_poses.py`는 문법 검사만 함. 5070 Ti에서 `scripts/verify_ingest_gpu.sh`로 설치·실행하고 ATE·점 거리·recall/precision을 기록해야 함.
 - [ ] `tests/test_vespa_wrapper.py`의 camera_only 테스트 2개: runner가 torch를 import해서 Mac(torch 없음)에서 미실행. GPU 환경 pytest에서 확인.
+- [x] 2026-12-01 교차 검증(별도 리뷰 에이전트) 후 수정:
+  - C1: ego 원점을 지면으로 옮기고 `LIDAR_TOP` 보정을 `[0,0,h]`로 씀. 이전 항등 보정에서는 VESPA 지면 제거가 LiDAR 높이 띠를 지면으로 잡아 승용차·보행자 점이 지워졌음. h는 rig `lidar_height_m`이나 도로면 추정값(scene-0061 추정 약 1.84 m). VESPA `_filter_close_to_ground` 띠 검사 테스트를 추가함.
+  - C2: map 파일을 실제 1×1 PNG로 씀(Spring이 빈 경로를 거절).
+  - C3: version을 `v1.0-mini`/`v1.0-trainval`로 제한하고 기본값을 `v1.0-trainval`로 함(Spring·VESPA 제약).
+  - C4: 카메라 전용의 WORLD를 첫 키프레임의 rig 프레임(z-up)으로 다시 기준 잡음(DROID world는 카메라 프레임).
+  - I1: 깊이 캐시를 이미지 해시와 K 서명으로 무효화함.
+  - I2: poses 범위 밖 스캔을 키프레임 후보에서 뺌.
+  - 기타: 출력 폴더가 비어 있어야 함, 같은 timestamp 거절, 키프레임 5개 미만 거절, `ingest.json`에서 로컬 경로 제거, dist 길이 검사.

@@ -39,13 +39,15 @@ def load_rig(path):
             raise _rig_error(f"camera {channel}: K must be 3x3 with fx, fy > 0")
         if width <= 0 or height <= 0:
             raise _rig_error(f"camera {channel}: width and height must be > 0")
+        if dist is not None and dist.size not in (4, 5, 8, 12, 14):
+            raise _rig_error(f"camera {channel}: dist must have 4, 5, 8, 12 or 14 OpenCV coefficients")
         if len(translation) != 3 or len(rotation) != 4 or not any(rotation):
             raise _rig_error(f"camera {channel}: translation [x,y,z] and rotation [w,x,y,z] required")
         cameras[channel] = CameraCalib(channel, K, dist, width, height, translation, rotation)
     lidar = doc.get("lidar")
-    height = doc.get("camera_height_m")
+    height, lidar_height = doc.get("camera_height_m"), doc.get("lidar_height_m")
     return Rig(cameras, (lidar or {}).get("channel", "LIDAR_TOP") if lidar else None,
-               None if height is None else float(height))
+               None if height is None else float(height), None if lidar_height is None else float(lidar_height))
 
 
 def _stamped(folder, suffixes):
@@ -58,7 +60,11 @@ def _stamped(folder, suffixes):
         except ValueError as error:
             raise IngestError("INGEST_BAD_TIMESTAMP",
                               f"{p}: file names must be the timestamp in microseconds") from error
-    return sorted(files, key=lambda f: f[0])
+    files.sort(key=lambda f: f[0])
+    for (a, pa), (b, pb) in zip(files, files[1:]):
+        if a == b:
+            raise IngestError("INGEST_BAD_TIMESTAMP", f"{pa.name} and {pb.name} have the same timestamp")
+    return files
 
 
 def _poses(path):

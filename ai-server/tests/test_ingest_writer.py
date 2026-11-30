@@ -13,7 +13,7 @@ from ingest.model import CameraCalib, pose_matrix  # noqa: E402
 from ingest.nuscenes_writer import CameraRecord, SceneRecords, SweepRecord, write_scene  # noqa: E402
 from sensor_setup import analyze, from_tables  # noqa: E402
 
-VERSION = "v1.0-user"
+VERSION = "v1.0-trainval"
 TABLES = ["log", "map", "scene", "sample", "sensor", "calibrated_sensor", "ego_pose", "sample_data", "category",
           "instance", "visibility", "attribute", "sample_annotation"]
 EMPTY = ["category", "instance", "visibility", "attribute", "sample_annotation"]
@@ -121,3 +121,39 @@ def test_scene_name_must_match_the_auto_label_api(tmp_path):
     with pytest.raises(IngestError) as e:
         write_scene(tmp_path, VERSION, r, {})
     assert e.value.code == "INGEST_SCENE_NAME"
+
+
+def test_lidar_height_puts_ego_origin_on_the_ground(tmp_path):
+    """VESPA's ground filter looks around z = -(LIDAR_TOP calibration z) in the LiDAR frame (remove_ground.py)."""
+    r = records()
+    r.lidar_height_m = 1.8
+    write_scene(tmp_path, VERSION, r, {})
+    sensors = {s["token"]: s["channel"] for s in load(tmp_path, "sensor")}
+    calib = {sensors[c["sensor_token"]]: c for c in load(tmp_path, "calibrated_sensor")}
+    assert calib["LIDAR_TOP"]["translation"] == [0, 0, 1.8] and calib["LIDAR_TOP"]["rotation"] == [1, 0, 0, 0]
+    ego_to_lidar = np.linalg.inv(pose_matrix(calib["LIDAR_TOP"]["translation"], calib["LIDAR_TOP"]["rotation"]))
+    assert -np.linalg.inv(ego_to_lidar)[2, 3] == pytest.approx(-1.8)      # VESPA chassis_ground_z
+    assert calib["CAM_FRONT"]["translation"] == pytest.approx([1.7, 0, 1.5])  # -0.3 m below the LiDAR
+    ego = {e["token"]: e for e in load(tmp_path, "ego_pose")}
+    for sd in load(tmp_path, "sample_data"):
+        if sd["fileformat"] != "pcd":
+            continue
+        e = ego[sd["ego_pose_token"]]
+        world_from_lidar = pose_matrix(e["translation"], e["rotation"]) @ np.linalg.inv(ego_to_lidar)
+        assert np.allclose(world_from_lidar[:3, 3], [sd["timestamp"] / 1e6, 0, 0])   # unchanged LiDAR pose
+        assert e["translation"][2] == pytest.approx(-1.8)
+
+
+def test_map_record_points_at_a_real_file(out):
+    (m,) = load(out, "map")
+    assert m["filename"] and (out / m["filename"]).is_file()   # Spring DatasetFiles.resolve rejects blank/missing
+    import cv2
+    img = cv2.imdecode(np.frombuffer((out / m["filename"]).read_bytes(), np.uint8), cv2.IMREAD_UNCHANGED)
+    assert img is not None and img.shape[:2] == (1, 1)
+
+
+def test_version_must_be_one_spring_and_vespa_accept(tmp_path):
+    from ingest.model import IngestError
+    with pytest.raises(IngestError) as e:
+        write_scene(tmp_path, "v1.0-user", records(), {})
+    assert e.value.code == "INGEST_VERSION"

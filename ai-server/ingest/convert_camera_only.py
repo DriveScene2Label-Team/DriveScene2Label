@@ -15,6 +15,7 @@ speed, and cross-camera merging are less reliable than with a real LiDAR.
 import argparse
 import json
 import shutil
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -24,9 +25,10 @@ from .gpu_runner import load_depth, rig_poses, run_droid, run_unidepth
 from .image_ops import prepare_image
 from .lidar_io import write_bin
 from .model import CameraCalib, IngestError
-from .nuscenes_writer import DEFAULT_SCENE, LIDAR, CameraRecord, SceneRecords, SweepRecord, write_scene
+from .nuscenes_writer import DEFAULT_SCENE, DEFAULT_VERSION, LIDAR, CameraRecord, SceneRecords, SweepRecord, write_scene
 from .pseudo_cloud import CloudSettings, keyframe_cloud
-from .scale_check import scale_check
+from .convert_folder import MIN_KEYFRAMES, ensure_new_output
+from .scale_check import ground_height, scale_check
 from .timesync import select_keyframes
 
 MAX_FRAME_INTERVAL_US = 120_000   # 10 Hz plus 20 %; DROID-SLAM loses track on sparser frames
@@ -38,9 +40,10 @@ def _frame(channel, t, path, cam):
             "width": cam.width, "height": cam.height, "timestamp_us": int(t)}
 
 
-def convert_camera_only(root, out_root, version="v1.0-user", scene_name=None, pose_camera=None,
+def convert_camera_only(root, out_root, version=DEFAULT_VERSION, scene_name=None, pose_camera=None,
                         settings=None, unidepth=run_unidepth, droid=run_droid, work_dir=None):
     root, out_root = Path(root), Path(out_root)
+    ensure_new_output(out_root)
     settings = settings or CloudSettings()
     data = read_folder(root)
     scene = scene_name or DEFAULT_SCENE
@@ -54,7 +57,7 @@ def convert_camera_only(root, out_root, version="v1.0-user", scene_name=None, po
         raise IngestError("INGEST_FRAME_RATE_LOW",
                           f"{pose_cam} has {len(pose_ts)} frames, median interval {interval / 1000:.0f} ms; "
                           f"camera-only conversion needs >= 10 Hz (<= {MAX_FRAME_INTERVAL_US // 1000} ms)")
-    keyframes = select_keyframes(pose_ts, data.images)
+    keyframes = select_keyframes(pose_ts, data.images, min_keyframes=MIN_KEYFRAMES)
     work = Path(work_dir) if work_dir else out_root.with_name(out_root.name + "_work")  # kept out of the upload
 
     # Images: every pose-camera frame (for DROID-SLAM) and every keyframe image (for VESPA), with matching K.
@@ -93,32 +96,53 @@ def convert_camera_only(root, out_root, version="v1.0-user", scene_name=None, po
     cam_poses = droid(pose_frames, work / "depth", work / "droid_poses.json")
     pose_calib = cameras[pose_cam]
 
-    sweeps, kf_cams, clouds, dropped = [], [], [], 0
+    # Rig poses at every keyframe and image time. DROID-SLAM's world is its first camera frame (y down, z forward);
+    # re-anchor on the first keyframe's rig frame so WORLD is z-up like the rig (boxes, yaw, velocity).
+    kept, anchor, dropped = [], None, 0
     for k, row in zip(keyframes, key_images):
-        times = {c: t for c, (t, _) in row.items()}
-        rig_at = dict(zip([None] + sorted(times), rig_poses(cam_poses, pose_calib,
-                                                            [k.timestamp_us] + [times[c] for c in sorted(times)])))
-        if any(m is None for m in rig_at.values()):
+        names = sorted(row)
+        poses = rig_poses(cam_poses, pose_calib, [k.timestamp_us] + [row[c][0] for c in names])
+        if any(m is None for m in poses):
             dropped += 1
             continue
-        depths = {c: load_depth(depth_paths[f"{c}__{t}"]) for c, t in times.items()}
-        cloud = keyframe_cloud(depths, cameras, {c: rig_at[c] for c in times}, rig_at[None], settings)
+        anchor = np.linalg.inv(poses[0]) if anchor is None else anchor
+        kept.append((k, row, anchor @ poses[0], {c: anchor @ m for c, m in zip(names, poses[1:])}))
+    if len(kept) < MIN_KEYFRAMES:
+        raise IngestError("INGEST_NO_KEYFRAMES" if not kept else "INGEST_TOO_SHORT",
+                          f"DROID-SLAM gave poses for {len(kept)} keyframes; VESPA needs {MIN_KEYFRAMES}")
+
+    sweeps, kf_cams, clouds = [], [], []
+    for k, row, key_pose, cam_pose in kept:
+        depths = {c: load_depth(depth_paths[f"{c}__{t}"]) for c, (t, _) in row.items()}
+        cloud = keyframe_cloud(depths, cameras, cam_pose, key_pose, settings)
         rel = f"samples/{LIDAR}/{scene}__{LIDAR}__{k.timestamp_us}.bin"
         write_bin(cloud, out_root / rel)
-        sweeps.append(SweepRecord(k.timestamp_us, rel, rig_at[None], True))
-        kf_cams.append([CameraRecord(c, t, rel_img, cameras[c].width, cameras[c].height, cameras[c].K, rig_at[c])
+        sweeps.append(SweepRecord(k.timestamp_us, rel, key_pose, True))
+        kf_cams.append([CameraRecord(c, t, rel_img, cameras[c].width, cameras[c].height, cameras[c].K, cam_pose[c])
                         for c, (t, rel_img) in sorted(row.items())])
         clouds.append(cloud)
-    if not sweeps:
-        raise IngestError("INGEST_NO_KEYFRAMES", "DROID-SLAM gave no pose for any keyframe")
+
+    # The virtual LIDAR_TOP is the rig origin; VESPA needs its height above the road (see nuscenes_writer).
+    if data.rig.camera_height_m is not None:
+        height, height_source = data.rig.camera_height_m - float(pose_calib.translation[2]), "camera_height_m"
+    else:
+        found = [h for h in (ground_height(c[:, :3]) for c in clouds[::max(1, len(clouds) // 10)]) if h is not None]
+        if not found:
+            raise IngestError("INGEST_GROUND_UNKNOWN",
+                              "no road plane in the pseudo LiDAR; set camera_height_m in rig.json")
+        height, height_source = float(np.median(found)), "estimated-from-depth"
+    check = scale_check(clouds, pose_calib, data.rig.camera_height_m)
+    if check is not None and not check["ok"]:
+        print(f"warning: depth scale looks off: road {check['ground_height_median_m']} m below {pose_cam}, "
+              f"rig says {check['expected_m']} m (ratio {check['ratio']})", file=sys.stderr, flush=True)
 
     manifest = {"input_kind": "camera_only", "depth_source": DEPTH_MODEL, "pose_source": "droid-slam-rgbd",
                 "pose_camera": pose_cam, "cameras": sorted(cameras), "image_scale": scales,
                 "cloud": vars(settings), "keyframes_without_pose": dropped,
                 "points_per_keyframe_median": int(np.median([len(c) for c in clouds])),
-                "scale_check": scale_check(clouds, pose_calib, data.rig.camera_height_m), "source": str(root)}
-    write_scene(out_root, version, SceneRecords(scene, "user", cameras, sweeps, kf_cams), manifest)
-    manifest.update(keyframes=len(sweeps), sweeps=len(sweeps))
+                "scale_check": check, "lidar_height_source": height_source}
+    write_scene(out_root, version, SceneRecords(scene, "user", cameras, sweeps, kf_cams, round(height, 3)), manifest)
+    manifest.update(keyframes=len(sweeps), sweeps=len(sweeps), lidar_height_m=round(height, 3))
     return manifest
 
 
@@ -126,7 +150,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--input", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--version", default="v1.0-user")
+    ap.add_argument("--version", default=DEFAULT_VERSION, choices=("v1.0-mini", "v1.0-trainval"))
     ap.add_argument("--scene")
     ap.add_argument("--pose-camera")
     ap.add_argument("--work", help="intermediate files (pose frames, depth, poses); default <OUT>_work next to OUT")

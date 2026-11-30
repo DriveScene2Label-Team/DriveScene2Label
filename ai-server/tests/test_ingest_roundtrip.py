@@ -20,7 +20,7 @@ from ingest.odometry import ate_m  # noqa: E402
 from sensor_setup import analyze, from_tables  # noqa: E402
 
 MINI = Path(os.environ.get("NUSCENES_MINI_ROOT", AI.parent / "v1.0-mini"))
-SCENE, VERSION = "scene-0061", "v1.0-user"
+SCENE, VERSION = "scene-0061", "v1.0-trainval"
 pytestmark = pytest.mark.skipif(not (MINI / "v1.0-mini" / "scene.json").exists(), reason="nuScenes mini not found")
 
 
@@ -114,3 +114,54 @@ def test_eval_tool_near_zero_error_with_gt_poses(converted):
     report = json.loads(proc.stdout)
     assert report["input_kind"] == "lidar_camera" and report["ate_m"] < 0.01, report
     assert all(b["median"] is None or b["median"] < 0.05 for b in report["point_to_real_lidar_m"]), report
+
+
+def test_ground_filter_band_of_vespa_hits_the_road(converted):
+    """Emulates VESPA remove_ground._filter_close_to_ground on the converted keyframe: the +-1 m band around
+    chassis_ground_z must hold road points, not the LiDAR-height band (review C1)."""
+    out, manifest = converted
+    assert manifest["lidar_height_m"] == pytest.approx(1.84, abs=0.15) and manifest["lidar_height_source"] == "estimated"
+    t, J = tables(out, VERSION)
+    lid = next(c for c in t["calibrated_sensor"].values() if c["camera_intrinsic"] == [])
+    ego_to_lidar = np.linalg.inv(pose_matrix(lid["translation"], lid["rotation"]))
+    chassis_ground_z = -np.linalg.inv(ego_to_lidar)[2, 3]
+    _, _, f = lidar_keyframes(out, VERSION)[0]
+    p = np.fromfile(out / f, dtype=np.float32).reshape(-1, 5)[:, :3]
+    band = p[(p[:, 2] >= chassis_ground_z - 1) & (p[:, 2] <= chassis_ground_z + 1)]
+    assert len(band) > 10_000 and abs(float(np.median(band[:, 2])) - chassis_ground_z) < 0.3
+
+
+def test_rig_lidar_height_is_used(tmp_path):
+    user = export_user_format(MINI, "v1.0-mini", SCENE, tmp_path / "user", cameras=["CAM_FRONT"], with_poses=True)
+    rig = json.loads((user / "rig.json").read_text())
+    (user / "rig.json").write_text(json.dumps(dict(rig, lidar_height_m=1.9)))
+    m = convert_folder(user, tmp_path / "out", VERSION, SCENE, overlay=False)
+    assert m["lidar_height_m"] == 1.9 and m["lidar_height_source"] == "rig.json"
+
+
+def test_poses_starting_late_skip_the_early_scans(tmp_path):
+    user = export_user_format(MINI, "v1.0-mini", SCENE, tmp_path / "user", cameras=["CAM_FRONT"], with_poses=True)
+    poses = json.loads((user / "poses.json").read_text())
+    late = [p for p in poses if p["timestamp_us"] >= poses[0]["timestamp_us"] + 1_000_000]
+    (user / "poses.json").write_text(json.dumps(late))
+    m = convert_folder(user, tmp_path / "out", VERSION, SCENE, overlay=False)
+    assert 34 <= m["keyframes"] <= 38
+
+
+def test_manifest_has_no_local_path_and_output_must_be_new(tmp_path):
+    user = export_user_format(MINI, "v1.0-mini", SCENE, tmp_path / "user", cameras=["CAM_FRONT"], with_poses=True)
+    convert_folder(user, tmp_path / "out", VERSION, SCENE, overlay=False)
+    assert str(tmp_path) not in (tmp_path / "out" / "ingest.json").read_text()
+    from ingest.model import IngestError
+    with pytest.raises(IngestError) as e:
+        convert_folder(user, tmp_path / "out", VERSION, SCENE, overlay=False)
+    assert e.value.code == "INGEST_OUT_EXISTS"
+
+
+def test_every_referenced_file_exists_for_spring(converted):
+    """Spring's importer resolves every sample_data and map filename to an existing regular file (DatasetFiles)."""
+    out, _ = converted
+    _, J = tables(out, VERSION)
+    names = [r["filename"] for r in J("sample_data")] + [m["filename"] for m in J("map")]
+    assert all(n and not Path(n).is_absolute() and (out / n).is_file() for n in names)
+    assert len({r["token"] for r in J("sample_data")}) == len(J("sample_data"))

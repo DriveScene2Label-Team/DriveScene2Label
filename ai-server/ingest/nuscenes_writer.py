@@ -4,15 +4,22 @@ The caller has already written the image and .bin files at the relative paths gi
 uuid5 of (scene, table, key), so converting the same input twice gives byte-identical tables.
 
 Conventions (docs/superpowers/specs/2026-12-01-sensor-input-design.md):
-- ego frame = LIDAR_TOP frame, so LIDAR_TOP's calibrated_sensor is the identity;
+- records are given in the LiDAR (rig) frame: poses are world <- LiDAR, cameras are calibrated against the LiDAR;
+- the written ego frame is the LiDAR frame moved down to the ground (lidar_height_m), so LIDAR_TOP's calibration
+  is [0, 0, h] with no rotation. VESPA's ground filter searches around z = -h in the LiDAR frame
+  (src/pointcloud/remove_ground.py), so h must be the LiDAR's real height above the road;
 - LIDAR_TOP sample_data chains every sweep (VESPA follows `next`); sweeps belong to the next keyframe's sample,
   as in nuScenes; sweeps before the first or after the last keyframe are not written;
 - camera sample_data exist only at keyframes;
-- annotation tables are empty and one map record covers the log (nuscenes-devkit links every log to a map).
+- annotation tables are empty and one map record covers the log (nuscenes-devkit links every log to a map); its
+  file is a 1x1 PNG because Spring resolves every map and sample_data filename to an existing file;
+- the version folder must be v1.0-mini or v1.0-trainval (Spring upload, VespaService and VESPA's loader).
 """
 import json
 import re
+import struct
 import uuid
+import zlib
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -24,6 +31,19 @@ from .model import IngestError, quaternion
 LIDAR = "LIDAR_TOP"
 SCENE_NAME = re.compile(r"^scene-[0-9]{4}$")  # schemas/auto_label.py accepts only this form
 DEFAULT_SCENE = "scene-0001"
+VERSIONS = ("v1.0-mini", "v1.0-trainval")
+DEFAULT_VERSION = "v1.0-trainval"
+
+
+def _png_1x1():
+    """A valid 1x1 grey PNG (signature, IHDR, IDAT, IEND with CRCs)."""
+    chunk = lambda kind, data: (struct.pack(">I", len(data)) + kind + data
+                                + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(b"\x00\x00")) + chunk(b"IEND", b""))
+
+
+_BLANK_PNG = _png_1x1()
 _NS = uuid.UUID("6f1d2c3e-6b0a-4e55-9d7e-1f6a2b3c4d5e")
 
 
@@ -31,7 +51,7 @@ _NS = uuid.UUID("6f1d2c3e-6b0a-4e55-9d7e-1f6a2b3c4d5e")
 class SweepRecord:
     timestamp_us: int
     bin_relpath: str
-    ego_pose: np.ndarray      # world <- ego at timestamp_us
+    ego_pose: np.ndarray      # world <- LiDAR at timestamp_us
     is_key_frame: bool
 
 
@@ -43,7 +63,7 @@ class CameraRecord:
     width: int
     height: int
     K: np.ndarray
-    ego_pose: np.ndarray      # world <- ego at the image time
+    ego_pose: np.ndarray      # world <- LiDAR at the image time
 
 
 @dataclass
@@ -53,6 +73,7 @@ class SceneRecords:
     cameras: dict             # channel -> CameraCalib whose K/width/height describe the written images
     sweeps: list              # SweepRecord in time order
     keyframe_cameras: list    # per keyframe (same order as the key sweeps): [CameraRecord]
+    lidar_height_m: float = 0.0   # LiDAR (rig) origin above the ground
 
 
 def _pose_row(token, timestamp, m):
@@ -62,6 +83,8 @@ def _pose_row(token, timestamp, m):
 
 def write_scene(out_root, version, records, manifest):
     out_root, scene = Path(out_root), records.scene_name
+    if version not in VERSIONS:
+        raise IngestError("INGEST_VERSION", f"version {version!r} must be one of {VERSIONS} (Spring upload, VESPA)")
     if not SCENE_NAME.match(scene):
         raise IngestError("INGEST_SCENE_NAME", f"scene name {scene!r} must look like scene-0001 (auto-label API)")
     tok = lambda table, key: uuid.uuid5(_NS, f"{scene}/{table}/{key}").hex
@@ -75,18 +98,26 @@ def write_scene(out_root, version, records, manifest):
     date = datetime.fromtimestamp(first / 1e6, tz=timezone.utc).strftime("%Y-%m-%d")
     log = [{"token": log_token, "logfile": scene, "vehicle": "user", "date_captured": date,
             "location": records.log_location}]
-    maps = [{"token": tok("map", 0), "log_tokens": [log_token], "category": "semantic_prior", "filename": ""}]
+    map_file = f"maps/{scene}-blank.png"
+    (out_root / "maps").mkdir(parents=True, exist_ok=True)
+    (out_root / map_file).write_bytes(_BLANK_PNG)
+    maps = [{"token": tok("map", 0), "log_tokens": [log_token], "category": "semantic_prior", "filename": map_file}]
+    h = float(records.lidar_height_m)
+    ego_from_lidar = np.eye(4)
+    ego_from_lidar[2, 3] = h
+    lidar_from_ego = np.linalg.inv(ego_from_lidar)
 
     channels = [LIDAR] + sorted(records.cameras)
     sensor = [{"token": tok("sensor", c), "channel": c, "modality": "lidar" if c == LIDAR else "camera"}
               for c in channels]
     calibrated = [{"token": tok("calib", LIDAR), "sensor_token": tok("sensor", LIDAR),
-                   "translation": [0, 0, 0], "rotation": [1, 0, 0, 0], "camera_intrinsic": []}]
+                   "translation": [0, 0, h] if h else [0, 0, 0], "rotation": [1, 0, 0, 0], "camera_intrinsic": []}]
     for c in sorted(records.cameras):
+        m = ego_from_lidar @ records.cameras[c].ego_from_camera()
         cam = records.cameras[c]
         calibrated.append({"token": tok("calib", c), "sensor_token": tok("sensor", c),
-                           "translation": [float(v) for v in cam.translation],
-                           "rotation": [float(v) for v in cam.rotation],
+                           "translation": [float(v) for v in m[:3, 3]],
+                           "rotation": quaternion(m[:3, :3]),
                            "camera_intrinsic": np.asarray(cam.K, dtype=float).tolist()})
 
     sample_tokens = [tok("sample", k.timestamp_us) for k in keys]
@@ -104,7 +135,7 @@ def write_scene(out_root, version, records, manifest):
     for i, s in enumerate(sweeps):
         owner = sample_tokens[int(np.searchsorted(key_times, s.timestamp_us))]
         pose_token = tok("ego", f"{LIDAR}/{s.timestamp_us}")
-        ego_pose.append(_pose_row(pose_token, s.timestamp_us, s.ego_pose))
+        ego_pose.append(_pose_row(pose_token, s.timestamp_us, s.ego_pose @ lidar_from_ego))
         sample_data.append({"token": lidar_tokens[i], "sample_token": owner, "ego_pose_token": pose_token,
                             "calibrated_sensor_token": tok("calib", LIDAR), "timestamp": int(s.timestamp_us),
                             "fileformat": "pcd", "is_key_frame": bool(s.is_key_frame), "height": 0, "width": 0,
@@ -115,7 +146,7 @@ def write_scene(out_root, version, records, manifest):
         tokens = [tok("sd", f"{c}/{r.timestamp_us}") for r in recs]
         for i, (r, t) in enumerate(zip(recs, tokens)):
             pose_token = tok("ego", f"{c}/{r.timestamp_us}")
-            ego_pose.append(_pose_row(pose_token, r.timestamp_us, r.ego_pose))
+            ego_pose.append(_pose_row(pose_token, r.timestamp_us, r.ego_pose @ lidar_from_ego))
             sample_data.append({"token": t, "sample_token": sample_tokens[i], "ego_pose_token": pose_token,
                                 "calibrated_sensor_token": tok("calib", c), "timestamp": int(r.timestamp_us),
                                 "fileformat": "jpg", "is_key_frame": True, "height": int(r.height),
@@ -129,6 +160,6 @@ def write_scene(out_root, version, records, manifest):
               "category": [], "instance": [], "visibility": [], "attribute": [], "sample_annotation": []}
     for name, rows in tables.items():
         (meta / f"{name}.json").write_text(json.dumps(rows, indent=0))
-    (out_root / "ingest.json").write_text(json.dumps(dict(manifest, scene=scene, version=version,
+    (out_root / "ingest.json").write_text(json.dumps(dict(manifest, scene=scene, version=version, lidar_height_m=h,
                                                           keyframes=len(samples), sweeps=len(sweeps)), indent=2))
     return meta

@@ -147,7 +147,7 @@ nuScenes 형식이 아닌 사용자 데이터를 VESPA와 Spring importer가 읽
 
 입력 폴더:
 ```
-rig.json                                  카메라 K·dist·크기·extrinsic(카메라→LiDAR, [w,x,y,z]), lidar, camera_height_m
+rig.json                                  카메라 K·dist·크기·extrinsic(카메라→LiDAR, [w,x,y,z]), lidar, lidar_height_m(선택), camera_height_m
 images/<CHANNEL>/<timestamp_us>.jpg       카메라별 프레임
 lidar/<timestamp_us>.(bin|pcd|npy)        LiDAR 스캔(x 앞, y 왼쪽, z 위, m)
 poses.json                                선택: [{timestamp_us, translation, rotation}] world←LiDAR. 없으면 KISS-ICP
@@ -162,7 +162,8 @@ python tools/export_user_format.py --data-root ../v1.0-mini --version v1.0-mini 
 ```
 
 - 키프레임은 LiDAR 시각 기준 2 Hz 격자. 칸마다 반 주기(250 ms) 안에서 모든 카메라 사진이 ±50 ms 안에 있는 첫 스캔을 고른다. 없으면 그 칸은 버린다.
-- ego 좌표계는 LiDAR 좌표계와 같다(`LIDAR_TOP` 보정은 항등). 키프레임 사이 sweep도 모두 체인에 넣는다.
+- ego 원점은 LiDAR 바로 아래 지면이다. `LIDAR_TOP` 보정은 `[0,0,h]`이고, h는 rig.json `lidar_height_m`이나 도로면 추정값이다. VESPA 지면 제거가 z = -h 주변을 지면으로 찾기 때문이다. 키프레임 사이 sweep도 모두 체인에 넣는다.
+- version은 `v1.0-trainval`(기본) 또는 `v1.0-mini`, scene 이름은 `scene-NNNN`이다(Spring 업로드·VESPA 제약). 출력 폴더는 비어 있어야 한다.
 - 사진에 왜곡 계수가 있으면 펴고, 긴 변이 1920 px를 넘으면 줄인다. K도 같은 변환으로 바꾼다.
 - 출력: `<version>/` 13개 테이블(라벨 테이블은 빈 배열), `samples/`, `sweeps/`, `ingest.json`, `ingest_overlay/<CHANNEL>.png`(LiDAR 투영 확인용, zip에는 포함하지 않음).
 
@@ -177,6 +178,7 @@ python tools/eval_converted.py --data-root ../v1.0-mini --version v1.0-mini --sc
 - 폴더에 `lidar/`가 없고 rig.json의 `"lidar": null`이다. pose 카메라는 10 Hz 이상이어야 하고, 아니면 GPU를 쓰기 전에 `INGEST_FRAME_RATE_LOW`로 거절한다.
 - UniDepth V2(CC BY-NC, 학업용)로 깊이를, DROID-SLAM RGB-D로 pose를 구한다. 키프레임(2 Hz)마다 가짜 `LIDAR_TOP`(stride 8, 1~40 m, 깊이 경계 제거)을 만든다. 환경 설치는 `ingest/gpu/README.md`를 따른다.
 - `camera_height_m`와 도로면 높이를 비교한 스케일 검사 결과를 `ingest.json.scale_check`에 남긴다(보정은 하지 않음).
+- WORLD는 첫 키프레임의 rig 프레임(z-up)이다. rig 원점의 지면 높이는 `camera_height_m - pose 카메라 z`로 정한다.
 - runner는 `ingest.json`의 `input_kind=camera_only`를 보고 `remove_ground.acc_M`를 2로 바꾸고, 결과 `meta.use_lidar=false`와 `sensor-setup.json.ingest`를 남긴다.
 - scene 이름은 auto-label API 형식(`scene-0001`)이어야 한다. 중간 파일은 `<OUT>_work`에 남고 zip에는 들어가지 않는다.
 - 한계: 먼 거리 위치, 정지/이동 판단, 속도, 카메라 간 병합은 실제 LiDAR보다 믿기 어렵다.

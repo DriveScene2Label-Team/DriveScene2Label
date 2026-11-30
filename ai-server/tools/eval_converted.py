@@ -1,7 +1,7 @@
 """Measure a converted scene (ingest/) against the nuScenes scene it was exported from.
 
   python tools/eval_converted.py --data-root ../v1.0-mini --version v1.0-mini --scene scene-0061 \
-      --converted OUT_DIR [--converted-version v1.0-user] [--result RUN.json] [--reference REF_RUN.json] [--out eval.json]
+      --converted OUT_DIR [--converted-version v1.0-trainval] [--result RUN.json] [--reference REF_RUN.json] [--out eval.json]
 
 Prints and writes (eval.json):
 - ego pose ATE of the converted keyframes vs nuScenes (after aligning the first keyframe; DROID-SLAM's world is its
@@ -115,7 +115,7 @@ def main():
     ap.add_argument("--version", required=True)
     ap.add_argument("--scene", required=True)
     ap.add_argument("--converted", required=True)
-    ap.add_argument("--converted-version", default="v1.0-user")
+    ap.add_argument("--converted-version", default="v1.0-trainval")
     ap.add_argument("--result")
     ap.add_argument("--reference")
     ap.add_argument("--out")

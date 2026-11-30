@@ -152,7 +152,7 @@ def apply_to_config(config, setup):
     return before
 
 
-CAMERA_ONLY_ACC_M = 2  # pseudo LiDAR exists only at 2 Hz keyframes: acc_M 5 would accumulate +-2.5 s instead of +-0.25 s
+CAMERA_ONLY_ACC_M = 2  # pseudo LiDAR exists only at 2 Hz keyframes: acc_M 5 would accumulate +-2.5 s, 2 gives +-1 s
 
 
 def read_ingest_manifest(data_root, scene_name):

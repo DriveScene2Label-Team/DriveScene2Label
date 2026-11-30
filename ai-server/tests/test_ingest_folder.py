@@ -89,3 +89,16 @@ def test_lidar_required_when_rig_declares_it(tmp_path):
     with pytest.raises(IngestError) as e:
         read_folder(make(tmp_path, rig(), {"CAM_FRONT": [1]}))
     assert e.value.code == "INGEST_LIDAR_MISSING"
+
+
+def test_duplicate_timestamp_rejected(tmp_path):
+    make(tmp_path, rig(), {"CAM_FRONT": [1]}, [1000])
+    (tmp_path / "lidar" / "1000.pcd").write_bytes(b"")
+    with pytest.raises(IngestError) as e:
+        read_folder(tmp_path)
+    assert e.value.code == "INGEST_BAD_TIMESTAMP"
+
+
+def test_lidar_height_read_from_rig(tmp_path):
+    doc = dict(rig(), lidar_height_m=1.84)
+    assert read_folder(make(tmp_path, doc, {"CAM_FRONT": [1]}, [1])).rig.lidar_height_m == 1.84

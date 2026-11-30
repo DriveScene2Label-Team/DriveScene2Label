@@ -20,7 +20,9 @@
 ### 공통 출력 (nuScenes 형식)
 - Spring importer가 읽는 13개 테이블(log, map, scene, sample, sensor, calibrated_sensor, ego_pose, sample_data, category, instance, visibility, attribute, sample_annotation)을 모두 만든다. 정답 라벨 관련 테이블은 빈 배열로 둔다.
 - 키프레임은 2 Hz다. 키프레임 사이 LiDAR sweep도 넣는다. VESPA 로더는 `LIDAR_TOP`의 next 체인을 따라간다.
-- 차량(ego) 좌표계는 LiDAR 좌표계와 같게 둔다. 따라서 `LIDAR_TOP` calibrated_sensor는 항등 변환이고, 카메라 extrinsic은 카메라→LiDAR 변환이다. ②에서는 rig 원점에 가상 `LIDAR_TOP`을 둔다.
+- 사용자 입력은 LiDAR(②에서는 rig) 좌표계 기준이다. 출력 ego 원점은 그 원점 바로 아래 지면에 둔다. `LIDAR_TOP` calibrated_sensor는 `[0, 0, h]`(회전 없음)이고 h는 LiDAR(rig 원점)의 지면 위 높이다. VESPA 지면 제거가 LiDAR 좌표계에서 z = -h 주변 ±1 m를 지면 후보로 쓰기 때문이다(`remove_ground.py`). h는 rig.json `lidar_height_m`(①)이나 `camera_height_m - pose 카메라 z`(②)로 정하고, 없으면 도로면으로 추정한다. ②에서는 rig 원점에 가상 `LIDAR_TOP`을 둔다. (2026-12-01 교차 검증 C1로 변경: 처음 설계는 항등 보정이었다.)
+- version 폴더는 `v1.0-mini` 또는 `v1.0-trainval`이어야 한다(Spring 업로드·VespaService·VESPA 로더). 기본값은 `v1.0-trainval`이다. scene 이름은 `scene-NNNN` 형식이다.
+- ②의 WORLD는 첫 키프레임의 rig 프레임(z-up)이다. DROID-SLAM의 world(첫 카메라 프레임)를 그대로 쓰지 않는다.
 - 사진: 왜곡 계수가 있으면 펴고 새 K를 저장한다. 긴 변이 1920 px를 넘으면 비율을 유지한 채 줄이고 K도 같은 배율로 바꾼다.
 - LiDAR: float32 `x, y, z, intensity, ring`(N×5) .bin. 축은 x 앞, y 왼쪽, z 위이고 단위는 m다. ring이 없으면 0으로 채운다.
 - 변환 결과에는 `ingest.json`(입력 종류, 깊이 모델, pose 출처, 사진 크기 변경 배율)을 남긴다.
@@ -31,6 +33,7 @@
 <root>/images/<CHANNEL>/<timestamp_us>.jpg
 <root>/lidar/<timestamp_us>.(bin|pcd|npy)   # ②에는 없음
 <root>/poses.json                    # 선택: [{timestamp_us, translation[3], rotation[w,x,y,z]}] (LiDAR 프레임 기준 world pose)
+                                     # rig.json에 선택 "lidar_height_m": LiDAR의 지면 위 높이(m), 없으면 도로면으로 추정
 ```
 `rig.json`:
 ```json
@@ -40,7 +43,7 @@
  "lidar": {"channel": "LIDAR_TOP"} | null,
  "camera_height_m": 1.51 | null}
 ```
-`camera_height_m`은 pose 추정에 쓰는 카메라(기본 첫 번째 카메라)의 지면 위 높이(m)이고, ②의 스케일 검사에만 쓴다. 카메라 translation과 rotation은 카메라 좌표계(x 오른쪽, y 아래, z 앞)를 ego(=LiDAR, ②에서는 rig) 좌표계로 옮기는 변환이다. nuScenes calibrated_sensor와 같은 규약을 따른다.
+`camera_height_m`은 pose 추정에 쓰는 카메라(기본 첫 번째 카메라)의 지면 위 높이(m)이고, ②의 스케일 검사에만 쓴다. 카메라 translation과 rotation은 카메라 좌표계(x 오른쪽, y 아래, z 앞)를 LiDAR(②에서는 rig) 좌표계로 옮기는 변환이다. nuScenes calibrated_sensor와 같은 규약을 따른다.
 
 ### ① 세부
 - 시간 동기화: LiDAR 스캔을 기준으로 2 Hz 키프레임을 고른다. 카메라마다 ±50 ms 안에서 가장 가까운 사진을 짝짓고, 없으면 그 키프레임은 버린다(카메라 구성은 모든 키프레임에서 같아야 함).

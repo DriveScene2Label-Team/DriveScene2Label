@@ -30,7 +30,8 @@ env_check() {
     echo "-- $py"; "$py" -c "import sys, torch; print(sys.version.split()[0], 'torch', torch.__version__, 'cuda', torch.version.cuda, 'gpu', torch.cuda.is_available() and torch.cuda.get_device_name())"
   done
   "$AI_PYTHON" -c "import kiss_icp, nuscenes; print('kiss-icp', kiss_icp.__version__)"
-  echo "DROID_SLAM_DIR=${DROID_SLAM_DIR:-unset}"; ls "${DROID_SLAM_DIR:-/nonexistent}/droid.pth"
+  echo "DROID_SLAM_DIR=${DROID_SLAM_DIR:-unset}"
+  ls "${DROID_WEIGHTS:-${DROID_SLAM_DIR:-/nonexistent}/droid.pth}" || echo "warning: DROID-SLAM weights not found (camera step will fail)"
 }
 
 tests() {

@@ -75,6 +75,7 @@ class Rig:
     cameras: dict
     lidar_channel: str | None
     camera_height_m: float | None
+    lidar_height_m: float | None = None   # LiDAR (rig origin) height above the road; estimated when missing
 
 
 @dataclass

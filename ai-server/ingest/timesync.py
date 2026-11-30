@@ -19,7 +19,7 @@ class Keyframe:
     images: dict            # channel -> (timestamp_us, Path)
 
 
-def select_keyframes(lidar_ts, images, hz=2.0, tol_us=50_000):
+def select_keyframes(lidar_ts, images, hz=2.0, tol_us=50_000, min_keyframes=1):
     ref = sorted(int(t) for t in lidar_ts)
     period = int(round(1_000_000 / hz))
     stamps = {c: np.array([t for t, _ in files], dtype=np.int64) for c, files in images.items()}
@@ -58,4 +58,7 @@ def select_keyframes(lidar_ts, images, hz=2.0, tol_us=50_000):
         raise IngestError("INGEST_NO_KEYFRAMES",
                           f"No keyframe has an image from every camera within {tol_us / 1000:.0f} ms "
                           f"({dropped} candidates dropped).")
+    if len(keyframes) < min_keyframes:
+        raise IngestError("INGEST_TOO_SHORT", f"{len(keyframes)} keyframes; VESPA needs at least {min_keyframes} "
+                          "(it accumulates frames on both sides of each keyframe)")
     return keyframes

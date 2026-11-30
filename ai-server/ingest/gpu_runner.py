@@ -7,6 +7,7 @@ subprocess of its own interpreter (UNIDEPTH_PYTHON, DROID_PYTHON). Files are the
   <depth_dir>/<id>.npz   depth float16 H x W in metres, optional conf
   poses.json   [{"id", "timestamp_us", "T_world_cam": 4x4}] for the frames DROID-SLAM returns
 """
+import hashlib
 import json
 import os
 import subprocess
@@ -41,17 +42,31 @@ def run_unidepth(frames, out_dir, python=None, script=None, model="unidepth-v2-v
     python = _python(python, "UNIDEPTH_PYTHON")
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    todo = [f for f in frames if not (out_dir / f"{f['id']}.npz").exists()]  # resume after a crash
+    # Resume after a crash, but only for frames whose image and K are unchanged (the same id can come back with a
+    # new calibration or a re-exported image).
+    sig_file = out_dir / "signatures.json"
+    known = json.loads(sig_file.read_text()) if sig_file.exists() else {}
+    sigs = {f["id"]: _signature(f) for f in frames}
+    todo = [f for f in frames if known.get(f["id"]) != sigs[f["id"]] or not (out_dir / f"{f['id']}.npz").exists()]
+    for f in todo:
+        (out_dir / f"{f['id']}.npz").unlink(missing_ok=True)
     if todo:
         listing = out_dir / "frames.json"
         listing.write_text(json.dumps(todo))
         _run([python, script or GPU_DIR / "unidepth_infer.py", "--list", listing, "--out", out_dir, "--model", model],
              "UniDepth")
+    sig_file.write_text(json.dumps(dict(known, **sigs)))
     paths = {f["id"]: out_dir / f"{f['id']}.npz" for f in frames}
     missing = [i for i, p in paths.items() if not p.exists()]
     if missing:
         raise IngestError("INGEST_GPU_FAILED", f"UniDepth wrote no depth for {missing[:5]}")
     return paths
+
+
+def _signature(frame):
+    image = Path(frame["image"])
+    digest = hashlib.sha1(image.read_bytes()).hexdigest() if image.exists() else None
+    return json.dumps([frame["K"], frame["width"], frame["height"], digest])
 
 
 def load_depth(path):

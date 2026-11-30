@@ -87,3 +87,12 @@ def test_rig_poses_interpolate_and_drop():
 def test_rig_pose_removes_camera_extrinsic():
     (m,) = rig_poses([(0, np.eye(4))], CAM, [0])
     assert np.allclose(m[:3, 3], [-1.7, 0, -1.5])
+
+
+def test_depth_recomputed_when_frame_changes(tmp_path):
+    fake = script(tmp_path, "u.py", FAKE_UNIDEPTH)
+    run_unidepth(FRAMES, tmp_path / "depth", python=sys.executable, script=fake)
+    changed = [dict(f, K=[[400.0, 0, 5], [0, 400.0, 5], [0, 0, 1]]) for f in FRAMES]
+    paths = run_unidepth(changed, tmp_path / "depth", python=sys.executable, script=fake)
+    depth, _ = load_depth(paths["f0"])
+    assert np.allclose(depth, 4.0)   # not the cached 2.0 from the first K
