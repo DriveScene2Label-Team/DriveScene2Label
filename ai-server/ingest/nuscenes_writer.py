@@ -1,0 +1,129 @@
+"""Write the nuScenes metadata tables for one converted scene.
+
+The caller has already written the image and .bin files at the relative paths given in the records. Tokens are
+uuid5 of (scene, table, key), so converting the same input twice gives byte-identical tables.
+
+Conventions (docs/superpowers/specs/2026-12-01-sensor-input-design.md):
+- ego frame = LIDAR_TOP frame, so LIDAR_TOP's calibrated_sensor is the identity;
+- LIDAR_TOP sample_data chains every sweep (VESPA follows `next`); sweeps belong to the next keyframe's sample,
+  as in nuScenes; sweeps before the first or after the last keyframe are not written;
+- camera sample_data exist only at keyframes;
+- annotation tables are empty and one map record covers the log (nuscenes-devkit links every log to a map).
+"""
+import json
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+
+from .model import quaternion
+
+LIDAR = "LIDAR_TOP"
+_NS = uuid.UUID("6f1d2c3e-6b0a-4e55-9d7e-1f6a2b3c4d5e")
+
+
+@dataclass
+class SweepRecord:
+    timestamp_us: int
+    bin_relpath: str
+    ego_pose: np.ndarray      # world <- ego at timestamp_us
+    is_key_frame: bool
+
+
+@dataclass
+class CameraRecord:
+    channel: str
+    timestamp_us: int
+    jpg_relpath: str
+    width: int
+    height: int
+    K: np.ndarray
+    ego_pose: np.ndarray      # world <- ego at the image time
+
+
+@dataclass
+class SceneRecords:
+    scene_name: str
+    log_location: str
+    cameras: dict             # channel -> CameraCalib whose K/width/height describe the written images
+    sweeps: list              # SweepRecord in time order
+    keyframe_cameras: list    # per keyframe (same order as the key sweeps): [CameraRecord]
+
+
+def _pose_row(token, timestamp, m):
+    return {"token": token, "timestamp": int(timestamp),
+            "rotation": quaternion(m[:3, :3]), "translation": [float(v) for v in m[:3, 3]]}
+
+
+def write_scene(out_root, version, records, manifest):
+    out_root, scene = Path(out_root), records.scene_name
+    tok = lambda table, key: uuid.uuid5(_NS, f"{scene}/{table}/{key}").hex
+    keys = [s for s in records.sweeps if s.is_key_frame]
+    if not keys or len(keys) != len(records.keyframe_cameras):
+        raise ValueError(f"{len(keys)} key sweeps but {len(records.keyframe_cameras)} keyframe camera sets")
+    first, last = keys[0].timestamp_us, keys[-1].timestamp_us
+    sweeps = [s for s in records.sweeps if first <= s.timestamp_us <= last]
+
+    log_token, scene_token = tok("log", 0), tok("scene", 0)
+    date = datetime.fromtimestamp(first / 1e6, tz=timezone.utc).strftime("%Y-%m-%d")
+    log = [{"token": log_token, "logfile": scene, "vehicle": "user", "date_captured": date,
+            "location": records.log_location}]
+    maps = [{"token": tok("map", 0), "log_tokens": [log_token], "category": "semantic_prior", "filename": ""}]
+
+    channels = [LIDAR] + sorted(records.cameras)
+    sensor = [{"token": tok("sensor", c), "channel": c, "modality": "lidar" if c == LIDAR else "camera"}
+              for c in channels]
+    calibrated = [{"token": tok("calib", LIDAR), "sensor_token": tok("sensor", LIDAR),
+                   "translation": [0, 0, 0], "rotation": [1, 0, 0, 0], "camera_intrinsic": []}]
+    for c in sorted(records.cameras):
+        cam = records.cameras[c]
+        calibrated.append({"token": tok("calib", c), "sensor_token": tok("sensor", c),
+                           "translation": [float(v) for v in cam.translation],
+                           "rotation": [float(v) for v in cam.rotation],
+                           "camera_intrinsic": np.asarray(cam.K, dtype=float).tolist()})
+
+    sample_tokens = [tok("sample", k.timestamp_us) for k in keys]
+    samples = [{"token": t, "timestamp": int(k.timestamp_us), "scene_token": scene_token,
+                "prev": sample_tokens[i - 1] if i else "",
+                "next": sample_tokens[i + 1] if i + 1 < len(keys) else ""}
+               for i, (t, k) in enumerate(zip(sample_tokens, keys))]
+    scene_rows = [{"token": scene_token, "log_token": log_token, "nbr_samples": len(samples),
+                   "first_sample_token": sample_tokens[0], "last_sample_token": sample_tokens[-1],
+                   "name": scene, "description": manifest.get("input_kind", "user upload")}]
+
+    ego_pose, sample_data = [], []
+    key_times = np.array([k.timestamp_us for k in keys], dtype=np.int64)
+    lidar_tokens = [tok("sd", f"{LIDAR}/{s.timestamp_us}") for s in sweeps]
+    for i, s in enumerate(sweeps):
+        owner = sample_tokens[int(np.searchsorted(key_times, s.timestamp_us))]
+        pose_token = tok("ego", f"{LIDAR}/{s.timestamp_us}")
+        ego_pose.append(_pose_row(pose_token, s.timestamp_us, s.ego_pose))
+        sample_data.append({"token": lidar_tokens[i], "sample_token": owner, "ego_pose_token": pose_token,
+                            "calibrated_sensor_token": tok("calib", LIDAR), "timestamp": int(s.timestamp_us),
+                            "fileformat": "pcd", "is_key_frame": bool(s.is_key_frame), "height": 0, "width": 0,
+                            "filename": s.bin_relpath, "prev": lidar_tokens[i - 1] if i else "",
+                            "next": lidar_tokens[i + 1] if i + 1 < len(sweeps) else ""})
+    for c in sorted(records.cameras):
+        recs = [next(r for r in kf if r.channel == c) for kf in records.keyframe_cameras]
+        tokens = [tok("sd", f"{c}/{r.timestamp_us}") for r in recs]
+        for i, (r, t) in enumerate(zip(recs, tokens)):
+            pose_token = tok("ego", f"{c}/{r.timestamp_us}")
+            ego_pose.append(_pose_row(pose_token, r.timestamp_us, r.ego_pose))
+            sample_data.append({"token": t, "sample_token": sample_tokens[i], "ego_pose_token": pose_token,
+                                "calibrated_sensor_token": tok("calib", c), "timestamp": int(r.timestamp_us),
+                                "fileformat": "jpg", "is_key_frame": True, "height": int(r.height),
+                                "width": int(r.width), "filename": r.jpg_relpath,
+                                "prev": tokens[i - 1] if i else "", "next": tokens[i + 1] if i + 1 < len(recs) else ""})
+
+    meta = out_root / version
+    meta.mkdir(parents=True, exist_ok=True)
+    tables = {"log": log, "map": maps, "scene": scene_rows, "sample": samples, "sensor": sensor,
+              "calibrated_sensor": calibrated, "ego_pose": ego_pose, "sample_data": sample_data,
+              "category": [], "instance": [], "visibility": [], "attribute": [], "sample_annotation": []}
+    for name, rows in tables.items():
+        (meta / f"{name}.json").write_text(json.dumps(rows, indent=0))
+    (out_root / "ingest.json").write_text(json.dumps(dict(manifest, scene=scene, version=version,
+                                                          keyframes=len(samples), sweeps=len(sweeps)), indent=2))
+    return meta
