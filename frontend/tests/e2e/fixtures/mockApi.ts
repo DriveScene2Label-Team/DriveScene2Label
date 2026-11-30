@@ -392,7 +392,7 @@ export async function installMockApi(page: Page, opts: MockOptions = {}): Promis
         return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-disposition': `attachment; filename="${sc.name}-job-${jobId}-v${version}-labels.json"` }, body });
       }
       if (action === 'blueprint' && req.method() === 'POST') {
-        const bytes = readFileSync(new URL('../../../public/rerun-blueprints/gt1-pred1-names1.rbl', import.meta.url));
+        const bytes = readFileSync(new URL('../../../public/rerun-blueprints/gt1-pred1-names1-cmp1.rbl', import.meta.url));
         return route.fulfill({ status: 200, contentType: 'application/octet-stream', body: bytes });
       }
       const sc = (Number(jobId) === 77 ? SCENES[1] : SCENES[0])!;

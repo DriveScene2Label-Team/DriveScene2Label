@@ -126,7 +126,7 @@ export function SceneCard({ data, picking, picked, onPick }: Props) {
       {picking ? (
         <button type="button" className="card-hit" aria-pressed={picked} aria-label={label} onClick={onPick}>{inner}</button>
       ) : (
-        <Link className="card-hit" to={href} aria-label={`${name} 열기. ${hit ? `${matchSpeech(hit)}. ` : ''}${description}`}>{inner}</Link>
+        <Link className="card-hit" to={href} tabIndex={0} aria-label={`${name} 열기. ${hit ? `${matchSpeech(hit)}. ` : ''}${description}`}>{inner}</Link>
       )}
     </article>
   );

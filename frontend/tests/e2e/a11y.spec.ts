@@ -11,7 +11,7 @@ const ws = (sceneId: number, extra = '') => `/scenes/${sceneId}?dataset=${DATASE
  * WebKit follows Safari's default ("Press Tab to highlight each item" off): Tab skips links/buttons and Option+Tab
  * moves through every element. Use the key a Safari keyboard user would press.
  */
-const nextKey = (page: Page) => (page.context().browser()?.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab');
+const nextKey = (page: Page) => (process.platform !== 'win32' && page.context().browser()?.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab');
 
 async function tabUntil(page: Page, match: (el: { name: string; tag: string }) => boolean, max = 60) {
   for (let i = 0; i < max; i++) {
