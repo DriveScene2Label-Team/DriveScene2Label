@@ -1,10 +1,49 @@
 # DriveScene2Label
 
-nuScenes 원본을 올리고, 주행 씬을 찾아 **선택한 씬의 3D 라벨을 생성·확인·수정하는 웹 애플리케이션**입니다. CLIP 자연어 검색, 6개 카메라와 LiDAR 3D 작업대, VESPA 자동 라벨링, 객체 기준 후처리와 편집 이력을 제공합니다.
+DriveScene2Label은 **주행 장면을 올리면 차량·보행자 같은 물체의 위치, 크기, 방향을 3D 박스로 표시해 주는 라벨링 도구**입니다. 팀원은 브라우저에서 장면을 찾아 자동으로 생성한 박스를 검토·수정하고, 결과를 JSON으로 내려받을 수 있습니다. 실측 LiDAR가 있는 nuScenes 데이터와 카메라 보정값·촬영 시각이 있는 연속 이미지 ZIP을 지원합니다.
 
-**서울 AWS에 접속하려면** GitHub Actions의 `AWS environment`에서 `release-version` → `status`를 실행하고 `recovery.public_url`을 연다. 전체 환경을 보관한 뒤에는 `start`로 웹을 다시 만들기 때문에 로그인 주소가 바뀔 수 있다. [서울 환경 상태 확인](https://github.com/DriveScene2Label-Team/DriveScene2Label/actions/workflows/aws-environment.yml) · [기동·보관 방법과 비용](docs/seoul-camera-labeling.md#운영과-중지)
+## 왜 서울 AWS에서 실행하나요?
 
-서울 L4에서 원본 카메라 ZIP을 올려 UniDepth·DROID-SLAM·VESPA 8class를 실행했다. 4초 합성 영상에서 8개 키프레임과 17개 박스를 저장하고 Fargate와 EKS에서 같은 결과를 조회했다. [카메라 업로드와 실측 결과](docs/seoul-camera-labeling.md) · [API 명세](README_API.md) · [구조·병목 분석](docs/architecture-and-measurement-2026-11-12.md)
+라벨을 **자동으로 만들 때**는 GPU가 필요하고, 저장된 라벨을 **조회·편집할 때**는 GPU를 쉬게 할 수 있습니다. 서울에 팀이 공유하는 GPU 한 대를 두면 팀원 각자의 PC에 모델을 설치할 필요가 없습니다. 웹과 GPU의 전원을 따로 관리하고, 시연 사이에는 서버를 내리면서 입력 파일과 편집 이력을 보관할 수 있습니다.
+
+### 시연 요청 한 건이 지나가는 경로
+
+```mermaid
+flowchart TD
+    User["팀원 브라우저"] --> Web["HTTPS 로드밸런서 · 로그인 프록시"]
+    Web <-->|팀 로그인| Auth["Cognito"]
+    Web --> App["ECS Fargate · 웹과 Spring API"]
+    subgraph GpuHost["GPU EC2 한 대 · NVIDIA L4"]
+        Camera["카메라 서비스 · RabbitMQ"] --> Convert["UniDepth · DROID-SLAM"]
+        Vespa["VESPA 8class"]
+    end
+    App -->|카메라 원본 ZIP| Camera
+    Convert -->|변환한 nuScenes ZIP| App
+    App -->|등록된 장면 라벨링| Vespa
+    App <-->|데이터셋 파일| S3["S3 · 파일 저장소"]
+    Vespa -->|장면 파일 읽기| S3
+    App <-->|작업·라벨·수정 이력| DB["RDS · PostgreSQL"]
+    EKS["EKS · 같은 앱의 Kubernetes 배포"] <-->|같은 결과 조회| DB
+```
+
+**카메라만 올린 경우** UniDepth V2가 각 픽셀까지의 깊이를 추정하고, DROID-SLAM이 연속 프레임에서 카메라의 이동을 추정합니다. 두 결과와 카메라 보정값으로 가상 점군을 만들어 nuScenes 형식으로 변환합니다. Spring이 변환된 장면을 등록하면 VESPA 8class가 3D 박스를 생성합니다. 실제 LiDAR가 있는 장면은 측정된 점군을 사용합니다. 서울 L4에서 합성 RGB 40장으로 이 과정을 검증해 키프레임 8개에 박스 17개를 저장했고, ECS와 EKS에서 읽은 좌표가 일치했습니다. [입력 예시와 검증 결과](docs/seoul-camera-labeling.md)
+
+| 구성 요소 | 무엇이며, 왜 쓰나요? |
+|---|---|
+| **VPC · 로드밸런서 · Cognito** | VPC는 서비스끼리 사설 주소로 연결되는 네트워크입니다. 팀원은 HTTPS 주소로 들어와 Cognito로 로그인합니다. 모델과 DB는 내부에서 접근하고, S3 파일은 VPC 게이트웨이를 통해 읽습니다. |
+| **ECS · Fargate · EC2** | ECS는 컨테이너의 실행을 관리합니다. 웹과 API는 AWS가 서버를 관리하는 Fargate에서 실행합니다. 모델은 GPU가 장착된 EC2 가상 서버 한 대에서 돌려, 필요할 때만 GPU를 켤 수 있습니다. |
+| **RabbitMQ · GPU 워커** | RabbitMQ는 깊이 추정과 장면 변환을 기다리는 작업 ID를 보관합니다. 워커는 연속한 깊이 작업에서 UniDepth를 재사용하고, 다음 모델에 GPU를 넘깁니다. RabbitMQ는 같은 EC2의 CPU에서 실행합니다. |
+| **S3 · EBS · RDS** | 카메라 업로드에서는 제출한 RGB ZIP을 GPU에 붙은 EBS 디스크에 보관합니다. 사용자가 데이터셋에서 내려받는 파일은 S3에 등록한 **변환 후 nuScenes ZIP**입니다. EBS는 중간 파일과 큐 상태도 보존하고, PostgreSQL은 작업과 박스·수정 이력을 보관합니다. |
+| **EKS** | AWS가 관리하는 Kubernetes에 같은 앱을 배포해, 다른 실행 환경에서도 같은 데이터셋과 라벨을 읽고 쓸 수 있게 했습니다. 공개 웹 요청은 Fargate로 들어가고, PostgreSQL에서 자동 라벨 작업을 가져가는 워커도 Fargate에서만 실행합니다. |
+
+### 시연할 때 켜고, 끝나면 보관하기
+
+| 언제 | GitHub Actions에서 할 일 | 결과 |
+|---|---|---|
+| 시연 전 | **AWS environment → Run workflow**에서 `release-version`, `start`, `gpu=true` 선택 | 같은 GPU EC2·DB를 깨우고 웹·ECS 앱·EKS를 다시 만듭니다. 성공 후 `status`의 `recovery.public_url`에서 이번 시연의 로그인 주소를 확인합니다. |
+| 시연 후 | 같은 워크플로에서 `park` 선택 | 진행 중인 작업을 마치고 GPU·DB는 중지합니다. 웹·로드밸런서·EKS와 CPU 노드는 정리하고 데이터와 모델 이미지는 보존합니다. |
+
+**비용 기준**은 서울 온디맨드·세전 USD입니다. 전체를 730시간 켜면 기본 구성은 약 **$1,182/월**이고, 그중 GPU 서버 한 대가 **$1.20208/시간**입니다. 2026년 12월 2일 보존량 기준으로 `park` 상태의 예상 비용은 **약 $24/월**입니다. 보관 중에는 30분마다 DB 상태를 확인해 AWS가 다시 켠 DB를 중지하며, `start`를 실행하면 이 중지 동작이 해제됩니다. 실제 백업 용량, 요청량, 짧은 재가동 시간에 따라 청구액은 달라집니다. [시연 기동 워크플로](https://github.com/DriveScene2Label-Team/DriveScene2Label/actions/workflows/aws-environment.yml) · [구성별 비용과 보관 방법](docs/seoul-camera-labeling.md) · [AWS 배포 구성](docs/aws-ecs-cicd.md) · [API 명세](README_API.md)
 
 ## 백엔드와 VESPA 모델 서빙
 
@@ -152,7 +191,7 @@ G2는 전체 씬 1쌍이며 전체 데이터셋 정확도나 p95 개선을 입�
 
 11월 12일 새 코드 배포 → 팀 로그인 → 기존 10개 씬 조회를 확인했습니다. 이후 사용자 요청에 따라 **앱 데이터만 초기화**했습니다. DB 덤프를 별도 DB에 실제 복원해 **33개 테이블의 행 수 일치**를 확인했고, **S3 10개 객체의 key·size·ETag와 로컬 캐시·계정은 보존**했습니다. 새 원본 업로드·씬 추론은 사용자가 직접 수행하며 이전 실행의 결과와 구분해 계측합니다.
 
-## 현재 구조
+## 2026년 11월 혼합 배포 구조
 
 ```mermaid
 flowchart TB
@@ -191,7 +230,7 @@ flowchart TB
 
 AWS는 원본·업무 DB 외에 기존 **Cognito, IAM/STS 인증도 사용**합니다. 따라서 “AWS는 S3/RDS 외에는 전혀 사용하지 않는다”는 설명은 정확하지 않습니다. 노트북이 꺼지면 Vercel 화면 파일은 제공되어도 API·GPU 작업은 동작하지 않습니다. RRD와 후처리 파일은 아직 S3에 자동 백업하지 않습니다.
 
-## 배포를 나눈 이유
+## 2026년 11월 혼합 배포를 선택한 이유
 
 **보유 eGPU를 활용하고 팀이 접속할 주소와 원격 원본·DB를 유지하기 위한 시연용 선택**입니다. 전체 AWS보다 단순하거나 항상 빠르기 때문에 고른 구조는 아닙니다. 월 절감액과 전체 성능 우위도 아직 비교 측정하지 않았습니다.
 
