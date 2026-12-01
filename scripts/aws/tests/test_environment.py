@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 import unittest
 from unittest.mock import Mock, patch
+from botocore.exceptions import ClientError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from environment import Environment
@@ -72,6 +73,57 @@ class LifecycleSafetyTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "empty replacement"):
             self.environment.start(with_gpu=False)
         self.environment.deploy_stack.assert_not_called()
+
+    @patch("environment.time.sleep")
+    @patch("environment.time.time", return_value=1000)
+    def test_operator_waits_for_guard_then_acquires_and_releases_own_etag(self, clock, sleep):
+        guard = {"action": "parked-rds-guard", "owner": "a1d60472-0b72-42df-807e-ef145405f35f", "expires": 1060}
+        self.environment.read_control.side_effect = [(guard, "guard"), ({"owner": None}, "released")]
+        self.environment.write_control.return_value = {"ETag": "operator"}
+        with self.environment.lock("start"):
+            self.assertEqual(self.environment.write_control.call_args.kwargs, {"IfMatch": "released"})
+            self.assertEqual(self.environment.write_control.call_args.args[1]["action"], "start")
+        sleep.assert_called_once()
+        self.environment.write_control.assert_called_with("lock", {"owner": None}, IfMatch="operator")
+
+    @patch("environment.time.sleep")
+    @patch("environment.time.time", return_value=1000)
+    def test_expired_guard_takeover_rechecks_winner_after_conditional_race(self, clock, sleep):
+        guard = {"action": "parked-rds-guard", "owner": "a1d60472-0b72-42df-807e-ef145405f35f", "expires": 995}
+        operator = {"action": "park", "owner": "other-operator", "started": "previous"}
+        self.environment.read_control.side_effect = [(guard, "expired"), (operator, "winner")]
+        self.environment.write_control.side_effect = ClientError({"Error": {"Code": "PreconditionFailed"}}, "PutObject")
+        with self.assertRaisesRegex(RuntimeError, "locked by park"), self.environment.lock("start"):
+            self.fail("must not enter the other operator's lock")
+        self.assertEqual(self.environment.write_control.call_count, 1)
+        self.assertEqual(self.environment.write_control.call_args.kwargs, {"IfMatch": "expired"})
+
+    @patch("environment.time.time", return_value=1000)
+    def test_only_recognized_guard_leases_can_expire(self, clock):
+        valid = {"action": "parked-rds-guard", "owner": "a1d60472-0b72-42df-807e-ef145405f35f", "expires": 999}
+        for fields in ({"action": "stop"}, {"owner": "not-a-uuid"}, {"expires": "999"}, {"expires": True}, {"expires": 6000}):
+            with self.subTest(fields=fields):
+                self.environment.read_control.return_value = ({**valid, **fields}, "held")
+                with self.assertRaisesRegex(RuntimeError, "locked"), self.environment.lock("start"):
+                    self.fail("invalid lease was acquired")
+        self.environment.write_control.assert_not_called()
+
+    @patch("standby.wake_database", side_effect=RuntimeError("wake interrupted"))
+    def test_start_intent_is_durable_before_waking_retained_rds(self, wake):
+        state = {"phase": "parked", "retained": {"gpu_instance": None, "db_resource": "original"},
+                 "engine": "16.11", "kubernetes": "1.37", "ever_started": True}
+        self.environment.database.return_value = {"DbiResourceId": "original", "DBInstanceStatus": "stopped"}
+        self.environment.read_control.side_effect = [({"app": "image"}, "images"), (copy.deepcopy(state), "etag")]
+        self.environment.write_control.side_effect = RuntimeError("could not save")
+        with self.assertRaisesRegex(RuntimeError, "could not save"):
+            self.environment.start(with_gpu=False)
+        wake.assert_not_called()
+        self.environment.read_control.side_effect = [({"app": "image"}, "images"), (copy.deepcopy(state), "etag")]
+        self.environment.write_control.side_effect = None
+        with self.assertRaisesRegex(RuntimeError, "wake interrupted"):
+            self.environment.start(with_gpu=False)
+        self.environment.write_control.assert_called_with("state", {**state, "phase": "starting"}, IfMatch="etag")
+        wake.assert_called_once()
 
     def test_off_push_records_image_without_creating_compute(self):
         self.environment.read_control.return_value = ({}, "etag")
