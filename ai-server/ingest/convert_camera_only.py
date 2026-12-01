@@ -22,9 +22,9 @@ import numpy as np
 
 from .folder import read_folder
 from .gpu_runner import load_depth, rig_poses, run_droid, run_unidepth
-from .image_ops import prepare_image
+from .image_ops import write_camera_image
 from .lidar_io import write_bin
-from .model import CameraCalib, IngestError
+from .model import IngestError
 from .nuscenes_writer import DEFAULT_SCENE, DEFAULT_VERSION, LIDAR, CameraRecord, SceneRecords, SweepRecord, write_scene
 from .pseudo_cloud import CloudSettings, keyframe_cloud
 from .convert_folder import MIN_KEYFRAMES, ensure_new_output
@@ -63,18 +63,10 @@ def convert_camera_only(root, out_root, version=DEFAULT_VERSION, scene_name=None
     # Images: every pose-camera frame (for DROID-SLAM) and every keyframe image (for VESPA), with matching K.
     cameras, scales = {}, {}
 
-    def prepare(channel, t, src, dst):
-        cam = data.rig.cameras[channel]
-        K, scale = prepare_image(src, dst, cam)
-        if channel not in cameras:
-            cameras[channel] = CameraCalib(channel, K, None, int(round(cam.width * scale)),
-                                           int(round(cam.height * scale)), cam.translation, cam.rotation)
-            scales[channel] = scale
-
     pose_frames = []
     for t, src in pose_files:
         dst = work / "pose_frames" / f"{pose_cam}__{t}.jpg"
-        prepare(pose_cam, t, src, dst)
+        write_camera_image(src, dst, data.rig.cameras[pose_cam], cameras, scales)
         pose_frames.append(_frame(pose_cam, t, dst, cameras[pose_cam]))
     key_images = []
     for k in keyframes:
@@ -85,7 +77,7 @@ def convert_camera_only(root, out_root, version=DEFAULT_VERSION, scene_name=None
                 (out_root / rel).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(work / "pose_frames" / f"{pose_cam}__{t}.jpg", out_root / rel)
             else:
-                prepare(channel, t, src, out_root / rel)
+                write_camera_image(src, out_root / rel, data.rig.cameras[channel], cameras, scales)
             row[channel] = (t, rel)
         key_images.append(row)
 

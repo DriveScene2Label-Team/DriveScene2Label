@@ -8,7 +8,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .model import IngestError
+from .model import CameraCalib, IngestError
 
 
 def prepare_image(src, dst, cam, max_long_side=1920):
@@ -42,3 +42,13 @@ def prepare_image(src, dst, cam, max_long_side=1920):
     if not cv2.imwrite(str(dst), img, [cv2.IMWRITE_JPEG_QUALITY, 95]):
         raise IngestError("INGEST_IMAGE_WRITE", f"cannot write {dst}")
     return K, scale
+
+
+def write_camera_image(src, dst, cam, cameras, scales):
+    """Write one image and register the output calibration and scale once per camera."""
+    K, scale = prepare_image(src, dst, cam)
+    if cam.channel not in cameras:
+        width = int(round(cam.width * scale))
+        height = int(round(cam.height * scale))
+        cameras[cam.channel] = CameraCalib(cam.channel, K, None, width, height, cam.translation, cam.rotation)
+        scales[cam.channel] = scale

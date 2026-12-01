@@ -17,9 +17,9 @@ import cv2
 import numpy as np
 
 from .folder import read_folder
-from .image_ops import prepare_image
+from .image_ops import write_camera_image
 from .lidar_io import read_points, write_bin
-from .model import CameraCalib, IngestError
+from .model import IngestError
 from .nuscenes_writer import DEFAULT_SCENE, DEFAULT_VERSION, LIDAR, CameraRecord, SceneRecords, SweepRecord, write_scene
 from .odometry import interpolate_poses, lidar_odometry
 from .scale_check import ground_height
@@ -109,11 +109,7 @@ def convert_folder(root, out_root, version=DEFAULT_VERSION, scene_name=None, ove
         for channel, (t, path) in sorted(k.images.items()):
             cam = data.rig.cameras[channel]
             rel = f"samples/{channel}/{scene}__{channel}__{t}.jpg"
-            K, scale = prepare_image(path, out_root / rel, cam)
-            if channel not in cameras:
-                w, h = int(round(cam.width * scale)), int(round(cam.height * scale))
-                cameras[channel] = CameraCalib(channel, K, None, w, h, cam.translation, cam.rotation)
-                scales[channel] = scale
+            write_camera_image(path, out_root / rel, cam, cameras, scales)
             (ego,) = interpolate_poses(pose_track, [t], clamp_us=CLAMP_US)
             c = cameras[channel]
             recs.append(CameraRecord(channel, t, rel, c.width, c.height, c.K, ego))
