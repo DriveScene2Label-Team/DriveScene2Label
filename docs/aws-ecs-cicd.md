@@ -6,11 +6,12 @@
 
 ## 구성과 보관
 
-`infra/aws/templates.py`가 일반 CloudFormation JSON 6개를 생성한다. CDK, Terraform, Kafka, Redis, Elasticsearch, SQS는 필요하지 않다. VESPA 라벨 작업 큐는 기존 PostgreSQL claim/locking을 사용한다.
+`infra/aws/templates.py`가 CloudFormation 템플릿 7개를 생성한다. VESPA 라벨 작업 큐는 기존 PostgreSQL claim/locking을 사용한다.
 
 | 스택 | 역할 | stop 이후 |
 |---|---|---|
 | ds2l-foundation | VPC, 비공개 S3, ECR, Secrets Manager, IAM/OIDC, 빈 ECS 클러스터, 내부 DNS | 유지 |
+| ds2l-park-guard | EventBridge 30분 주기와 Lambda. 보관 중 자동 기동한 RDS만 다시 정지 | 유지 |
 | ds2l-database | 사설 PostgreSQL 16 + pgvector, db.t4g.small | 검증한 수동 스냅샷·복구 기록 보존 후 인스턴스 삭제 |
 | ds2l-eks | EKS 클러스터와 CPU EC2 t3.large 1대 | 노드·클러스터 삭제 |
 | ds2l-app | 프런트엔드와 Spring API, ECS Fargate 1 vCPU / 2 GiB | 서비스·태스크 삭제 |
@@ -93,7 +94,11 @@ GPU 승인 전에는 `start`에서 `gpu=false`를 선택해 업로드·수정·�
 
 push는 테스트·Docker 빌드·ECR 업로드 후 **이미 실행 중인** 환경만 배포한다. 환경이 꺼져 있으면 이미지 digest만 S3 control manifest에 기록한다. push로 누락된 서버를 생성하지 않는다. 한쪽만 실행 중인 불완전 상태면 자동 복구 대신 오류를 내며 수동 start/stop으로 복구한다.
 
-`park` 후에는 웹 주소가 사라진다. 다시 `start`한 뒤 `status`에서 새 주소를 확인한다. 보관 중 EBS와 RDS 저장 요금은 월 환산 $19.22이며 ECR·S3·백업·비밀 등의 비용이 더해진다. RDS는 7일 뒤 자동으로 시작해 DB 인스턴스 시간 요금이 다시 붙는다. [운영 방식별 서울 비용](seoul-camera-labeling.md#사용-시간별-차이) · [RDS 정지 정책](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html)
+`park` 후에는 웹 주소가 사라진다. 다시 `start`한 뒤 `status`에서 새 주소를 확인한다. 보관 중 EBS와 RDS 저장 요금은 월 환산 $19.22이며 ECR·S3·백업·비밀 등의 비용이 더해진다. [운영 방식별 서울 비용](seoul-camera-labeling.md#사용-시간별-차이)
+
+**7일 뒤 자동 기동하는 RDS**는 영구 스택 `ds2l-park-guard`가 30분마다 확인한다. `parked` 상태이고 보관한 DB의 물리 ID가 일치하며 DB가 `available`이면 기존 운영 잠금을 얻고 세 조건을 다시 확인한 뒤 정지를 요청한다. 관리자가 `start`를 실행하면 DB를 깨우기 전에 상태를 `starting`으로 기록한다. 이후에는 다음 `park`까지 자동 정지가 적용되지 않는다. 기동과 다음 점검·정지 사이에는 짧은 DB 사용료가 붙을 수 있다. [RDS 정지 정책](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html)
+
+새 환경에서는 프로젝트 관리자의 `bootstrap`이 이 스택도 설치한다. 기존 환경에서는 같은 관리자 역할로 `python scripts/aws/environment.py install-park-guard`를 한 번 실행한다. `status`의 `stacks.park-guard`에서 설치 여부를, CloudWatch의 `/aws/lambda/ds2l-parked-rds-guard`에서 각 점검 결과를 확인할 수 있다. Lambda는 DB 로그인 없이 서울의 지정된 DB에 대한 RDS 상태 조회·정지 API만 사용한다.
 
 장기 종료인 `stop`은 다음 순서를 지킨다.
 
@@ -105,7 +110,7 @@ push는 테스트·Docker 빌드·ECR 업로드 후 **이미 실행 중인** 환
 
 스냅샷 생성·검증·S3 기록 중 하나라도 실패하면 DB 삭제를 호출하지 않는다. 실패 시 쓰기가 차단된 상태가 유지될 수 있으므로 원인을 해결한 뒤 start/stop을 다시 실행한다. `foundation` 삭제는 lifecycle 도구가 거부한다. DB CloudFormation 리소스도 `Retain`이므로 실수로 스택만 지워도 DB가 자동 삭제되지 않는다.
 
-GitHub 배포와 lifecycle은 같은 concurrency group과 `queue: max`를 써서 대기 중인 수동 작업이 새 push로 취소되지 않게 하며, S3 조건부 쓰기 lock도 공유한다. 실행이 강제로 중단되면 lock이 남을 수 있다. 자동으로 만료시키지 않는다. 기존 실행이 종료됐고 스냅샷·스택 상태를 검토한 관리자가 `control/lock.json`의 현재 버전을 보존한 채 조건부 갱신으로 `{"owner":null}`로 복구해야 한다. 실행 중인 작업의 lock을 해제하지 않는다.
+GitHub 배포와 lifecycle은 같은 concurrency group과 `queue: max`, S3의 조건부 쓰기 잠금을 공유한다. 자동 재정지 Lambda의 잠금은 최대 120초다. 수동 작업은 이 잠금이 풀리기를 기다리고, 만료됐으면 읽은 ETag로만 인수한다. GitHub 배포·운영 작업의 잠금은 자동 만료되지 않는다. 해당 실행이 종료됐고 스냅샷·스택 상태를 확인한 관리자가 `control/lock.json`을 조건부 갱신해 `{"owner":null}`로 복구한다.
 
 ## 팀 로그인과 외부 HTTPS 주소
 

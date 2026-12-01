@@ -28,6 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "infra" / "aws"))
 from templates import BUILDERS
 from kubernetes import resources as kubernetes_resources
+from parked_rds_guard import lease_expiry
 import standby
 
 ACCOUNT = "189750306426"
@@ -100,7 +101,7 @@ class Environment:
         request = {"StackName": f"{self.project}-{component}", "TemplateBody": json.dumps(body),
                    "Parameters": parameters, "Capabilities": ["CAPABILITY_NAMED_IAM"],
                    "Tags": [{"Key": "Project", "Value": self.project}]}
-        if component != "foundation":
+        if component not in ("foundation", "park-guard"):
             request["RoleARN"] = self.foundation["FormationRole"]
         client = self.clients["cloudformation"]
         current = self.stack(component)
@@ -113,7 +114,7 @@ class Environment:
             raise RuntimeError(f"{component}: {current['StackStatus']}; resolve the stack failure before retrying.")
         try:
             if not current:
-                request["EnableTerminationProtection"] = component == "foundation"
+                request["EnableTerminationProtection"] = component in ("foundation", "park-guard")
             (client.update_stack if current else client.create_stack)(**request)
         except ClientError as error:
             if "No updates are to be performed" in error.response["Error"]["Message"]:
@@ -159,11 +160,25 @@ class Environment:
 
     @contextmanager
     def lock(self, action):
-        current, etag = self.read_control("lock")
-        if current.get("owner"):
-            raise RuntimeError(f"Environment is locked by {current['action']} since {current['started']}. Check that run before manually recovering the lock.")
         owner = str(uuid.uuid4())
-        result = self.write_control("lock", {"owner": owner, "action": action, "started": datetime.now(timezone.utc).isoformat()}, IfMatch=etag)
+
+        def acquire():
+            current, etag = self.read_control("lock")
+            if current.get("owner"):
+                now = time.time()
+                expires = lease_expiry(current, now)
+                if expires is None:
+                    raise RuntimeError(f"Environment is locked by {current.get('action')} since {current.get('started')}. Check that run before manually recovering the lock.")
+                if expires > now:
+                    return None
+            try:
+                return self.write_control("lock", {"owner": owner, "action": action, "started": datetime.now(timezone.utc).isoformat()}, IfMatch=etag)
+            except ClientError as error:
+                if error.response["Error"]["Code"] in ("PreconditionFailed", "ConditionalRequestConflict", "412", "409"):
+                    return None  # The guard or another operator changed this ETag. Inspect its new owner first.
+                raise
+
+        result = wait_until("the short RDS guard lease to finish", acquire, timeout=125, interval=2)
         try:
             yield
         finally:
@@ -202,7 +217,13 @@ class Environment:
             existing, _ = self.read_control(key, optional=True)
             if existing is None:
                 self.write_control(key, value, IfNoneMatch="*")
+        self.install_park_guard()
         log(json.dumps({"region": self.region, "account": ACCOUNT, "role": self.foundation["GithubRole"], "bucket": self.bucket}))
+
+    def install_park_guard(self):
+        if self.foundation.get("DataBucket") != self.bucket:
+            raise RuntimeError("Bootstrap the project foundation before installing its parked RDS guard.")
+        self.deploy_stack("park-guard", {"DataBucket": self.bucket})
 
     def database(self):
         try:
@@ -639,7 +660,6 @@ class Environment:
         state, etag = self.read_control("state")
         existing = self.database()
         standby.verify_retained(state, existing, self)
-        standby.wake_database(self, existing)
         snapshot = state.get("snapshot") or ""
         if not existing and state["ever_started"] and not snapshot:
             raise RuntimeError("Previous database has no recovery snapshot; refusing to create an empty replacement.")
@@ -657,6 +677,7 @@ class Environment:
         # Mark before creation, so an interrupted start can never silently reset data later.
         state["ever_started"] = True
         self.write_control("state", state, IfMatch=etag)
+        standby.wake_database(self, existing)
         self.deploy_stack("database", {**self.foundation, "EngineVersion": state["engine"], "Snapshot": snapshot})
         self.deploy_stack("eks", {**self.foundation, "KubernetesVersion": state["kubernetes"]})
         self.initialize_database()
@@ -815,7 +836,7 @@ class Environment:
     def status(self):
         result = {"account": ACCOUNT, "region": self.region, "foundation": bool(self.foundation),
                   "resources": self.running_resources(),
-                  "stacks": {key: (self.stack(key) or {}).get("StackStatus", "absent") for key in ["app", "gpu", "database", "eks", "web"]},
+                  "stacks": {key: (self.stack(key) or {}).get("StackStatus", "absent") for key in ["app", "gpu", "database", "eks", "web", "park-guard"]},
                   "gpu_vcpu_quota": self.clients["service-quotas"].get_service_quota(ServiceCode="ec2", QuotaCode="L-DB2E81BA")["Quota"]["Value"]}
         if self.foundation:
             result["recovery"], _ = self.read_control("state")
@@ -824,7 +845,7 @@ class Environment:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["bootstrap", "start", "park", "stop", "status", "gpu-start", "gpu-stop", "gpu-pause", "gpu-resume", "publish", "web-start"])
+    parser.add_argument("action", choices=["bootstrap", "install-park-guard", "start", "park", "stop", "status", "gpu-start", "gpu-stop", "gpu-pause", "gpu-resume", "publish", "web-start"])
     parser.add_argument("--project", default=os.environ.get("DS2L_PROJECT", "ds2l"))
     parser.add_argument("--region", default=os.environ.get("AWS_REGION", REGION))
     parser.add_argument("--without-gpu", action="store_true")
@@ -846,6 +867,8 @@ def main():
     environment = Environment(args.project, args.region)
     if args.action == "bootstrap":
         environment.bootstrap(camera)
+    elif args.action == "install-park-guard":
+        environment.install_park_guard()
     elif args.action == "status":
         environment.status()
     else:

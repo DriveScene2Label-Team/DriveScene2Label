@@ -634,7 +634,42 @@ def web():
     return body
 
 
-BUILDERS = {"foundation": foundation, "database": database, "eks": eks, "gpu": gpu, "app": app, "web": web}
+def park_guard():
+    body = template("Persistent schedule for the single RDS instance retained by park.", parameters("DataBucket"))
+    resources = body["Resources"]
+    db = arn("rds", join("db:", name("database")))
+    lock = arn("s3", join(ref("DataBucket"), "/control/lock.json"), account="", region="")
+    state = arn("s3", join(ref("DataBucket"), "/control/state.json"), account="", region="")
+    resources["GuardLogs"] = resource("Logs::LogGroup", {
+        "LogGroupName": join("/aws/lambda/", name("parked-rds-guard")), "RetentionInDays": 7},
+        "Record the guard outcome without accessing the database contents.")
+    resources["GuardRole"] = resource("IAM::Role", {
+        "AssumeRolePolicyDocument": trust("lambda.amazonaws.com"),
+        "Policies": [{"PolicyName": "parked-database-only", "PolicyDocument": policy([
+            statement(["s3:GetObject"], [state, lock]), statement(["s3:PutObject"], lock),
+            statement(["rds:DescribeDBInstances", "rds:StopDBInstance"], db),
+            statement(["logs:CreateLogStream", "logs:PutLogEvents"], att("GuardLogs"))])}]},
+        "Only the named database, two control objects, and this function's own logs are accessible.")
+    resources["GuardFunction"] = resource("Lambda::Function", {
+        "FunctionName": name("parked-rds-guard"), "Role": att("GuardRole"), "Runtime": "python3.13",
+        "Handler": "index.handler", "Timeout": 60, "MemorySize": 128,
+        "Environment": {"Variables": {"CONTROL_BUCKET": ref("DataBucket"), "DB_IDENTIFIER": name("database")}},
+        "Code": {"ZipFile": Path(__file__).with_name("parked_rds_guard.py").read_text(encoding="utf-8")}},
+        "Only re-stop the same physical RDS instance while its recorded environment phase is parked.")
+    resources["GuardSchedule"] = resource("Events::Rule", {
+        "Name": name("parked-rds-guard"), "ScheduleExpression": "rate(30 minutes)", "State": "ENABLED",
+        "Targets": [{"Id": "parked-database", "Arn": att("GuardFunction"),
+                     "RetryPolicy": {"MaximumRetryAttempts": 2, "MaximumEventAgeInSeconds": 900}}]},
+        "Fresh checks continue while the application, EKS and GPU are off.")
+    resources["GuardInvoke"] = resource("Lambda::Permission", {
+        "Action": "lambda:InvokeFunction", "FunctionName": ref("GuardFunction"), "Principal": "events.amazonaws.com",
+        "SourceArn": att("GuardSchedule"), "SourceAccount": ref("AWS::AccountId")},
+        "Only the project's EventBridge rule can invoke this function via EventBridge.")
+    return body
+
+
+BUILDERS = {"foundation": foundation, "database": database, "eks": eks, "gpu": gpu, "app": app, "web": web,
+            "park-guard": park_guard}
 
 
 def main():

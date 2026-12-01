@@ -69,7 +69,9 @@ GitHub **Actions → AWS environment → Run workflow**에서 브랜치 `release
 
 ### 추가 사용량과 종료 후 잔여 비용
 
-- **전체 `park`의 저장비는 월 환산 $19.22**다. GPU 루트와 카메라 EBS는 (150 + 32) × $0.0912 = $16.60, 정지한 RDS의 20 GB는 20 × $0.131 = $2.62다. ECR·S3·백업·비밀 등의 비용은 추가된다. RDS는 연속 정지 7일 후 자동으로 시작해 시간당 $0.051이 다시 붙는다. 730시간 중 첫 168시간만 정지하고 남은 562시간 계속 실행하면 DB 컴퓨팅 $28.66을 더해 **$47.88**이다. [RDS 정지 기간·요금](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html)
+12월 2일 서울 프로젝트의 보존량으로 계산하면 **약 $24.04/월**이다(730시간 환산). EBS·RDS $19.22에 S3 Standard 27.929 GiB, 공유 레이어 중복을 제거한 ECR 15.194 GiB, 비밀 5개, 프라이빗 DNS 영역 1개와 AI Cloud Map 인스턴스 1개를 포함한다. 계정 전체 청구액은 별도이며 RDS 증분 백업·요청·세금·짧은 자동 재가동과 재정지 기능의 비용은 이 추정에서 제외했다.
+
+- **전체 `park`의 저장비는 월 환산 $19.22**다. GPU 루트와 카메라 EBS는 (150 + 32) × $0.0912 = $16.60, 정지한 RDS의 20 GB는 20 × $0.131 = $2.62다. ECR·S3·백업·비밀 등의 비용은 추가된다. RDS는 연속 정지 7일 후 자동 기동한다. 재정지 기능을 설치하면 30분 주기로 보관 상태인 동일 DB를 찾아 다시 정지한다. 그 사이의 DB 실행 시간($0.051/시간), Lambda와 로그 요청 등은 사용량에 따른다. 재정지 기능 없이 730시간 중 첫 168시간만 정지하면, 남은 562시간의 DB 컴퓨팅 $28.66을 더해 **$47.88**이다. [재정지 설정·확인](aws-ecs-cicd.md#켜기끄기) · [RDS 정지 기간·요금](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html)
 - ALB 용량은 $0.008/LCU·시간입니다. 평균 1 LCU를 730시간 사용하면 **$5.84**가 더 듭니다. 배포 중 구·신 웹 태스크가 겹칠 수 있으며, 표는 목표 수량 1개를 기준으로 합니다. NAT Gateway는 조회 시점 0개였습니다. [ALB 요금](https://aws.amazon.com/elasticloadbalancing/pricing/) · [VPC 공인 IPv4 요금](https://aws.amazon.com/vpc/pricing/)
 - 전체 `stop`은 운영 RDS 스냅샷을 생성·검증하고 복구 기록을 남긴 뒤 DB 인스턴스를 삭제합니다. 이후 카메라 EBS 32 GiB는 **$2.92/월**, 보존한 RDS 스냅샷은 청구 대상 실제 저장량 기준 **$0.095/GB·월**입니다. 예를 들어 청구 대상 백업 용량이 20 GB이면 **$1.90/월**입니다. DB의 할당 용량만으로 스냅샷 청구 용량을 확정할 수 없습니다. [RDS 서울 단가](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/ap-northeast-2/index.json)
 - 사설 ECR 표준 저장은 **$0.10/GB·월**이며 저장소에 실제로 보관된 공유 레이어를 기준으로 합니다. S3 센서 데이터·결과·요청, 인터넷 및 리전 내 유료 전송, CloudWatch 로그, 백업·스냅샷, Secrets Manager, DNS·서비스 검색, 사용자 인증, 버스터블 CPU 초과 크레딧, gp3 추가 IOPS·처리량은 실제 사용분이 더해집니다. [ECR 서울 단가](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECR/current/ap-northeast-2/index.json)
