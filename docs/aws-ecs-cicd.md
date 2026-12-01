@@ -121,6 +121,8 @@ python scripts/aws/team_user.py TEAM_USERNAME --credentials-file /secure/local/p
 
 앱·DB·GPU의 직접 인터넷 인바운드 포트는 열지 않는다. 공개 접속은 로그인 게이트웨이를 사용한다. 아래 터널은 관리자의 진단용이며 팀원에게 배포 주소로 안내하지 않는다. NAT Gateway는 생성하지 않는다. EKS API는 IAM 인증을 요구한다.
 
+EKS 노드, ECS 앱, GPU 호스트의 서울 리전 S3 트래픽은 두 애플리케이션 서브넷이 공유하는 경로표의 S3 게이트웨이 엔드포인트를 이용한다. 접근 권한은 기존 IAM·버킷 정책으로 관리한다. 엔드포인트 연결 시 이미 열려 있는 S3 연결이 끊길 수 있으므로 업로드 및 컨테이너 이미지 다운로드가 끝난 뒤 처음 적용한다. [AWS S3 게이트웨이 엔드포인트](https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html)
+
 PC에 AWS CLI, Session Manager plugin, kubectl을 설치하고 bootstrap에 사용한 프로젝트 관리자 역할의 단기 자격 증명으로 로그인한다. 해당 실제 IAM 역할 ARN을 확인해 EKS 운영자 Access Entry로 등록한다. 사람의 역할을 GitHub OIDC 역할로 가장하지 않는다. 다른 팀원은 별도 EKS Access Entry와 SSM 권한이 필요하다.
 
 ECS 접속은 실행 중 EKS CPU 노드 ID를 대상으로 SSM remote-host 포트 전달:

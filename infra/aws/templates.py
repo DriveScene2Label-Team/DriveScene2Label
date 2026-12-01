@@ -100,6 +100,10 @@ def foundation():
     resources["GatewayAttachment"] = resource("EC2::VPCGatewayAttachment",
         {"VpcId": ref("Vpc"), "InternetGatewayId": ref("Gateway")}, "Attach the shared outbound gateway.")
     resources["PublicRoutes"] = resource("EC2::RouteTable", {"VpcId": ref("Vpc"), "Tags": tags()}, "No recurring NAT gateway.")
+    resources["S3GatewayEndpoint"] = resource("EC2::VPCEndpoint", {
+        "VpcId": ref("Vpc"), "VpcEndpointType": "Gateway", "ServiceName": join("com.amazonaws.", ref("AWS::Region"), ".s3"),
+        "RouteTableIds": [ref("PublicRoutes")], "Tags": tags()},
+        "Route regional S3 traffic from the application and GPU subnets through the VPC. Existing IAM and bucket policies authorize access.")
     resources["InternetRoute"] = resource("EC2::Route", {
         "RouteTableId": ref("PublicRoutes"), "DestinationCidrBlock": "0.0.0.0/0", "GatewayId": ref("Gateway")},
         "Public IPs provide egress; security groups forbid public application ingress.",

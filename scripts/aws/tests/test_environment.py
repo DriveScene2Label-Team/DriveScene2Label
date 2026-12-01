@@ -154,6 +154,16 @@ class LifecycleSafetyTests(unittest.TestCase):
 
 
 class InfrastructureContractTests(unittest.TestCase):
+    def test_regional_s3_gateway_uses_only_the_application_route_table(self):
+        endpoint = BUILDERS["foundation"]()["Resources"]["S3GatewayEndpoint"]
+        self.assertEqual(endpoint["Type"], "AWS::EC2::VPCEndpoint")
+        props = endpoint["Properties"]
+        self.assertEqual(props["VpcEndpointType"], "Gateway")
+        self.assertEqual(props["VpcId"], {"Ref": "Vpc"})
+        self.assertEqual(props["ServiceName"], {"Fn::Join": ["", ["com.amazonaws.", {"Ref": "AWS::Region"}, ".s3"]]})
+        self.assertEqual(props["RouteTableIds"], [{"Ref": "PublicRoutes"}])
+        self.assertNotIn("PolicyDocument", props)  # Preserve uploads and service-owned S3 buckets, including ECR layers.
+
     def test_gpu_registers_with_cloud_map_instead_of_editing_its_managed_zone(self):
         foundation = BUILDERS["foundation"]()
         gpu = BUILDERS["gpu"]()
