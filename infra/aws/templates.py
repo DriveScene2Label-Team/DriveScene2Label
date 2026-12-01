@@ -266,6 +266,7 @@ def foundation():
                    arn("eks", join("nodegroup/", name("*"), "/*")), arn("eks", join("addon/", name("*"), "/*")),
                    arn("eks", join("access-entry/", name("*"), "/*")), arn("eks", join("podidentityassociation/", name("*"), "/*"))]),
         statement(["rds:DescribeDBSnapshots"], arn("rds", join("snapshot:", name("*")))),
+        statement(["rds:RebootDBInstance"], arn("rds", join("db:", name("database")))),
         statement(["rds:CreateDBInstance", "rds:RestoreDBInstanceFromDBSnapshot", "rds:DescribeDBInstances",
                    "rds:ModifyDBInstance", "rds:AddTagsToResource", "rds:RemoveTagsFromResource", "rds:ListTagsForResource"],
                   [arn("rds", join("db:", name("*"))), arn("rds", join("snapshot:", name("*"))),
