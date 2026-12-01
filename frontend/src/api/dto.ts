@@ -90,6 +90,10 @@ export interface GtAnnotationDto {
   nextToken: string | null;
   categoryToken?: string | null;
   categoryName?: string | null;
+  /** Class set by a label edit; null/absent = unchanged (older servers do not send it). */
+  labelOverride?: string | null;
+  /** True only when deleted rows were requested (includeDeleted=true). */
+  deleted?: boolean;
 }
 
 export interface CalibratedSensorDto {
@@ -207,6 +211,9 @@ export interface PredictionDto {
   /** VESPA constant 1.0 (scoreType=VESPA_CONSTANT). Never shown as confidence. */
   detectionScore: number;
   attributeName: string;
+  /** Class set by a label edit; null/absent = detectionName unchanged. */
+  labelOverride?: string | null;
+  deleted?: boolean;
 }
 
 export interface ArtifactDto {
@@ -305,3 +312,70 @@ export interface SystemStatusDto {
   dataset: { id: number; version: string; origin: DataOrigin; metadataChecksum: string; mediaValidation: string } | null;
   capabilities: Record<'catalog' | 'media' | 'search' | 'vespa' | 'recording', CapabilityDto>;
 }
+
+/** Label edit history entry (PATCH/DELETE /api/annotations|auto-label/predictions, GET /api/scenes/{id}/label-edits). */
+export type EditTargetType = 'ANNOTATION' | 'PREDICTION';
+export type EditAction = 'RENAME' | 'DELETE';
+export type EditScope = 'SAMPLE' | 'INSTANCE';
+
+export interface LabelEditDto {
+  id: number;
+  datasetId: number;
+  sceneId: number;
+  jobId: number | null;
+  targetType: EditTargetType;
+  action: EditAction;
+  scope: EditScope;
+  instanceToken: string | null;
+  fromLabel: string;
+  toLabel: string | null;
+  targetIds: number[];
+  sampleTokens: string[];
+  count: number;
+  createdAt: string;
+  revertedAt: string | null;
+  revertible: boolean;
+}
+
+export interface EditResultDto {
+  edit: LabelEditDto;
+}
+
+/** Immutable completed-job label revisions. Version 0 is the VESPA snapshot at completedAt. */
+export interface LabelRevisionSummaryDto {
+  jobId: number;
+  sceneName: string;
+  version: number;
+  baseVersion: number | null;
+  createdAt: string;
+  note: string | null;
+  boxCount: number;
+  deletedCount: number;
+}
+
+export interface LabelRevisionListDto { revisions: LabelRevisionSummaryDto[]; latestVersion: number; }
+export interface LabelRevisionChangeDto { predictionId: number; sampleToken: string; action: 'DELETE'; }
+
+export interface LabelRevisionDetailDto {
+  revision: LabelRevisionSummaryDto;
+  datasetId: number;
+  mappingName: string;
+  coordinateFrame: string;
+  scoreType: string;
+  sampleTokens: string[];
+  boxes: PredictionDto[];
+  /** All boxes absent from this version compared with the original v0 snapshot. */
+  deletedPredictionIds: number[];
+  /** Deletions made directly from this revision's base version. */
+  changes: LabelRevisionChangeDto[];
+  artifacts: ArtifactDto[];
+}
+
+export interface SaveLabelRevisionRequestDto {
+  baseVersion: number;
+  expectedLatestVersion: number;
+  deletedPredictionIds: number[];
+  note: string | null;
+}
+
+export interface SavedLabelRevisionDto { revision: LabelRevisionSummaryDto; latestVersion: number; }

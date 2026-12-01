@@ -4,6 +4,7 @@ import com.example.demo.nuscenes.dto.AutoLabelDtos.*;
 import com.example.demo.nuscenes.service.*;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
+import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.nio.charset.StandardCharsets;
@@ -33,7 +34,10 @@ class AutoLabelTests {
    server.createContext("/auto-label",exchange->{
     var input=JSON.readTree(exchange.getRequestBody().readAllBytes());
     var box=new Box("sample-a",List.of(1.,2.,3.),List.of(2.,4.,1.),List.of(1.,0.,0.,0.),List.of(0.,0.),"car",1.,"");
-    Map<String,List<Box>> results=MODE.get().equals("bad")?Map.of("sample-a",List.of(box)):Map.of("sample-a",List.of(box,box),"sample-empty",List.of());
+    var otherFrameBox=new Box("sample-empty",List.of(4.,5.,6.),List.of(2.,4.,1.),List.of(1.,0.,0.,0.),List.of(0.,0.),"truck",1.,"");
+    Map<String,List<Box>> results=MODE.get().equals("bad")?Map.of("sample-a",List.of(box)):
+     MODE.get().equals("revision")?Map.of("sample-a",List.of(box,box),"sample-empty",List.of(otherFrameBox)):
+      Map.of("sample-a",List.of(box,box),"sample-empty",List.of());
     String body=JSON.writeValueAsString(new AiResponse(UUID.randomUUID(),input.path("scene_name").asText(),8,input.path("job_id").asLong(),
      UUID.fromString(input.path("execution_token").asText()),"8class","mini_train","WORLD","VESPA_CONSTANT",Map.of("use_lidar",true),results,"run/result.json","a".repeat(64)));
     if(MODE.get().equals("fail")) body="{\"detail\":\"VESPA failed\"}";
@@ -93,6 +97,59 @@ class AutoLabelTests {
   assertThat(jdbc.sql("SELECT count(*) FROM auto_label_artifact WHERE job_id=:j").param("j",job).query(Long.class).single()).isEqualTo(1);
   assertThat(jdbc.sql("SELECT count(*) FROM predicted_annotation p JOIN sample s ON s.dataset_id=p.dataset_id AND s.token=p.sample_token WHERE job_id=:j").param("j",job).query(Long.class).single()).isEqualTo(2);
   assertThat(jdbc.sql("SELECT count(*) FROM gt_annotation").query(Long.class).single()).isEqualTo(gt);
+ }
+
+ @Test void immutableLabelRevisionsKeepDownloadsAndRejectStaleSaves() throws Exception {
+  MODE.set("revision"); long job=create("revision-flow"); new AutoLabelWorker(jobs,client).runNextJob();
+  long first=jdbc.sql("SELECT id FROM predicted_annotation WHERE job_id=:j AND sample_token='sample-a' ORDER BY box_index LIMIT 1").param("j",job).query(Long.class).single();
+  long second=jdbc.sql("SELECT id FROM predicted_annotation WHERE job_id=:j AND sample_token='sample-a' ORDER BY box_index OFFSET 1 LIMIT 1").param("j",job).query(Long.class).single();
+  long otherFrame=jdbc.sql("SELECT id FROM predicted_annotation WHERE job_id=:j AND sample_token='sample-empty'").param("j",job).query(Long.class).single();
+
+  String initial=mvc.perform(get("/api/auto-label/jobs/{id}/revisions",job)).andExpect(status().isOk())
+   .andExpect(jsonPath("$.latestVersion").value(0)).andExpect(jsonPath("$.revisions.length()").value(1))
+   .andExpect(jsonPath("$.revisions[0].version").value(0)).andReturn().getResponse().getContentAsString();
+  OffsetDateTime completed=jdbc.sql("SELECT completed_at FROM auto_label_job WHERE id=:j").param("j",job).query(OffsetDateTime.class).single();
+  assertThat(OffsetDateTime.parse(JSON.readTree(initial).path("revisions").get(0).path("createdAt").asString())).isEqualTo(completed);
+  mvc.perform(get("/api/auto-label/jobs/{id}/revisions/{version}",job,0)).andExpect(status().isOk()).andExpect(jsonPath("$.boxes.length()").value(3));
+
+  String savedV1=mvc.perform(post("/api/auto-label/jobs/{id}/revisions",job).contentType("application/json")
+    .content("{\"baseVersion\":0,\"expectedLatestVersion\":0,\"deletedPredictionIds\":["+first+"],\"note\":\"오검출 박스 삭제\"}"))
+   .andExpect(status().isCreated()).andExpect(jsonPath("$.revision.version").value(1)).andReturn().getResponse().getContentAsString();
+  assertThat(JSON.readTree(savedV1).path("revision").path("createdAt").asString()).isNotBlank();
+  mvc.perform(get("/api/auto-label/jobs/{id}/revisions/{version}",job,1)).andExpect(status().isOk())
+   .andExpect(jsonPath("$.boxes.length()").value(2)).andExpect(jsonPath("$.boxes[0].id").value(second))
+   .andExpect(jsonPath("$.changes[0].predictionId").value(first)).andExpect(jsonPath("$.changes[0].sampleToken").value("sample-a"));
+
+  long originalV0=jdbc.sql("SELECT count(*) FROM predicted_annotation WHERE job_id=:j").param("j",job).query(Long.class).single();
+  assertThat(originalV0).isEqualTo(3);
+  String download0=mvc.perform(get("/api/auto-label/jobs/{id}/revisions/{version}/download",job,0)).andExpect(status().isOk())
+   .andExpect(header().string("Content-Disposition",org.hamcrest.Matchers.containsString("scene-0061-job-"+job+"-v0-labels.json")))
+   .andReturn().getResponse().getContentAsString();
+  String download1=mvc.perform(get("/api/auto-label/jobs/{id}/revisions/{version}/download",job,1)).andExpect(status().isOk())
+   .andExpect(header().string("Content-Disposition",org.hamcrest.Matchers.containsString("scene-0061-job-"+job+"-v1-labels.json")))
+   .andReturn().getResponse().getContentAsString();
+  var v0=JSON.readTree(download0); var v1=JSON.readTree(download1);
+  assertThat(v0.path("results").path("sample-a").size()).isEqualTo(2);
+  assertThat(v1.path("results").path("sample-a").size()).isEqualTo(1);
+  assertThat(v0.path("results").path("sample-a").get(0).path("prediction_id").asLong()).isEqualTo(first);
+  assertThat(v0.path("results").path("sample-a").get(1).path("prediction_id").asLong()).isEqualTo(second);
+  assertThat(v1.path("results").path("sample-a").get(0).path("prediction_id").asLong()).isEqualTo(second);
+  assertThat(v1.path("results").path("sample-a").get(0)).isEqualTo(v0.path("results").path("sample-a").get(1));
+  assertThat(v0.path("results").path("sample-empty").get(0).path("prediction_id").asLong()).isEqualTo(otherFrame);
+  assertThat(v1.path("results").path("sample-empty")).isEqualTo(v0.path("results").path("sample-empty"));
+
+  mvc.perform(post("/api/auto-label/jobs/{id}/revisions",job).contentType("application/json")
+    .content("{\"baseVersion\":1,\"expectedLatestVersion\":1,\"deletedPredictionIds\":[],\"note\":\"다시 확인\"}"))
+   .andExpect(status().isCreated()).andExpect(jsonPath("$.revision.version").value(2));
+  mvc.perform(get("/api/auto-label/jobs/{id}/revisions/{version}",job,1)).andExpect(status().isOk())
+   .andExpect(jsonPath("$.boxes.length()").value(2)).andExpect(jsonPath("$.boxes[0].id").value(second));
+  String download2=mvc.perform(get("/api/auto-label/jobs/{id}/revisions/{version}/download",job,2)).andExpect(status().isOk())
+   .andExpect(header().string("Content-Disposition",org.hamcrest.Matchers.containsString("scene-0061-job-"+job+"-v2-labels.json")))
+   .andReturn().getResponse().getContentAsString();
+  assertThat(JSON.readTree(download2).path("version").asInt()).isEqualTo(2);
+  mvc.perform(post("/api/auto-label/jobs/{id}/revisions",job).contentType("application/json")
+    .content("{\"baseVersion\":1,\"expectedLatestVersion\":1,\"deletedPredictionIds\":[],\"note\":null}"))
+   .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("REVISION_CONFLICT"));
  }
  @Test void idempotentCreationAndConflict() throws Exception {
   long job=create("same");assertThat(create("same")).isEqualTo(job);
