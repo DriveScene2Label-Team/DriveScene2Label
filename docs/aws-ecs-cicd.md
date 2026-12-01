@@ -2,6 +2,8 @@
 
 대상 계정은 `189750306426`, 리전은 **서울 `ap-northeast-2`**다. 관리 계정에는 애플리케이션을 배포하지 않는다. GitHub 기본 브랜치, PR 검사 대상, push 배포 및 수동 실행 브랜치는 `release-version`이다.
 
+카메라 원본 업로드 방법, RabbitMQ와 한 장의 GPU를 쓰는 이유, 서울 구성의 시간당·월간 예상 비용은 [카메라 전용 라벨링 운영 안내](seoul-camera-labeling.md)에 정리했다.
+
 ## 구성과 보관
 
 `infra/aws/templates.py`가 일반 CloudFormation JSON 6개를 생성한다. CDK, Terraform, Kafka, Redis, Elasticsearch, SQS는 필요하지 않다. VESPA 라벨 작업 큐는 기존 PostgreSQL claim/locking을 사용한다.
@@ -159,6 +161,6 @@ CI는 백엔드, 프런트엔드, 업로드/라벨 브라우저 흐름, AI 업�
 
 `verify`는 저장소의 테스트 metadata와 합성 미디어로 작은 nuScenes ZIP을 만들고 양쪽 앱에 올린다. 다운로드 SHA-256과 라벨 원문·revision을 S3 `control/verification.json`에 기록해 재생성 뒤 대조한다. 이 합성 ZIP은 저장·복구 검사용이며 GPU 추론 검사용 데이터가 아니다. 검사 문서는 실제 DB에 남는다.
 
-업로드 지원은 라벨 JSON과 유효한 nuScenes ZIP이다. 임의 이미지·MP4를 nuScenes로 변환하는 기능은 포함하지 않는다. 업로드 ZIP 최대 5,000,000,000바이트, 압축 해제 최대 8GiB이며 필요한 메타데이터와 참조 미디어를 포함해야 한다. 전체 mini를 위해 Spring·S3 복원·GPU 캐시 한도를 일치시키고, Fargate 임시 공간을 40GiB로 지정했다. ALB idle timeout은 배포 및 web-start 시 로그인 프록시와 같은 600초로 설정해 압축 해제·S3 보존·DB 등록 중 응답을 기다릴 수 있게 한다. OAuth2 Proxy에는 실제 지원하는 `OAUTH2_PROXY_UPSTREAM_TIMEOUT=600s`를 사용한다. `OAUTH2_PROXY_PROXY_TIMEOUT`은 이 설정을 대체하지 못하며 기본 응답 대기 시간이 적용되어 HTTP 502가 발생할 수 있다. 화면은 실제 전송률·속도와 서버 검증 대기를 나누어 표시한다. S3 단일 PUT 한도 안에서 처리하며 중단된 업로드의 이어받기는 지원하지 않는다. 현재 업로드 데이터셋의 자동 CLIP 인덱싱과 Rerun 생성은 별도 후속 작업이다. 라벨 JSON 업로드·UI 수정·수정본 저장/다운로드에는 GPU가 필요 없다. 자세한 JSON 형식은 [라벨 편집 문서](label-editing.md)를 참조한다.
+라벨 JSON, nuScenes 아카이브, 보정값과 촬영 시각을 포함한 카메라 원본 ZIP을 업로드할 수 있다. 카메라 원본은 전용 워커가 켜져 있어야 한다. 아카이브 최대 크기는 5,000,000,000바이트이며 압축 해제 한도 기본값은 8GiB다. Fargate에는 임시 공간 40GiB를 지정했다. 배포 및 web-start에서는 ALB idle timeout과 로그인 프록시의 `OAUTH2_PROXY_UPSTREAM_TIMEOUT`을 600초로 맞춘다. 라벨 JSON 업로드·수정·다운로드는 GPU 없이 사용할 수 있다. [라벨 편집 형식](label-editing.md) · [카메라 원본과 자동 라벨링](seoul-camera-labeling.md)
 
 참고: [EKS 요금](https://aws.amazon.com/eks/pricing/), [RDS 정지 후 재시작](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html), [Secrets Manager Pod Identity](https://docs.aws.amazon.com/secretsmanager/latest/userguide/ascp-pod-identity-integration.html), [GitHub OIDC](https://docs.github.com/en/actions/reference/security/oidc).
