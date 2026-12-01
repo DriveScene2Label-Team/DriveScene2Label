@@ -1,0 +1,49 @@
+worker_processes 1;
+error_log logs/error.log warn;
+pid logs/nginx.pid;
+events { worker_connections 512; }
+
+http {
+    types {
+        text/html html;
+        text/css css;
+        application/javascript js mjs;
+        application/json json map;
+        application/wasm wasm;
+        image/png png;
+        image/jpeg jpg jpeg;
+        image/x-icon ico;
+        image/svg+xml svg;
+        image/webp webp;
+        font/woff2 woff2;
+    }
+    default_type application/octet-stream;
+    log_format local '$request_method $uri $status $request_time';
+    access_log logs/access.log local;
+    client_body_temp_path temp/client;
+    proxy_temp_path temp/proxy;
+    fastcgi_temp_path temp/fastcgi;
+    uwsgi_temp_path temp/uwsgi;
+    scgi_temp_path temp/scgi;
+    server_tokens off;
+    server {
+        listen 127.0.0.1:${CAMERA_WEB_PORT};
+        root web;
+        index index.html;
+        client_max_body_size 5000000000;
+        location ^~ /api/ {
+            proxy_pass http://127.0.0.1:${CAMERA_BACKEND_PORT};
+            proxy_http_version 1.1;
+            proxy_set_header Connection "";
+            proxy_set_header Host $http_host;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_request_buffering off;
+            proxy_buffering off;
+            proxy_read_timeout 2h;
+            proxy_send_timeout 2h;
+            proxy_next_upstream off;
+        }
+        location /assets/ { try_files $uri =404; }
+        location / { try_files $uri $uri/ /index.html; }
+    }
+}

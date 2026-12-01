@@ -1,0 +1,2 @@
+# Additional dependency for the optional camera ingest gateway and worker.
+pika>=1.3.2,<2

@@ -4,6 +4,7 @@ WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
+ARG VITE_UPLOAD_BACKEND
 RUN npm run build
 
 # Integration tests run in CI against a separate PostgreSQL database.

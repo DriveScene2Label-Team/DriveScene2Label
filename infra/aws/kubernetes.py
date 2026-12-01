@@ -21,6 +21,10 @@ def resources(project, region, foundation, database_host, image):
         {"objectName": foundation["OperationsSecret"], "objectType": "secretsmanager", "jmesPath": [
             {"path": "token", "objectAlias": "OPERATIONS_TOKEN"}]},
     ]
+    if foundation.get("CameraSecret"):
+        env["CAMERA_INGEST_URL"] = f"http://ai.{project}.internal:8791"
+        objects.append({"objectName": foundation["CameraSecret"], "objectType": "secretsmanager",
+                        "jmesPath": [{"path": "token", "objectAlias": "CAMERA_INGEST_TOKEN"}]})
     return [
         {"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": namespace}},
         {"apiVersion": "v1", "kind": "ServiceAccount", "metadata": metadata("backend")},

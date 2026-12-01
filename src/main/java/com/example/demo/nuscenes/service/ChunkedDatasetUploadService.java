@@ -6,6 +6,7 @@ import com.example.demo.nuscenes.storage.UploadArchiveStore;
 import java.io.*;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.*;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,14 +24,24 @@ public class ChunkedDatasetUploadService {
  public record Status(UUID id,String status,long sizeBytes,long receivedBytes,int chunkBytes,Long datasetId,Integer sceneCount,String errorMessage,boolean workerEnabled) {}
  public record Row(UUID id,String filename,long sizeBytes,long receivedBytes,String status,UUID executionToken,Long datasetId,String errorMessage) {}
  private final JdbcClient jdbc; private final DatasetUploadService uploads; private final Path incoming; private final TransactionTemplate tx; private final boolean enabled;
- public ChunkedDatasetUploadService(JdbcClient jdbc,DatasetUploadService uploads,DatasetStorage storage,PlatformTransactionManager manager,@Value("${uploads.worker.enabled:true}") boolean enabled) {
+ private final long maxExpanded,freeHeadroom;
+ public ChunkedDatasetUploadService(JdbcClient jdbc,DatasetUploadService uploads,DatasetStorage storage,PlatformTransactionManager manager,
+   @Value("${uploads.worker.enabled:true}") boolean enabled,@Value("${uploads.max-expanded-bytes:8589934592}") long maxExpanded,
+   @Value("${uploads.free-headroom-bytes:1073741824}") long freeHeadroom) {
+  if(maxExpanded<=0 || freeHeadroom<0)throw new IllegalArgumentException("Upload expansion limit must be positive and free headroom nonnegative");
+  this.maxExpanded=maxExpanded;this.freeHeadroom=freeHeadroom;
   this.jdbc=jdbc;this.uploads=uploads;this.incoming=storage.uploads().resolve("incoming");this.tx=new TransactionTemplate(manager);this.enabled=enabled;
+ }
+ static boolean hasUploadSpace(long available,long archiveSize,long expandedLimit,long headroom) {
+  // The incoming segments and the canonical archive can coexist with the extracted dataset.
+  long afterCopies=available-2*archiveSize;
+  return afterCopies>=expandedLimit && afterCopies-expandedLimit>=headroom;
  }
  public Status create(String filename,long size) throws IOException {
   if(filename==null || filename.length()>255 || !DatasetArchive.supported(filename) || size<=0) throw bad("nuScenes ZIP, TGZ 또는 TAR.GZ를 선택해 주세요.");
   if(size>UploadArchiveStore.MAX_ARCHIVE_BYTES) throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,"압축 파일은 5GB 이하만 지원합니다.");
   Files.createDirectories(incoming);
-  if(Files.getFileStore(incoming).getUsableSpace()<size*2+9L*1024*1024*1024) throw new ResponseStatusException(HttpStatus.INSUFFICIENT_STORAGE,"로컬 서버의 압축 해제·보관 공간이 부족합니다.");
+  if(!hasUploadSpace(Files.getFileStore(incoming).getUsableSpace(),size,maxExpanded,freeHeadroom))throw new ResponseStatusException(HttpStatus.INSUFFICIENT_STORAGE,"로컬 서버의 압축 해제·보관 공간이 부족합니다.");
   UUID id=UUID.randomUUID();
   jdbc.sql("INSERT INTO dataset_upload_session(id,filename,size_bytes) VALUES(:id,:n,:s)").param("id",id).param("n",filename).param("s",size).update();
   org.slf4j.LoggerFactory.getLogger(getClass()).info("[UPLOAD_TRANSFER] upload={} event=created bytes={}",id,size);
@@ -100,9 +111,22 @@ public class ChunkedDatasetUploadService {
  public void process(Row work) {
   org.slf4j.LoggerFactory.getLogger(getClass()).info("[UPLOAD_TRANSFER] upload={} event=processing",work.id());
   try {
-   var result=uploads.upload(new ArchiveFile(file(work.id()),work.filename()),work.id().toString());
-   jdbc.sql("UPDATE dataset_upload_session SET status='COMPLETED',dataset_id=:d,updated_at=now() WHERE id=:id AND execution_token=:t AND status='PROCESSING'").param("d",result.datasetId()).param("id",work.id()).param("t",work.executionToken()).update();
-   Files.deleteIfExists(file(work.id()));
+   var input=file(work.id());
+   var archive=new ArchiveFile(input,work.filename());
+   DatasetUploadService.Uploaded result;
+   if(Files.exists(input)) {
+    // A restarted worker may claim a long conversion after the previous heartbeat expired.
+    // Both must not clear and re-extract the same dataset directory concurrently.
+    try(var channel=FileChannel.open(input,StandardOpenOption.WRITE);var lock=channel.tryLock()) {
+     if(lock==null)return;
+     result=uploads.upload(archive,work.id().toString());
+    }catch(OverlappingFileLockException alreadyInProgress) {return;}
+   } else {
+    // An import already committed before the worker acknowledged its session.
+    result=uploads.upload(archive,work.id().toString());
+   }
+   int completed=jdbc.sql("UPDATE dataset_upload_session SET status='COMPLETED',dataset_id=:d,updated_at=now() WHERE id=:id AND execution_token=:t AND status='PROCESSING'").param("d",result.datasetId()).param("id",work.id()).param("t",work.executionToken()).update();
+   if(completed==1)Files.deleteIfExists(file(work.id()));
   } catch(Exception error) {
    String message=error instanceof ResponseStatusException response?response.getReason():"파일 검증·등록에 실패했습니다. 로컬 서버와 S3 연결을 확인한 뒤 다시 시도해 주세요.";
    org.slf4j.LoggerFactory.getLogger(getClass()).error("Chunked upload import failed id={}",work.id(),error);

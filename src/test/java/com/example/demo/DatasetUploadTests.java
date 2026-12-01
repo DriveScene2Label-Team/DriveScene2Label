@@ -26,13 +26,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class DatasetUploadTests {
  static final Path ROOT=tempRoot();
  static Path tempRoot() { try { return Files.createTempDirectory("dataset-upload-test-"); } catch(IOException e) { throw new UncheckedIOException(e); } }
- @DynamicPropertySource static void properties(DynamicPropertyRegistry registry) { registry.add("uploads.root",ROOT::toString); }
+ static final com.sun.net.httpserver.HttpServer cameraServer=cameraServer();
+ static com.sun.net.httpserver.HttpServer cameraServer() {
+  try {
+   var server=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
+   server.start();return server;
+  }catch(IOException error) {throw new UncheckedIOException(error);}
+ }
+ @DynamicPropertySource static void properties(DynamicPropertyRegistry registry) {
+  registry.add("uploads.root",ROOT::toString);
+  registry.add("camera-ingest.url",()->"http://127.0.0.1:"+cameraServer.getAddress().getPort());
+  registry.add("camera-ingest.token",()->"camera-contract-test");
+  registry.add("camera-ingest.poll-interval",()->"1ms");
+ }
  @Autowired MockMvc mvc;
  @Autowired JdbcClient jdbc;
  @Autowired ObjectMapper json;
  @Autowired com.example.demo.nuscenes.service.ChunkedDatasetUploadService chunks;
  @Autowired com.example.demo.nuscenes.service.DatasetUploadService uploads;
- @AfterAll static void files() throws IOException { try(var paths=Files.walk(ROOT)) { for(Path path:paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(path); } }
+ @AfterAll static void files() throws IOException { cameraServer.stop(0);try(var paths=Files.walk(ROOT)) { for(Path path:paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(path); } }
  byte[] zip(Map<String,byte[]> entries) throws IOException {
   var bytes=new ByteArrayOutputStream();
   try(var zip=new ZipOutputStream(bytes)) { for(var entry:entries.entrySet()) { zip.putNextEntry(new ZipEntry(entry.getKey()));zip.write(entry.getValue());zip.closeEntry(); } }
@@ -131,5 +143,66 @@ class DatasetUploadTests {
   assertThatThrownBy(()->chunks.part(session.id(),size,new ByteArrayInputStream(new byte[4]))).isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
   chunks.part(session.id(),size,new ByteArrayInputStream(new byte[3]));
   assertThat(chunks.status(session.id()).receivedBytes()).isEqualTo(size+3L);
+ }
+ @Test void rawCameraUploadRetriesSameWorkerJobAndQueuesOnlyAfterImport() throws Exception {
+  byte[] source=zip(Map.of("rig.json","{}".getBytes(),"images/CAM_FRONT/100.jpg",new byte[]{1,2}));
+  var metadata=fixture();metadata.put("ingest.json","{\"input_kind\":\"camera_only\"}".getBytes());
+  byte[] converted=zip(metadata);
+  var failed=new java.util.concurrent.atomic.AtomicBoolean(true);
+  var attempts=new java.util.concurrent.CopyOnWriteArrayList<String>();
+  var polls=new java.util.concurrent.atomic.AtomicInteger();
+  cameraServer.createContext("/jobs/",exchange->{
+   try(exchange) {
+    String path=exchange.getRequestURI().getPath();byte[] reply;int code=200;
+    if(!"Bearer camera-contract-test".equals(exchange.getRequestHeaders().getFirst("Authorization"))) { code=401;reply=new byte[0]; }
+    else if(exchange.getRequestMethod().equals("PUT")) {
+     attempts.add(path);
+     if(!"application/octet-stream".equals(exchange.getRequestHeaders().getFirst("Content-Type")) ||
+       !Arrays.equals(source,exchange.getRequestBody().readAllBytes()))code=400;
+     reply="{}".getBytes();
+    } else if(path.endsWith("/archive"))reply=converted;
+    else if(failed.get()) {code=503;reply=new byte[0];}
+    else reply=(polls.getAndIncrement()==0?
+      "{\"state\":\"running\"}":"{\"state\":\"completed\"}").getBytes();
+    exchange.sendResponseHeaders(code,reply.length);exchange.getResponseBody().write(reply);
+   }
+  });
+  try {
+   var session=chunks.create("camera.zip",source.length);
+   chunks.part(session.id(),0,new ByteArrayInputStream(source));chunks.complete(session.id());
+   chunks.process(chunks.claim().orElseThrow());
+   assertThat(chunks.status(session.id()).status()).isEqualTo("FAILED");
+   assertThat(chunks.status(session.id()).errorMessage()).contains("503");
+   assertThat(jdbc.sql("SELECT count(*) FROM dataset WHERE root_relative_path=:key").param("key",session.id().toString()).query(Integer.class).single()).isZero();
+   failed.set(false);chunks.complete(session.id());chunks.process(chunks.claim().orElseThrow());
+   var done=chunks.status(session.id());assertThat(done.status()).isEqualTo("COMPLETED");
+   assertThat(attempts).containsExactly("/jobs/"+session.id(),"/jobs/"+session.id());
+   var file=new MockMultipartFile("file","camera.zip","application/zip",source);
+   assertThat(uploads.upload(file,session.id().toString()).datasetId()).isEqualTo(done.datasetId());
+   assertThat(attempts).hasSize(2);
+   assertThat(jdbc.sql("SELECT status FROM auto_label_job WHERE dataset_id=:d AND mapping_name='8class'")
+     .param("d",done.datasetId()).query(String.class).list()).containsExactly("PENDING");
+   assertThat(jdbc.sql("SELECT count(*) FROM auto_label_job_sample WHERE dataset_id=:d")
+     .param("d",done.datasetId()).query(Integer.class).single()).isPositive();
+   mvc.perform(get("/api/dataset-uploads/{id}/original",done.datasetId())).andExpect(content().bytes(converted));
+   var simple=mvc.perform(multipart("/api/dataset-uploads").file(file)).andExpect(status().isCreated()).andReturn().getResponse();
+   long second=json.readTree(simple.getContentAsString()).path("datasetId").asLong();
+   assertThat(jdbc.sql("SELECT count(*) FROM auto_label_job WHERE dataset_id=:d AND mapping_name='8class'")
+     .param("d",second).query(Integer.class).single()).isOne();
+  } finally {cameraServer.removeContext("/jobs/");}
+ }
+ @Test void competingWorkerLeavesInProgressUploadIntact() throws Exception {
+  byte[] data=zip(fixture());
+  var session=chunks.create("mini.zip",data.length);
+  chunks.part(session.id(),0,new ByteArrayInputStream(data));chunks.complete(session.id());
+  var work=chunks.claim().orElseThrow();
+  var input=ROOT.resolve("incoming").resolve(session.id()+".zip");
+  try(var channel=java.nio.channels.FileChannel.open(input,StandardOpenOption.WRITE);var lock=channel.lock()) {
+   chunks.process(work);
+   assertThat(chunks.status(session.id()).status()).isEqualTo("PROCESSING");
+   assertThat(input).exists();
+  }
+  chunks.process(work);
+  assertThat(chunks.status(session.id()).status()).isEqualTo("COMPLETED");
  }
 }

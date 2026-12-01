@@ -132,12 +132,13 @@ workers=1에서 VESPA 동시 실행은 1개로 제한됩니다. 이 lock은 다�
 
 ## DriveScene2Label patch
 
-2026-11-04부터 VESPA는 고정 commit에 `ai-server/vespa-patches/*.patch`를 번호 순서로 적용해 실행합니다. Docker(`ai-server/Dockerfile`)와 Colab 노트북이 같은 `apply.sh <vespa_dir> <commit>`을 사용하고, commit이 다르거나 checkout이 깨끗하지 않으면 실패합니다. Spring에 저장되는 model_version 기본값은 `acb2b6e…+ds2l-p1-p2`입니다.
+2026-11-04부터 VESPA는 고정 commit에 `ai-server/vespa-patches/*.patch`를 번호 순서로 적용해 실행합니다. Docker(`ai-server/Dockerfile`)와 Colab 노트북이 같은 `apply.sh <vespa_dir> <commit>`을 사용하고, commit이 다르거나 checkout이 깨끗하지 않으면 실패합니다. 새 작업의 Spring `model_version` 기본값은 `acb2b6e…+ds2l-p1-p2-p3`입니다. 이전에 생성한 작업은 생성 시점의 버전 문자열을 보관합니다.
 
 |patch|변경|설정|
 |---|---|---|
 |0001-classes-barrier-cone|GroundingDINO 프롬프트에 `barrier`, `traffic cone` 추가. 8class 출력·nuScenes/truckScenes/SAM 매핑에 `barrier`, `traffic_cone` 추가(1/3class는 null → 출력에서 제외, `assign_labels`가 None을 건너뜀). 크기 사전값은 mini GT(LiDAR 점 있는 barrier 1770, cone 803개)의 p5/중앙값/p95. 정지 클래스라 속도 상한 0.3 m/s(yaw 추정 임계 0.5 m/s 미만)|`grounding_sam.class_names`, `velocity_ref_types`|
 |0002-visibility-filter|마스크에 투영된 LiDAR 점 중 ①8px 칸마다 가장 가까운 점보다 1.5 m 이상 뒤의 점(가려진 점) ②물체 앞면(깊이 5백분위)에서 클래스 `hypot(length_max,width_max)`보다 깊은 점을 box fit 전에 제거. 전부 제거되면 원래 마스크 유지. 로직은 numpy만 쓰는 `src/pointcloud/visibility_filter.py`|`reprojection.visibility_filter.{enabled,cell_px,occlusion_margin_m,near_percentile}`; 키가 없으면 upstream 동작|
+|0003-bounded-dense-tracking|조밀한 유사 LiDAR 점군을 추적할 때 모든 점 쌍의 변위 투표와 양방향 거리 검사를 블록별로 계산합니다. 검색 범위·히스토그램 경계·동점 처리·인라이어 임곗값을 보존합니다.|기존 `velocity_by_app_tracking` 설정을 사용합니다.|
 
 patch를 바꿀 때는 VESPA clone에서 commit을 만든 뒤 `git format-patch --no-signature --zero-commit acb2b6e..HEAD`로 다시 내보내고 `tests/test_vespa_patches.py`를 실행합니다(`VESPA_SRC=<clone>`이면 깨끗한 checkout 적용까지 확인). reprojection 단계 결과는 npz로 캐시되므로 patch를 바꾼 뒤에는 이전 work/output 폴더를 재사용하지 않습니다.
 

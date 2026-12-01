@@ -24,9 +24,13 @@ import torch
 MAX_DEPTH = 80.0
 
 
-def droid_args(weights, image_size):
+def droid_args(weights, image_size, frames=1024):
+    # The trajectory filler temporarily appends up to 16 poses to the keyframe buffer.
+    buffer = int(os.environ.get("DROID_BUFFER", min(frames + 16, 1024)))
+    if buffer <= 16:
+        raise ValueError("DROID_BUFFER must exceed the 16 temporary filler poses")
     return argparse.Namespace(
-        weights=weights, buffer=1024, image_size=image_size, disable_vis=True, stereo=False, upsample=False,
+        weights=weights, buffer=buffer, image_size=image_size, disable_vis=True, stereo=False, upsample=False,
         beta=0.3, filter_thresh=2.4, warmup=8, keyframe_thresh=4.0, frontend_thresh=16.0, frontend_window=25,
         frontend_radius=2, frontend_nms=1, backend_thresh=22.0, backend_radius=2, backend_nms=3)
 
@@ -84,7 +88,9 @@ def main():
     droid = None
     for t, image, depth, intrinsics in stream(frames, a.depth_dir, with_depth=True):
         if droid is None:
-            droid = Droid(droid_args(weights, list(image.shape[2:])))
+            args = droid_args(weights, list(image.shape[2:]), len(frames))
+            print(f"DROID-SLAM: input frames={len(frames)}, buffer={args.buffer}", flush=True)
+            droid = Droid(args)
         droid.track(t, image, depth, intrinsics=intrinsics)
     traj = droid.terminate(stream(frames, a.depth_dir, with_depth=False))
     if len(traj) != len(frames):

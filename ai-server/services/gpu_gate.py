@@ -4,11 +4,12 @@ The deployed AI service runs exactly one uvicorn worker. This gate does not
 coordinate unrelated containers/processes or make an oversized job fit VRAM.
 """
 from collections import deque
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 import logging
 import os
 import threading
 import time
+from .gpu_lock import device_lock
 
 logger = logging.getLogger('uvicorn.error').getChild('gpu')
 
@@ -50,14 +51,25 @@ class GpuGate:
                 self.condition.wait(remaining)
             self.waiters.popleft()
             self.active = kind
-        logger.info('[GPU_GATE] kind=%s event=acquired wait_ms=%.3f', kind,
-                    (time.monotonic()-started)*1000)
+        acquired = False
         try:
-            yield
+            # Other containers must mount the same lock file on this GPU host.
+            with ExitStack() as stack:
+                try:
+                    stack.enter_context(device_lock(max(0, self.timeout - (time.monotonic() - started))))
+                except TimeoutError:
+                    with self.condition:
+                        self.rejected += 1
+                    raise GpuBusy() from None
+                acquired = True
+                logger.info('[GPU_GATE] kind=%s event=acquired wait_ms=%.3f', kind,
+                            (time.monotonic()-started)*1000)
+                yield
         finally:
             with self.condition:
                 self.active = None
-                self.completed += 1
+                if acquired:
+                    self.completed += 1
                 self.condition.notify_all()
 
     def snapshot(self):

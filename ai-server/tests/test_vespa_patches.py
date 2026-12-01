@@ -114,6 +114,24 @@ def test_class_patch_adds_barrier_and_traffic_cone():
     assert '+  movable_object.trafficcone: "traffic_cone"' in patch  # nuScenes GT mapping
 
 
+def test_tiled_tracking_preserves_votes_and_threshold_hits():
+    torch = pytest.importorskip("torch")
+    module = types.ModuleType("bounded_tracking")
+    source = _new_file_from_patch(PATCH_DIR / "0003-bounded-dense-tracking.patch", "src/pointcloud/bounded_tracking.py")
+    exec(compile(source, "bounded_tracking.py", "exec"), module.__dict__)
+    edges = (np.linspace(-1, 1, 5), np.linspace(-1, 1, 5), np.linspace(-0.1, 0.1, 11))
+    a = np.zeros((2, 3))
+    b = np.array([[-1, -1, -0.1], [1, 1, 0.1], [np.nextafter(1.0, 2.0), 0, 0]])
+    dense, _ = np.histogramdd((b[None] - a[:, None]).reshape(-1, 3), bins=edges)
+    for device in (["cpu", "cuda"] if torch.cuda.is_available() else ["cpu"]):
+        counts = module.translation_histogram(a, b, edges, budget=1, device=device)
+        np.testing.assert_array_equal(counts, dense)
+        assert counts.argmax() == dense.argmax()
+        distances = torch.cdist(torch.tensor(a, device=device).float(), torch.tensor(b, device=device).float())
+        expected = ((distances.min(dim=1).values <= 1.0).sum() + (distances.min(dim=0).values <= 1.0).sum()).item() / 2
+        assert module.bidirectional_inliers(a, b, 1.0, budget=1, device=device) == expected
+
+
 @pytest.mark.skipif(not os.environ.get("VESPA_SRC") or not shutil.which("git"), reason="set VESPA_SRC to a VESPA clone")
 def test_patches_apply_to_a_clean_pinned_checkout(tmp_path):
     work = tmp_path / "vespa"
@@ -122,5 +140,8 @@ def test_patches_apply_to_a_clean_pinned_checkout(tmp_path):
     run = lambda ref: subprocess.run(["bash", str(PATCH_DIR / "apply.sh"), str(work), ref], capture_output=True, text=True)
     assert run(VESPA_REF).returncode == 0
     assert (work / "src/pointcloud/visibility_filter.py").is_file()
+    files = [work / "src/pointcloud/bounded_tracking.py", work / "src/pointcloud/sceneflow.py"]
+    before = [path.read_bytes() for path in files]
     again = run(VESPA_REF)
     assert again.returncode == 1 and "not clean" in again.stderr
+    assert [path.read_bytes() for path in files] == before

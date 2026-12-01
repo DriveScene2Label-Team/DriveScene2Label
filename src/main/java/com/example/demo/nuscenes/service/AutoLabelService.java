@@ -18,7 +18,7 @@ public class AutoLabelService {
  private final String version,modelVersion,storage;
  public AutoLabelService(AutoLabelRepository repo,SystemStatusService readiness,ObjectMapper json,PlatformTransactionManager manager,
   @Value("${auto-label.dataset-version:v1.0-trainval}") String version,
-  @Value("${auto-label.model-version:acb2b6e8683363795528f049fe0444ef9f3efdb9+ds2l-p1-p2}") String modelVersion,
+  @Value("${auto-label.model-version:acb2b6e8683363795528f049fe0444ef9f3efdb9+ds2l-p1-p2-p3}") String modelVersion,
   @Value("${auto-label.artifact-storage-key:vespa-results}") String storage) {
   this.repo=repo;this.readiness=readiness;this.json=json;this.tx=new TransactionTemplate(manager);this.version=version;this.modelVersion=modelVersion;this.storage=storage;
  }
@@ -51,14 +51,21 @@ public class AutoLabelService {
   // 2) New job only: the server checks VESPA readiness itself, outside any DB transaction.
   readiness.requireVespa(target.datasetId());
   // 3) Insert; a concurrent request with the same key falls back to replay.
-  return tx.execute(status->{
+  return tx.execute(status->enqueue(target,request,requestKey,sourceJob,references));
+ }
+ // The enclosing camera import transaction publishes both the dataset and its pending jobs.
+ // No live AI call is needed to put work on the durable queue.
+ void enqueueImportedCamera(AutoLabelRepository.Target target) {
+  var request=new CreateRequest(target.token(),target.datasetId(),8);
+  enqueue(target,request,"camera-ingest-8:"+target.token(),null,Map.of());
+ }
+ private Created enqueue(AutoLabelRepository.Target target,CreateRequest request,String requestKey,Long sourceJob,Map<String,String> references) {
    var samples=repo.sceneSamples(target); if(samples.isEmpty()) throw bad("Scene has no samples");
    var inserted=repo.insert(target,requestKey,request.classMode(),json.writeValueAsString(classes(request.classMode())),modelVersion,
       json.writeValueAsString(Map.of("dataset_version",target.version(),"config_name","configs/vlm/p_final.yaml")),sourceJob,json.writeValueAsString(references));
    if(inserted.isEmpty()) return replay(repo.existing(target.datasetId(),requestKey),target,request,sourceJob,references);
    long job=inserted.get(); for(String token:samples) repo.target(job,target.datasetId(),token);
    return new Created(job,"PENDING");
-  });
  }
  private Created replay(AutoLabelRepository.Existing old,AutoLabelRepository.Target target,CreateRequest request,Long sourceJob,Map<String,String> references) {
   if(!old.sceneToken().equals(target.token()) || !old.mappingName().equals(request.classMode()+"class") || !Objects.equals(old.sourceJobId(),sourceJob)

@@ -1,0 +1,54 @@
+# Immutable Seoul runtime built at cc47e176. Refresh the code and patched upstream checkout below.
+ARG AI_BASE=189750306426.dkr.ecr.ap-northeast-2.amazonaws.com/ds2l-ai@sha256:4150859affe73af512f26bb94a6dbc003ff0e57513c708d614df59eb882c2f17
+FROM nvidia/cuda:12.8.1-devel-ubuntu22.04 AS cuda
+FROM python:3.12-slim-bookworm AS camera
+COPY --from=cuda /usr/local/cuda-12.8 /usr/local/cuda-12.8
+ENV CUDA_HOME=/usr/local/cuda-12.8 TORCH_CUDA_ARCH_LIST=8.9 MAX_JOBS=2 PIP_NO_CACHE_DIR=1
+ARG DROID_REF=2dfd39f0dcad44012ca7bbb8aa70b55edbfa9c99
+ARG UNIDEPTH_REF=8d8cfe4c7ee15297099983607febf0d4f32eb3d6
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential git libglib2.0-0 && rm -rf /var/lib/apt/lists/*
+RUN python -m venv /opt/camera
+ENV PATH=/opt/camera/bin:/usr/local/cuda-12.8/bin:$PATH
+RUN pip install --index-url https://download.pytorch.org/whl/cu128 torch==2.10.0 torchvision==0.25.0 \
+    && pip install --no-deps --no-index --find-links https://data.pyg.org/whl/torch-2.10.0+cu128.html 'torch-scatter==2.1.2+pt210cu128' \
+    && pip install 'setuptools<81' wheel ninja opencv-python-headless scipy tqdm matplotlib \
+        timm wandb trimesh einops h5py pandas tabulate termcolor imageio gdown 'huggingface-hub<1' fastapi uvicorn pika boto3
+RUN git init /opt/droid && cd /opt/droid && git fetch --depth=1 https://github.com/princeton-vl/DROID-SLAM.git "$DROID_REF" \
+    && git checkout --detach FETCH_HEAD && git submodule update --init --recursive --depth=1 thirdparty/lietorch \
+    && sed -i '/-gencode=arch=compute_/d' thirdparty/lietorch/setup.py \
+    && pip install --no-build-isolation --no-deps ./thirdparty/lietorch \
+    && pip install --no-build-isolation --no-deps . \
+    && PYTHONPATH=/opt/droid/droid_slam python -c "import torch, lietorch, lietorch_backends, torch_scatter, droid_backends; from droid import Droid" \
+    && for extension in /opt/camera/lib/python3.12/site-packages/lietorch_backends*.so /opt/camera/lib/python3.12/site-packages/droid_backends*.so; do cuobjdump --list-elf "$extension" | grep -F sm_89 || exit 1; done \
+    && rm -rf .git build thirdparty
+RUN git init /opt/unidepth && cd /opt/unidepth && git fetch --depth=1 https://github.com/lpiccinelli-eth/UniDepth.git "$UNIDEPTH_REF" \
+    && git checkout --detach FETCH_HEAD && rm -rf .git \
+    && echo /opt/unidepth > /opt/camera/lib/python3.12/site-packages/unidepth-source.pth \
+    && python -c "from unidepth.models import UniDepthV2"
+
+FROM ${AI_BASE}
+ARG VESPA_REF=acb2b6e8683363795528f049fe0444ef9f3efdb9
+ARG SOURCE_COMMIT
+LABEL org.opencontainers.image.revision=${SOURCE_COMMIT}
+# This base contains an unmodified, pinned VESPA tree. Verify both scientific environments
+# match this release, then apply every release patch (including bounded dense tracking).
+COPY ai-server/requirements.txt ai-server/requirements-vespa.txt ai-server/requirements-cache.txt /tmp/current-deps/
+RUN cmp /tmp/clip.txt /tmp/current-deps/requirements.txt \
+    && cmp /tmp/vespa.txt /tmp/current-deps/requirements-vespa.txt \
+    && pip install -r /tmp/current-deps/requirements-cache.txt
+COPY ai-server/vespa-patches/ /tmp/current-vespa-patches/
+RUN bash /tmp/current-vespa-patches/apply.sh /opt/vespa "$VESPA_REF" \
+    && cd /opt/vespa && /opt/vespa-env/bin/python -c "import main_pseudo_vlm; import main_pseudo_union"
+WORKDIR /app
+RUN rm -rf /app/ai-server /app/embedding
+COPY ai-server/ /app/ai-server/
+COPY embedding/clip_core.py /app/embedding/clip_core.py
+COPY --from=camera /opt/camera /opt/camera
+COPY --from=camera /opt/unidepth /opt/unidepth
+COPY --from=camera /opt/droid /opt/droid
+ENV UNIDEPTH_PYTHON=/opt/camera/bin/python DROID_PYTHON=/opt/camera/bin/python DROID_SLAM_DIR=/opt/droid \
+    DROID_WEIGHTS=/models/camera/droid.pth UNIDEPTH_MODEL_REVISION=52b349b514bd8b47642f67ac78cb7b5dc5c51dd9
+WORKDIR /app/ai-server
+RUN /opt/camera/bin/python -c "import ingest.camera_gateway, ingest.camera_worker; from unidepth.models import UniDepthV2; import torch, lietorch, droid_backends" \
+    && PYTHONPATH=/opt/droid/droid_slam /opt/camera/bin/python -c "from droid import Droid"
+CMD ["python", "-m", "ingest.ecs_service"]

@@ -41,6 +41,15 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(spec['frames'][0]['annotations'][0]['payload']['class_ids'],[3])
         self.assertEqual(spec['files'][0]['sha256'],hashlib.sha256(image).hexdigest())
         self.assertEqual(spec['modalities'],['camera'])
+    def test_camera_only_zip_routes_to_native_importer(self):
+        archive=self.root/'sensors.zip'
+        with zipfile.ZipFile(archive,'w') as z:
+            z.writestr('./rig.json','{}')
+            z.writestr('./images/CAM_FRONT/100.jpg','image')
+        self.assertTrue(a.nuscenes_hint(archive))
+        with zipfile.ZipFile(archive,'a') as z:
+            z.writestr('lidar/100.bin',b'points')
+        self.assertFalse(a.nuscenes_hint(archive))
     def test_camvid_orphan_mask_rejected(self):
         root,paths=self.unpack([('train/a.png',png()),('trainannot/b.png',png('L'))])
         with self.assertRaises(a.InvalidUpload): a.inspect(root,paths,'CAMVID')

@@ -1,0 +1,101 @@
+Subject: Bound memory use when tracking dense camera-derived point clouds
+
+diff --git a/src/pointcloud/bounded_tracking.py b/src/pointcloud/bounded_tracking.py
+new file mode 100644
+--- /dev/null
++++ b/src/pointcloud/bounded_tracking.py
+@@ -0,0 +1,68 @@
++"""Pairwise VESPA reductions on bounded tiles. Every point pair and original bin is retained."""
++import math
++
++import numpy as np
++import torch
++
++
++def tiles(length_a, length_b, budget):
++    width = min(length_b, max(1, math.isqrt(budget))) or 1
++    height = max(1, budget // width)
++    for left in range(0, length_a, height):
++        for right in range(0, length_b, width):
++            yield slice(left, min(left + height, length_a)), slice(right, min(right + width, length_b))
++
++
++def translation_histogram(source, target, bins, budget=2**21, device=None):
++    """Same bins as numpy.histogramdd(target - source), including the final right edge."""
++    dimensions = tuple(len(edges) - 1 for edges in bins)
++    histogram = np.zeros(dimensions, dtype=np.int64)
++    if not len(source) or not len(target):
++        return histogram
++    if device is None:
++        device = "cuda" if len(source)*len(target) > budget and torch.cuda.is_available() else "cpu"
++    if device == "cpu":
++        for sa, tb in tiles(len(source), len(target), budget):
++            delta = target[None, tb, :3] - source[sa, None, :3]
++            counts, _ = np.histogramdd(delta.reshape(-1, 3), bins=bins)
++            histogram += counts.astype(np.int64)
++        return histogram
++    dtype = np.result_type(source.dtype, target.dtype)
++    a = torch.as_tensor(np.ascontiguousarray(source[:, :3], dtype=dtype), device=device)
++    b = torch.as_tensor(np.ascontiguousarray(target[:, :3], dtype=dtype), device=device)
++    boundaries = [torch.as_tensor(edges, device=device) for edges in bins]
++    count = math.prod(dimensions)
++    totals = torch.zeros(count + 1, dtype=torch.int64, device=device)
++    zero_z = bool(np.all(source[:, 2] == 0) and np.all(target[:, 2] == 0))
++    zero_bin = int(np.searchsorted(bins[2], 0.0, side="right") - 1)
++    for sa, tb in tiles(len(a), len(b), budget):
++        flat, valid = None, None
++        for axis, edges in enumerate(boundaries):
++            if axis == 2 and zero_z and 0 <= zero_bin < dimensions[2]:
++                flat = flat * dimensions[axis] + zero_bin
++                continue
++            delta = b[None, tb, axis] - a[sa, None, axis]
++            bucket = torch.searchsorted(edges, delta, right=True) - 1
++            bucket -= (delta == edges[-1]).long()
++            inside = (bucket >= 0) & (bucket < dimensions[axis])
++            valid = inside if valid is None else valid & inside
++            flat = bucket if flat is None else flat * dimensions[axis] + bucket
++        keys = torch.where(valid, flat, count).reshape(-1)
++        totals += torch.bincount(keys, minlength=count+1)
++    return totals[:count].reshape(dimensions).cpu().numpy()
++
++
++def bidirectional_inliers(source, target_in_source, threshold, budget=2**22, device=None):
++    """Reduce torch.cdist over the same FP32 points without retaining the entire matrix."""
++    device = device or ("cuda" if torch.cuda.is_available() else "cpu")
++    a = torch.tensor(source, dtype=torch.float32, device=device)
++    b = torch.tensor(target_in_source, dtype=torch.float32, device=device)
++    hits_a = torch.zeros(len(a), dtype=torch.bool, device=device)
++    hits_b = torch.zeros(len(b), dtype=torch.bool, device=device)
++    mode = "use_mm_for_euclid_dist" if max(len(a), len(b)) > 25 else "donot_use_mm_for_euclid_dist"
++    for sa, tb in tiles(len(a), len(b), budget):
++        dists = torch.cdist(a[sa], b[tb], compute_mode=mode)
++        within = dists <= threshold
++        hits_a[sa] |= within.any(dim=1)
++        hits_b[tb] |= within.any(dim=0)
++    return (hits_a.sum().item() + hits_b.sum().item()) / 2
+diff --git a/src/pointcloud/sceneflow.py b/src/pointcloud/sceneflow.py
+--- a/src/pointcloud/sceneflow.py
++++ b/src/pointcloud/sceneflow.py
+@@ -728,9 +728,8 @@
+     y_values = np.linspace(-search_size, search_size, int(2*search_size/search_step+1))
+     z_values = np.linspace(-0.1, 0.1, 11)
+ 
+-    translation_vectors = target_points[:, :3].reshape(1, -1, 3)-source_points[:, :3].reshape(-1, 1, 3)
+-
+-    H, _ = np.histogramdd(translation_vectors.reshape(-1, 3), bins=(x_values, y_values, z_values))
++    from src.pointcloud.bounded_tracking import translation_histogram
++    H = translation_histogram(source_points, target_points, (x_values, y_values, z_values))
+     x_idx, y_idx, z_idx = np.unravel_index(np.argmax(H), H.shape)
+ 
+     source_to_target = np.eye(4)
+@@ -778,6 +777,10 @@
+ 
+     target_in_source = (np.linalg.inv(source_to_target) @ np.vstack([target_points.T, np.ones(target_points.shape[0])])).T[:, :3]
+     
++    if len(source_points) * len(target_in_source) > 2**22:
++        from src.pointcloud.bounded_tracking import bidirectional_inliers
++        return bidirectional_inliers(source_points, target_in_source, inliner_distance_threshold)
++
+     dists = cdist_torch_gpu(source_points, target_in_source, return_tensor=True)
+     min_dists1, min_dists2 = torch.min(dists, dim=1).values, torch.min(dists, dim=0).values
+     inliner_count1 = (min_dists1 <= inliner_distance_threshold).sum().item()

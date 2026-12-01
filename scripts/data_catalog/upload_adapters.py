@@ -122,7 +122,9 @@ def nuscenes_hint(archive):
             try:
                 return detect(paths)=='NUSCENES'
             except InvalidUpload:
-                return False
+                root_paths=[p.removeprefix('./') for p in paths]
+                return ('rig.json' in root_paths and any(p.startswith('images/') for p in root_paths)
+                        and not any(i.filename.removeprefix('./').startswith('lidar/') for i in z.infolist()))
     try:
         with tarfile.open(archive,'r|gz') as tar:
             inspected=0

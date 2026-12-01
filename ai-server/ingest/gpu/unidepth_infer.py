@@ -8,6 +8,7 @@ follows the real camera. UniDepth is CC BY-NC 4.0: academic use only.
 """
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -19,7 +20,8 @@ from PIL import Image
 
 def load_model(name):
     from unidepth.models import UniDepthV2
-    model = UniDepthV2.from_pretrained(f"lpiccinelli/{name}")
+    revision = os.environ.get("UNIDEPTH_MODEL_REVISION")
+    model = UniDepthV2.from_pretrained(f"lpiccinelli/{name}", **({"revision": revision} if revision else {}))
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     if device.type != "cuda":
         print("warning: CUDA not available, running on CPU (very slow)", file=sys.stderr, flush=True)
@@ -41,21 +43,15 @@ def infer(model, device, image_path, K):
     return depth, (conf.squeeze().float().cpu().numpy() if conf is not None else None)
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--list", required=True)
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--model", default="unidepth-v2-vitl14")
-    a = ap.parse_args()
-    frames = json.loads(Path(a.list).read_text())
-    out = Path(a.out)
+def infer_batch(model, device, listing, out):
+    frames = json.loads(Path(listing).read_text())
+    out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    model, device = load_model(a.model)
     started = time.time()
     for i, f in enumerate(frames, 1):
         depth, conf = infer(model, device, f["image"], f["K"])
         if depth.shape != (f["height"], f["width"]):
-            raise SystemExit(f"{f['id']}: depth {depth.shape} != image {f['height']}x{f['width']}")
+            raise ValueError(f"{f['id']}: depth {depth.shape} != image {f['height']}x{f['width']}")
         arrays = {"depth": depth.astype(np.float16)}
         if conf is not None:
             arrays["conf"] = conf.astype(np.float16)
@@ -64,6 +60,43 @@ def main():
         tmp.replace(out / f"{f['id']}.npz")  # complete files only, so a rerun can resume
         if i % 20 == 0 or i == len(frames):
             print(f"[{i}/{len(frames)}] {time.time() - started:.0f} s", flush=True)
+
+
+def serve(name):
+    # Reserve the original stdout for replies. Third-party model code writes startup and progress logs to stdout.
+    with os.fdopen(os.dup(sys.stdout.fileno()), "w", encoding="utf-8", buffering=1) as replies:
+        os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
+        model = None
+        for line in sys.stdin:
+            try:
+                batch = json.loads(line)
+                if model is None:
+                    if not torch.cuda.is_available():
+                        raise RuntimeError("UniDepth GPU worker cannot access CUDA")
+                    model, device = load_model(name)
+                    print(f"Loaded {name} on {device}, pid={os.getpid()}", flush=True)
+                infer_batch(model, device, batch["list"], batch["out"])
+                print(json.dumps({"ok": True}), file=replies, flush=True)
+            except Exception as exc:
+                print(json.dumps({"error": f"{type(exc).__name__}: {exc}"}), file=replies, flush=True)
+                return  # Release CUDA after an invalid batch or model failure.
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    mode = ap.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--list")
+    mode.add_argument("--worker", action="store_true")
+    ap.add_argument("--out")
+    ap.add_argument("--model", default="unidepth-v2-vitl14")
+    a = ap.parse_args()
+    if a.worker:
+        serve(a.model)
+    elif a.out:
+        model, device = load_model(a.model)
+        infer_batch(model, device, a.list, a.out)
+    else:
+        ap.error("--list requires --out")
 
 
 if __name__ == "__main__":

@@ -165,7 +165,7 @@ class Environment:
         finally:
             self.write_control("lock", {"owner": None}, IfMatch=result["ETag"])
 
-    def bootstrap(self):
+    def bootstrap(self, camera=None):
         ec2 = self.clients["ec2"]
         zones = sorted(item["Location"] for page in ec2.get_paginator("describe_instance_type_offerings").paginate(
             LocationType="availability-zone", Filters=[{"Name": "instance-type", "Values": ["g6.2xlarge"]}]) for item in page["InstanceTypeOfferings"])
@@ -182,6 +182,14 @@ class Environment:
         if current:
             # Do not reinterpret our own OIDC provider as external on a subsequent bootstrap.
             values.update({item["ParameterKey"]: item["ParameterValue"] for item in current["Parameters"]})
+        if camera is not None and any(values.get(key, "") != value for key, value in camera.items()):
+            if any(self.stack(component) for component in ["gpu", "app", "eks"]):
+                raise RuntimeError("Stop the runtime before changing the camera volume, broker image or secret.")
+            if camera["CameraSecret"]:
+                if not camera["CameraSecret"].startswith(f"arn:aws:secretsmanager:{self.region}:{ACCOUNT}:secret:"):
+                    raise ValueError("Use a camera secret in the same project account and region.")
+                self.verify_camera_volume(camera["CameraVolumeId"], values["AzA"])
+            values.update(camera)
         self.foundation = self.deploy_stack("foundation", values)
         for key, value in [("state", {"ever_started": False, "snapshot": None}), ("images", {}), ("lock", {"owner": None})]:
             existing, _ = self.read_control(key, optional=True)
@@ -375,11 +383,61 @@ class Environment:
             for url in urls:
                 self.operations(url, "/resume")
 
+    def verify_camera_volume(self, volume_id, zone, instance=None):
+        volumes = self.clients["ec2"].describe_volumes(VolumeIds=[volume_id])["Volumes"]
+        if len(volumes) != 1:
+            raise RuntimeError("Camera EBS volume was not found.")
+        volume = volumes[0]
+        tags = {tag["Key"]: tag["Value"] for tag in volume.get("Tags", [])}
+        if not (volume["Encrypted"] and volume["AvailabilityZone"] == zone and tags.get("Project") == self.project
+                and tags.get("Purpose") == "camera-ingest" and not volume.get("MultiAttachEnabled")):
+            raise RuntimeError("Expected a dedicated encrypted single-attach EBS volume in the GPU AZ tagged Project and Purpose=camera-ingest.")
+        if volume["State"] == "available" and not volume["Attachments"]:
+            return
+        attachments = volume["Attachments"]
+        if not (instance and len(attachments) == 1 and attachments[0]["InstanceId"] == instance and attachments[0]["State"] == "attached"):
+            raise RuntimeError("Camera EBS volume is already attached to another host or is transitioning.")
+        self.verify_camera_attachment(instance, volume_id)
+
+    def verify_camera_attachment(self, instance, volume_id):
+        reservations = self.clients["ec2"].describe_instances(InstanceIds=[instance])["Reservations"]
+        mappings = [m["Ebs"] for r in reservations for host in r["Instances"]
+                    for m in host["BlockDeviceMappings"] if m.get("Ebs", {}).get("VolumeId") == volume_id]
+        if len(mappings) != 1 or mappings[0].get("DeleteOnTermination") is not False:
+            raise RuntimeError("Cannot verify camera disk retention on termination; keeping the GPU stack.")
+
+    def stop_gpu(self):
+        stack = self.stack("gpu")
+        if not stack:
+            return
+        params = {item["ParameterKey"]: item["ParameterValue"] for item in stack.get("Parameters", [])}
+        if params.get("CameraVolumeId") and stack.get("StackStatus") != "ROLLBACK_COMPLETE":
+            outputs = {item["OutputKey"]: item["OutputValue"] for item in stack["Outputs"]}
+            ecs, ec2 = self.clients["ecs"], self.clients["ec2"]
+            cluster, service = self.foundation["Cluster"], outputs["AiService"]
+            host = outputs["GpuInstance"]
+            self.verify_camera_attachment(host, params["CameraVolumeId"])
+            ecs.update_service(cluster=cluster, service=service, desiredCount=0)
+            def idle():
+                states = ecs.describe_services(cluster=cluster, services=[service])["services"]
+                return len(states) == 1 and all(states[0][key] == 0 for key in ["desiredCount", "runningCount", "pendingCount"])
+            wait_until("camera worker and broker shutdown", idle, timeout=900)
+            # A normal EC2 stop unmounts the ext4 filesystem before CloudFormation detaches the external volume.
+            ec2.stop_instances(InstanceIds=[host])
+            ec2.get_waiter("instance_stopped").wait(InstanceIds=[host])
+        self.delete_stack("gpu")
+
     def gpu_start(self, image):
         quota = self.clients["service-quotas"].get_service_quota(ServiceCode="ec2", QuotaCode="L-DB2E81BA")["Quota"]["Value"]
         if quota < 8:
             raise RuntimeError(f"Seoul G/VT On-Demand quota is {quota} vCPU; g6.2xlarge needs at least 8. Approval is required before GPU start.")
+        if self.foundation.get("CameraVolumeId"):
+            ec2 = self.clients["ec2"]
+            zone = ec2.describe_subnets(SubnetIds=[self.foundation["PublicA"]])["Subnets"][0]["AvailabilityZone"]
+            self.verify_camera_volume(self.foundation["CameraVolumeId"], zone, self.outputs("gpu").get("GpuInstance"))
         self.deploy_stack("gpu", {**self.foundation, "AiImage": image})
+        if self.foundation.get("CameraVolumeId"):
+            self.verify_camera_attachment(self.outputs("gpu")["GpuInstance"], self.foundation["CameraVolumeId"])
         with self.tunnel(f"ai.{self.project}.internal", 8000) as port:
             wait_until("GPU model readiness", lambda: self.http_ready(f"http://127.0.0.1:{port}/health"), timeout=3600, interval=15)
 
@@ -450,7 +508,7 @@ class Environment:
         if self.stack("eks"):
             self.kubeconfig()
             run(["kubectl", "-n", "drivescene", "delete", "deployment", "backend", "--ignore-not-found=true", "--wait=true", "--timeout=300s"])
-        self.delete_stack("gpu")
+        self.stop_gpu()
         self.snapshot_and_delete_database()
         self.delete_stack("database")
         self.delete_stack("eks")
@@ -593,10 +651,22 @@ def main():
     parser.add_argument("--without-gpu", action="store_true")
     parser.add_argument("--component", choices=["app", "ai"], default="app")
     parser.add_argument("--image")
+    parser.add_argument("--camera-secret", help="Bootstrap only: existing Secrets Manager ARN with token and password JSON keys")
+    parser.add_argument("--camera-volume-id", help="Bootstrap only: dedicated encrypted EBS disk in the GPU AZ")
+    parser.add_argument("--camera-broker-image", help="Bootstrap only: RabbitMQ image pinned by SHA-256 digest")
+    parser.add_argument("--disable-camera", action="store_true", help="Bootstrap only: disable camera services and retain the external EBS disk")
     args = parser.parse_args()
+    camera = {"CameraSecret": args.camera_secret, "CameraVolumeId": args.camera_volume_id, "CameraBrokerImage": args.camera_broker_image}
+    if any(camera.values()) or args.disable_camera:
+        if args.action != "bootstrap" or (args.disable_camera and any(camera.values())) or (not args.disable_camera and not all(camera.values())):
+            parser.error("Use bootstrap with all three --camera-* options, or bootstrap --disable-camera.")
+        if args.disable_camera:
+            camera = dict.fromkeys(camera, "")
+    else:
+        camera = None
     environment = Environment(args.project, args.region)
     if args.action == "bootstrap":
-        environment.bootstrap()
+        environment.bootstrap(camera)
     elif args.action == "status":
         environment.status()
     else:
@@ -624,7 +694,7 @@ def main():
             elif args.action == "gpu-stop":
                 environment.drain()
                 environment.set_workers(False)
-                environment.delete_stack("gpu")
+                environment.stop_gpu()
                 environment.resume()
 
 

@@ -1,0 +1,19 @@
+services:
+  rabbitmq:
+    image: rabbitmq:4-alpine
+    hostname: camera-queue
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: camera
+      RABBITMQ_DEFAULT_PASS: ${CAMERA_QUEUE_PASSWORD:?set a private camera queue password}
+    ports:
+      - "127.0.0.1:${CAMERA_AMQP_PORT:-5673}:5672"
+    volumes:
+      - camera-broker:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+volumes:
+  camera-broker:

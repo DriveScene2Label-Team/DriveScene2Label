@@ -1,6 +1,7 @@
 package com.example.demo.nuscenes.service;
 
 import com.example.demo.nuscenes.importer.NuscenesImporter;
+import com.example.demo.nuscenes.client.CameraIngestClient;
 import com.example.demo.nuscenes.storage.DatasetFiles;
 import com.example.demo.nuscenes.storage.DatasetStorage;
 import com.example.demo.nuscenes.storage.DatasetArchive;
@@ -20,9 +21,13 @@ public class DatasetUploadService {
  private final NuscenesImporter importer;
  private final long maxExpanded;
  private final UploadArchiveStore archives;
+ private final CameraIngestClient cameraWorker;
+ private final CameraDatasetRegistration cameraRegistration;
  private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
- public DatasetUploadService(DatasetStorage storage,NuscenesImporter importer,UploadArchiveStore archives,org.springframework.jdbc.core.simple.JdbcClient jdbc,@Value("${uploads.max-expanded-bytes:8589934592}") long maxExpanded) {
+ public DatasetUploadService(DatasetStorage storage,NuscenesImporter importer,UploadArchiveStore archives,org.springframework.jdbc.core.simple.JdbcClient jdbc,@Value("${uploads.max-expanded-bytes:8589934592}") long maxExpanded,
+   CameraIngestClient cameraWorker,CameraDatasetRegistration cameraRegistration) {
   this.storage=storage;this.importer=importer;this.maxExpanded=maxExpanded;this.archives=archives;this.jdbc=jdbc;
+  this.cameraWorker=cameraWorker;this.cameraRegistration=cameraRegistration;
  }
  public record Uploaded(long datasetId,String version,int sceneCount) {}
  public Uploaded upload(MultipartFile file) throws IOException {
@@ -37,8 +42,10 @@ public class DatasetUploadService {
   if(file.getSize()>UploadArchiveStore.MAX_ARCHIVE_BYTES) throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,"nuScenes 압축 파일은 5GB 이하만 지원합니다.");
   Path root=storage.uploads().resolve("datasets").resolve(key), archive=storage.uploads().resolve("archives").resolve(key+".part");
   // Only this upload's UUID paths can be remnants of an interrupted import.
-  if(Files.exists(root)) try(var paths=Files.walk(root)) { for(Path path:paths.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path); }
+  if(Files.exists(root)) removeUploadTree(root);
   Files.deleteIfExists(archive);
+  Path converted=archive.resolveSibling(key+".converted.part");
+  Files.deleteIfExists(converted);
   for(var type:DatasetArchive.Format.values()) Files.deleteIfExists(archive.resolveSibling(key+type.extension));
   Files.createDirectories(root); Files.createDirectories(archive.getParent());
   boolean remoteStored=false;DatasetArchive.Format format=null;String stage="COPYING";
@@ -52,6 +59,16 @@ public class DatasetUploadService {
    logger.info("Dataset upload id={} stage={} event=completed wall_ms={}",key,stage,(System.nanoTime()-stageStarted)/1_000_000);stageStarted=System.nanoTime();
    stage="EXTRACTING";logger.info("Dataset upload id={} stage={} bytes={} format={}",key,stage,file.getSize(),format);
    extract(archive,root,maxExpanded);
+   boolean rawCamera=format==DatasetArchive.Format.ZIP && isCameraFolder(root);
+   if(rawCamera) {
+    stage="CONVERTING_CAMERA";logger.info("Dataset upload id={} stage={}",key,stage);
+    removeUploadTree(root);Files.createDirectory(root);
+    cameraWorker.convert(UUID.fromString(key),archive,converted);
+    if(DatasetArchive.detect(converted)!=DatasetArchive.Format.ZIP)throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"카메라 변환 워커가 ZIP 이외의 형식을 반환했습니다.");
+    // The canonical archive must also restore the converted nuScenes files after a cache eviction.
+    Files.move(converted,archive,StandardCopyOption.REPLACE_EXISTING);
+    extract(archive,root,maxExpanded);
+   }
    var versions=new ArrayList<String>();
    for(String version:List.of("v1.0-mini","v1.0-trainval")) if(Files.isDirectory(root.resolve(version))) versions.add(version);
    if(versions.size()!=1) throw bad("압축 파일 최상위에 v1.0-mini 또는 v1.0-trainval 폴더와 samples/sweeps 파일을 넣어 주세요.");
@@ -60,7 +77,8 @@ public class DatasetUploadService {
    archives.put(key,archive); remoteStored=archives.enabled();
    logger.info("Dataset upload id={} stage={} event=completed wall_ms={} remote={}",key,stage,(System.nanoTime()-stageStarted)/1_000_000,remoteStored);stageStarted=System.nanoTime();
    stage="IMPORTING_METADATA";logger.info("Dataset upload id={} stage={}",key,stage);
-   var imported=importer.importUploaded(new DatasetFiles(root.toString()),key,versions.getFirst());
+   var files=new DatasetFiles(root.toString());
+   var imported=rawCamera?cameraRegistration.register(files,key,versions.getFirst()):importer.importUploaded(files,key,versions.getFirst());
    logger.info("Dataset upload id={} stage={} event=completed wall_ms={}",key,stage,(System.nanoTime()-stageStarted)/1_000_000);
    logger.info("Dataset upload id={} stage=COMPLETED datasetId={} scenes={}",key,imported.datasetId(),imported.sourceCounts().getOrDefault("scene",0));
    logger.info("Dataset upload id={} stage=TOTAL event=completed wall_ms={}",key,(System.nanoTime()-started)/1_000_000);
@@ -70,8 +88,9 @@ public class DatasetUploadService {
    if(remoteStored) try { archives.remove(key,format); } catch(RuntimeException cleanup) { error.addSuppressed(cleanup); }
    try {
     // Only the UUID directory allocated by this request can be removed.
-    try(var paths=Files.walk(root)) { for(Path path:paths.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path); }
+    if(Files.exists(root))removeUploadTree(root);
     Files.deleteIfExists(archive);
+    Files.deleteIfExists(converted);
    } catch(IOException cleanup) { error.addSuppressed(cleanup); }
    if(error instanceof ResponseStatusException response) throw response;
    if(error instanceof IOException || error instanceof IllegalArgumentException || error instanceof tools.jackson.core.JacksonException || error instanceof org.springframework.dao.DataIntegrityViolationException)
@@ -79,6 +98,13 @@ public class DatasetUploadService {
    if(error instanceof RuntimeException runtime) throw runtime;
    throw new IOException(error);
   }
+ }
+ private static boolean isCameraFolder(Path root) {
+  return Files.isRegularFile(root.resolve("rig.json")) && Files.isDirectory(root.resolve("images"))
+    && !Files.exists(root.resolve("lidar")) && !Files.isDirectory(root.resolve("v1.0-mini")) && !Files.isDirectory(root.resolve("v1.0-trainval"));
+ }
+ private static void removeUploadTree(Path root) throws IOException {
+  try(var paths=Files.walk(root)) { for(Path path:paths.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path); }
  }
  public static void extract(Path archive,Path root,long maxExpanded) throws IOException {
   DatasetArchive.extract(archive,root,maxExpanded);

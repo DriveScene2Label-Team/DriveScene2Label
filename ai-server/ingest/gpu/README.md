@@ -8,6 +8,22 @@
 | `DROID_PYTHON` | DROID-SLAM 환경의 python 경로 |
 | `DROID_SLAM_DIR` | DROID-SLAM 저장소 경로(`droid_slam/`, `droid.pth`가 있는 곳) |
 | `DROID_WEIGHTS` | 선택. 기본값은 `$DROID_SLAM_DIR/droid.pth` |
+| `DROID_BUFFER` | 선택. DROID가 미리 할당하는 포즈 버퍼 크기. 기본값은 입력 프레임 수 + 16, 최대 1024. 224장이면 240을 할당합니다. 16개는 최종 궤적 보간용이므로 수동 지정값은 16보다 커야 합니다. |
+
+## UniDepth 작업을 연속 처리하는 워커
+
+`ingest.depth_session.DepthSession`은 첫 캐시 미스 때 `UNIDEPTH_PYTHON`으로 모델을 한 번 로드합니다. 한 세션의 요청은 순서대로 처리되며, 캐시 적중만 있는 요청은 모델을 새로 로드하지 않습니다. 다음 예에서 각 배치의 프레임 목록은 기존 `run_unidepth`와 같은 형식이고 작업별 출력 폴더를 따로 사용합니다.
+
+```python
+from ingest.depth_session import DepthSession
+
+with DepthSession() as depth:
+    for frames, output_dir in batches:
+        depth.run(frames, output_dir)
+    depth.release()  # DROID-SLAM 또는 VESPA 실행 전에 CUDA 프로세스 종료를 기다립니다.
+```
+
+`release()` 이후에도 같은 세션에서 새 요청을 처리할 수 있습니다. 다음 캐시 미스 시 프로세스를 다시 시작합니다. 워커 로그는 표준 오류로 출력됩니다. 단독 CLI는 기존 `--list`, `--out`, `--model` 인수를 사용합니다.
 
 ## RTX 50 계열(5060 Ti, 5070 Ti) 주의
 
@@ -44,11 +60,12 @@ export DROID_PYTHON=~/envs/droid/bin/python DROID_SLAM_DIR=$PWD
 - 빌드 오류가 나면 오류 로그 마지막 50줄과 `nvcc --version`, `python -c "import torch; print(torch.__version__, torch.version.cuda)"` 출력을 남긴다.
 - `droid_poses.py`는 `Droid(args).track(t, image, depth, intrinsics=...)`와 `terminate(stream)`(카메라→world [tx,ty,tz,qx,qy,qz,qw])를 쓴다. 설치한 commit에서 시그니처가 다르면 이 파일만 고친다.
 
-## 설치 기록 (팀원 작성)
+## 설치 기록 (2026-12-01, scene-0061)
 
 | 항목 | 값 |
 |---|---|
-| GPU / 드라이버 / OS(WSL) | |
-| UniDepth commit, torch, CUDA | |
-| DROID-SLAM commit, torch, CUDA, 라이선스 | |
-| `scripts/verify_ingest_gpu.sh` 결과 | |
+| GPU / 드라이버 / OS(WSL) | NVIDIA GeForce RTX 5060 Ti 16 GB, 드라이버 610.88, WSL2 커널 6.6.114.1 |
+| UniDepth commit, torch, CUDA | `8d8cfe4c7ee15297099983607febf0d4f32eb3d6`, torch 2.11.0+cu130, CUDA 13.0. ViT-L/14 모델 리비전 `52b349b514bd8b47642f67ac78cb7b5dc5c51dd9` |
+| DROID-SLAM commit, torch, CUDA, 라이선스 | `2dfd39f0dcad44012ca7bbb8aa70b55edbfa9c99`, torch 2.10.0+cu128, CUDA 12.8, nvcc 12.8.93, BSD 3-Clause. lietorch의 구형 GPU 빌드 플래그를 제거하고 CUDA 확장 두 개를 sm_120으로 빌드 |
+| 카메라 전용 변환 실측 | 깊이 419장, DROID-SLAM 궤적 224/224장 (버퍼 240) |
+| 상주 워커 실측 | 앞/뒤 카메라 각 1장, 동일 모델 프로세스에서 각각 유효 깊이 1,440,000픽셀. 종료 직전 시스템 GPU 사용량 3,873 MiB → 종료 후 552 MiB |
