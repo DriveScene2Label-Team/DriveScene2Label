@@ -12,6 +12,10 @@ public class AutoLabelRepository {
  public List<Target> targets(String token,Long dataset) {
   return jdbc.sql("SELECT s.id,s.dataset_id,s.token,s.name,d.version,d.storage_key FROM scene s JOIN dataset d ON d.id=s.dataset_id WHERE s.token=:t AND (CAST(:d AS bigint) IS NULL OR s.dataset_id=:d)").param("t",token).param("d",dataset).query(Target.class).list();
  }
+ public List<Target> datasetScenes(long dataset) {
+  return jdbc.sql("SELECT s.id,s.dataset_id,s.token,s.name,d.version,d.storage_key FROM scene s JOIN dataset d ON d.id=s.dataset_id WHERE s.dataset_id=:d ORDER BY s.id")
+   .param("d",dataset).query(Target.class).list();
+ }
  public List<String> sceneSamples(Target t) { return jdbc.sql("SELECT token FROM sample WHERE dataset_id=:d AND scene_token=:t ORDER BY timestamp_us,token").param("d",t.datasetId()).param("t",t.token()).query(String.class).list(); }
  public Optional<Long> insert(Target t,String key,int mode,String classes,String version,String config,Long sourceJob,String references) {
   return jdbc.sql("""

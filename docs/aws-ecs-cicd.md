@@ -4,7 +4,7 @@
 
 ## 구성과 보관
 
-`infra/aws/templates.py`가 일반 CloudFormation JSON 6개를 생성한다. CDK, Terraform, Kafka, Redis, Elasticsearch, SQS는 필요하지 않다. 작업 큐는 기존 PostgreSQL claim/locking을 사용한다.
+`infra/aws/templates.py`가 일반 CloudFormation JSON 6개를 생성한다. CDK, Terraform, Kafka, Redis, Elasticsearch, SQS는 필요하지 않다. VESPA 라벨 작업 큐는 기존 PostgreSQL claim/locking을 사용한다.
 
 | 스택 | 역할 | stop 이후 |
 |---|---|---|
@@ -12,12 +12,30 @@
 | ds2l-database | 사설 PostgreSQL 16 + pgvector, db.t4g.small | 검증한 수동 스냅샷·복구 기록 보존 후 인스턴스 삭제 |
 | ds2l-eks | EKS 클러스터와 CPU EC2 t3.large 1대 | 노드·클러스터 삭제 |
 | ds2l-app | 프런트엔드와 Spring API, ECS Fargate 1 vCPU / 2 GiB | 서비스·태스크 삭제 |
-| ds2l-gpu | ECS용 EC2 g6.2xlarge 1대, VESPA + CLIP | EC2·캐시 디스크·서비스 삭제 |
+| ds2l-gpu | ECS용 EC2 g6.2xlarge 1대, VESPA + CLIP, 선택적 카메라 워커 | EC2·캐시 디스크·서비스 삭제, 별도의 카메라 EBS 보존 |
 | ds2l-web | AWS 제공 HTTPS 주소, ALB, 0.25 vCPU / 512 MiB 로그인 프록시 | ALB·프록시 제거, Cognito 사용자와 세션 키는 foundation에 보존 |
 
 EKS와 Fargate는 같은 앱 이미지 digest, RDS, S3, GPU를 사용한다. 자동 라벨 worker는 **ECS만** 실행한다. EKS는 업로드·수정·다운로드 API를 제공한다. GPU EC2는 EKS 노드가 아니다.
 
 GPU를 끌 때 ECS worker도 비활성화하고, GPU 준비 확인 후 다시 활성화한다. 대기 중 작업은 GPU가 꺼진 동안 DB에 남으며 연결 실패로 소비하지 않는다.
+
+### 선택 사항 — AWS GPU에서 카메라 원본 ZIP 처리
+
+카메라 기능을 켜면 기존 g6.2xlarge의 GPU 한 장을 full AI 서버와 카메라 워커가 파일 잠금으로 공유한다. Spring은 `http://ai.<project>.internal:8791`로 요청한다. Fargate와 EKS 노드의 보안 그룹만 이 포트에 접근할 수 있다. 같은 ECS 태스크의 CPU 전용 RabbitMQ는 호스트 루프백 5673에서만 메시지를 받는다. 기본 구성에서는 카메라 포트, 큐, 카메라 디스크를 사용하지 않는다.
+
+1. 전체 AI 서버와 카메라 실행 환경이 함께 들어 있는 `ai-server/Dockerfile.camera` 기반 이미지를 프로젝트 AI ECR에 digest로 등록한다. 카메라를 활성화한 동안 AI 이미지를 교체할 때도 이 구성을 사용한다.
+2. 서울 프로젝트 계정의 Secrets Manager에 서로 다른 임의 값 `token`(API), `password`(RabbitMQ)가 담긴 JSON 비밀을 준비한다. 기본 AWS 관리 키를 사용한다. 설정에는 ARN만 넣는다. 기존 브로커 비밀번호를 바꿀 때는 RabbitMQ 사용자 비밀번호도 같은 값으로 갱신하고 관련 서비스를 재기동한다.
+3. GPU 서브넷 `PublicA`와 같은 가용 영역에 전용 암호화 EBS를 준비한다. 태그는 `Project=<project>`, `Purpose=camera-ingest`다. 디스크 전체의 ext4 레이블은 `DS2L_CAMERA`, 디스크 루트의 `.ds2l-camera-project` 파일 내용은 프로젝트 이름(기본 `ds2l`)이어야 한다. 생성·포맷은 운영자가 새 전용 디스크에만 수행한다. 배포 스크립트는 기존 파일시스템과 마커를 읽기 전용으로 확인한 뒤 쓰기 모드로 다시 마운트한다. 기존 VESPA 업로드·시연 데이터 경로와 분리해 원본·중간 결과·결과 ZIP 및 브로커 상태를 보관한다. 모델 이미지·가중치가 차지하는 별도의 150 GiB 호스트 루트 디스크 공간, 작업당 카메라 볼륨 여유 공간도 확인한다.
+4. 런타임을 종료한 상태에서 기존 운영자용 bootstrap에 아래 옵션을 지정한다. `CAMERA_BROKER_IMAGE`는 공식 RabbitMQ 4 Alpine(관리 UI 미포함)의 검증한 digest 또는 호환 사본이다. 이후 기존 `start` / `gpu-start`가 해당 설정을 사용한다.
+
+```bash
+python scripts/aws/environment.py bootstrap \
+  --camera-secret "$CAMERA_SECRET_ARN" \
+  --camera-volume-id "$CAMERA_VOLUME_ID" \
+  --camera-broker-image "$CAMERA_BROKER_IMAGE"
+```
+
+`gpu-stop`과 `stop`은 기존 애플리케이션을 먼저 정지 준비 상태로 전환한다. 전용 볼륨의 종료 시 보존 설정을 확인하고 ECS 태스크가 모두 종료된 뒤 EC2를 정상 종료해 디스크 쓰기를 마친다. 다음 시작에서 동일 볼륨의 작업 체크포인트와 브로커 상태를 재사용한다. 카메라 기능을 해제하려면 전체 런타임 종료 후 `python scripts/aws/environment.py bootstrap --disable-camera`를 실행한다. 외부 EBS와 비밀은 운영자가 별도로 보관하며 중지 후에도 해당 요금이 발생한다. 디스크 백업은 운영자의 EBS 스냅샷 정책을 사용한다.
 
 원본 ZIP은 S3 버전 관리 버킷에, 원본 라벨 JSON과 수정 이력은 DB에 저장한다. 환경 종료 시 DB는 스냅샷으로 보존한다. S3, 스냅샷, ECR 이미지에는 자동 삭제 정책이 없다. 최소 한 달 보관하며 30일 이후에도 자동 삭제하지 않는다. 저장된 데이터·이미지·스냅샷·비밀·DNS에는 서버 종료 후에도 요금이 발생할 수 있다. CloudWatch 진단 로그만 30일 보관한다.
 

@@ -19,6 +19,7 @@ from .model import IngestError
 from .odometry import interpolate_poses
 
 GPU_DIR = Path(__file__).resolve().parent / "gpu"
+DEFAULT_DEPTH_MODEL = "unidepth-v2-vitl14"
 
 
 def _python(python, env_name):
@@ -37,36 +38,57 @@ def _run(cmd, what):
     return proc
 
 
-def run_unidepth(frames, out_dir, python=None, script=None, model="unidepth-v2-vitl14"):
+def run_unidepth(frames, out_dir, python=None, script=None, model=DEFAULT_DEPTH_MODEL):
     """Depth for every frame. Returns id -> npz path (load with load_depth; ~5 MB each, so not kept in memory)."""
     python = _python(python, "UNIDEPTH_PYTHON")
+    def infer_batch(listing, output):
+        _run([python, script or GPU_DIR / "unidepth_infer.py", "--list", listing, "--out", output, "--model", model],
+             "UniDepth")
+    return depth_files(frames, out_dir, model, infer_batch)
+
+
+def depth_files(frames, out_dir, model, infer_batch):
+    """Share the on-disk cache between the single-run and resident-model adapters."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     # Resume after a crash, but only for frames whose image and K are unchanged (the same id can come back with a
     # new calibration or a re-exported image).
     sig_file = out_dir / "signatures.json"
     known = json.loads(sig_file.read_text()) if sig_file.exists() else {}
-    sigs = {f["id"]: _signature(f) for f in frames}
+    sigs = {f["id"]: _signature(f, model) for f in frames}
     todo = [f for f in frames if known.get(f["id"]) != sigs[f["id"]] or not (out_dir / f"{f['id']}.npz").exists()]
-    for f in todo:
-        (out_dir / f"{f['id']}.npz").unlink(missing_ok=True)
     if todo:
+        # A failed retry can leave some new files. Invalidate their old signatures before replacing them.
+        for f in todo:
+            known.pop(f["id"], None)
+        _save_signatures(sig_file, known)
+        for f in todo:
+            (out_dir / f"{f['id']}.npz").unlink(missing_ok=True)
         listing = out_dir / "frames.json"
         listing.write_text(json.dumps(todo))
-        _run([python, script or GPU_DIR / "unidepth_infer.py", "--list", listing, "--out", out_dir, "--model", model],
-             "UniDepth")
-    sig_file.write_text(json.dumps(dict(known, **sigs)))
+        infer_batch(listing, out_dir)
     paths = {f["id"]: out_dir / f"{f['id']}.npz" for f in frames}
     missing = [i for i, p in paths.items() if not p.exists()]
     if missing:
         raise IngestError("INGEST_GPU_FAILED", f"UniDepth wrote no depth for {missing[:5]}")
+    if todo:
+        _save_signatures(sig_file, {**known, **sigs})
     return paths
 
 
-def _signature(frame):
+def _save_signatures(path, signatures):
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(signatures))
+    temp.replace(path)
+
+
+def _signature(frame, model):
     image = Path(frame["image"])
     digest = hashlib.sha1(image.read_bytes()).hexdigest() if image.exists() else None
-    return json.dumps([frame["K"], frame["width"], frame["height"], digest])
+    values = [frame["K"], frame["width"], frame["height"], digest]
+    if model != DEFAULT_DEPTH_MODEL:  # Existing cache entries used the default weights.
+        values.append(model)
+    return json.dumps(values)
 
 
 def load_depth(path):

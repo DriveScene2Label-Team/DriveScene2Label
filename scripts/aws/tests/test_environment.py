@@ -228,6 +228,19 @@ class InfrastructureContractTests(unittest.TestCase):
         self.assertEqual(BUILDERS["app"]()["Parameters"]["WorkerEnabled"]["Default"], "false")
         self.assertEqual(ecs_env["RECORDING_WORKER_ENABLED"], "false")
 
+    def test_camera_clients_use_the_private_endpoint_and_reference_the_token(self):
+        foundation = {"DataBucket": "bucket", "AppSecret": "db", "OperationsSecret": "ops", "CameraSecret": "camera-secret-arn"}
+        manifest = resources("ds2l", "ap-northeast-2", foundation, "db.internal", "image")
+        deployment = next(resource for resource in manifest if resource["kind"] == "Deployment")
+        env = {entry["name"]: entry["value"] for entry in deployment["spec"]["template"]["spec"]["containers"][0]["env"]}
+        self.assertEqual(env["CAMERA_INGEST_URL"], "http://ai.ds2l.internal:8791")
+        self.assertNotIn("CAMERA_INGEST_TOKEN", env)
+        ecs = BUILDERS["app"]()["Resources"]["Task"]["Properties"]["ContainerDefinitions"][0]
+        token = next(entry["Fn::If"] for entry in ecs["Secrets"] if "Fn::If" in entry)
+        self.assertEqual(token[1]["Name"], "CAMERA_INGEST_TOKEN")
+        self.assertEqual(token[1]["ValueFrom"]["Fn::Join"][1], [{"Ref": "CameraSecret"}, ":token::"])
+        self.assertEqual(token[2], {"Ref": "AWS::NoValue"})
+
 
 if __name__ == "__main__":
     unittest.main()

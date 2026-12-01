@@ -24,7 +24,7 @@ from .folder import read_folder
 from .gpu_runner import load_depth, rig_poses, run_droid, run_unidepth
 from .image_ops import write_camera_image
 from .lidar_io import write_bin
-from .model import IngestError
+from .model import CameraCalib, IngestError
 from .nuscenes_writer import DEFAULT_SCENE, DEFAULT_VERSION, LIDAR, CameraRecord, SceneRecords, SweepRecord, write_scene
 from .pseudo_cloud import CloudSettings, keyframe_cloud
 from .convert_folder import MIN_KEYFRAMES, ensure_new_output
@@ -44,9 +44,15 @@ def convert_camera_only(root, out_root, version=DEFAULT_VERSION, scene_name=None
                         settings=None, unidepth=run_unidepth, droid=run_droid, work_dir=None):
     root, out_root = Path(root), Path(out_root)
     ensure_new_output(out_root)
-    settings = settings or CloudSettings()
+    work = Path(work_dir) if work_dir else out_root.with_name(out_root.name + "_work")
+    plan = prepare_camera_scene(root, out_root, work, scene_name or DEFAULT_SCENE, pose_camera)
+    depths = unidepth(plan["depth_frames"], work / "depth")
+    return finish_camera_scene(plan, out_root, work, depths, version, settings, droid)
+
+
+def prepare_camera_scene(root, out_root, work, scene=DEFAULT_SCENE, pose_camera=None):
+    """Prepare calibrated images and a JSON-serializable plan for the depth and trajectory stages."""
     data = read_folder(root)
-    scene = scene_name or DEFAULT_SCENE
     pose_cam = pose_camera or ("CAM_FRONT" if "CAM_FRONT" in data.rig.cameras else next(iter(data.rig.cameras)))
     if pose_cam not in data.rig.cameras:
         raise IngestError("INGEST_UNKNOWN_CAMERA", f"pose camera {pose_cam} is not in rig.json")
@@ -58,7 +64,6 @@ def convert_camera_only(root, out_root, version=DEFAULT_VERSION, scene_name=None
                           f"{pose_cam} has {len(pose_ts)} frames, median interval {interval / 1000:.0f} ms; "
                           f"camera-only conversion needs >= 10 Hz (<= {MAX_FRAME_INTERVAL_US // 1000} ms)")
     keyframes = select_keyframes(pose_ts, data.images, min_keyframes=MIN_KEYFRAMES)
-    work = Path(work_dir) if work_dir else out_root.with_name(out_root.name + "_work")  # kept out of the upload
 
     # Images: every pose-camera frame (for DROID-SLAM) and every keyframe image (for VESPA), with matching K.
     cameras, scales = {}, {}
@@ -84,52 +89,63 @@ def convert_camera_only(root, out_root, version=DEFAULT_VERSION, scene_name=None
     # Depth: one UniDepth pass over the pose-camera sequence and the other cameras' keyframe images.
     depth_frames = list(pose_frames) + [_frame(c, t, out_root / rel, cameras[c])
                                         for row in key_images for c, (t, rel) in row.items() if c != pose_cam]
-    depth_paths = unidepth(depth_frames, work / "depth")
-    cam_poses = droid(pose_frames, work / "depth", work / "droid_poses.json")
+    return {"scene": scene, "pose_camera": pose_cam, "camera_height_m": data.rig.camera_height_m,
+            "pose_frames": pose_frames, "depth_frames": depth_frames,
+            "key_times": [k.timestamp_us for k in keyframes], "key_images": key_images,
+            "cameras": {channel: {**vars(cam), "K": cam.K.tolist()} for channel, cam in cameras.items()},
+            "image_scale": scales}
+
+
+def finish_camera_scene(plan, out_root, work, depth_paths, version=DEFAULT_VERSION, settings=None, droid=run_droid):
+    """Run trajectory estimation and write nuScenes tables/clouds using the prepared image and depth files."""
+    settings = settings or CloudSettings()
+    scene, pose_cam, camera_height = plan["scene"], plan["pose_camera"], plan["camera_height_m"]
+    cameras = {name: CameraCalib(**{**values, "K": np.asarray(values["K"])}) for name, values in plan["cameras"].items()}
+    cam_poses = droid(plan["pose_frames"], work / "depth", work / "droid_poses.json")
     pose_calib = cameras[pose_cam]
 
     # Rig poses at every keyframe and image time. DROID-SLAM's world is its first camera frame (y down, z forward);
     # re-anchor on the first keyframe's rig frame so WORLD is z-up like the rig (boxes, yaw, velocity).
     kept, anchor, dropped = [], None, 0
-    for k, row in zip(keyframes, key_images):
+    for timestamp, row in zip(plan["key_times"], plan["key_images"]):
         names = sorted(row)
-        poses = rig_poses(cam_poses, pose_calib, [k.timestamp_us] + [row[c][0] for c in names])
+        poses = rig_poses(cam_poses, pose_calib, [timestamp] + [row[c][0] for c in names])
         if any(m is None for m in poses):
             dropped += 1
             continue
         anchor = np.linalg.inv(poses[0]) if anchor is None else anchor
-        kept.append((k, row, anchor @ poses[0], {c: anchor @ m for c, m in zip(names, poses[1:])}))
+        kept.append((timestamp, row, anchor @ poses[0], {c: anchor @ m for c, m in zip(names, poses[1:])}))
     if len(kept) < MIN_KEYFRAMES:
         raise IngestError("INGEST_NO_KEYFRAMES" if not kept else "INGEST_TOO_SHORT",
                           f"DROID-SLAM gave poses for {len(kept)} keyframes; VESPA needs {MIN_KEYFRAMES}")
 
     sweeps, kf_cams, clouds = [], [], []
-    for k, row, key_pose, cam_pose in kept:
+    for timestamp, row, key_pose, cam_pose in kept:
         depths = {c: load_depth(depth_paths[f"{c}__{t}"]) for c, (t, _) in row.items()}
         cloud = keyframe_cloud(depths, cameras, cam_pose, key_pose, settings)
-        rel = f"samples/{LIDAR}/{scene}__{LIDAR}__{k.timestamp_us}.bin"
+        rel = f"samples/{LIDAR}/{scene}__{LIDAR}__{timestamp}.bin"
         write_bin(cloud, out_root / rel)
-        sweeps.append(SweepRecord(k.timestamp_us, rel, key_pose, True))
+        sweeps.append(SweepRecord(timestamp, rel, key_pose, True))
         kf_cams.append([CameraRecord(c, t, rel_img, cameras[c].width, cameras[c].height, cameras[c].K, cam_pose[c])
                         for c, (t, rel_img) in sorted(row.items())])
         clouds.append(cloud)
 
     # The virtual LIDAR_TOP is the rig origin; VESPA needs its height above the road (see nuscenes_writer).
-    if data.rig.camera_height_m is not None:
-        height, height_source = data.rig.camera_height_m - float(pose_calib.translation[2]), "camera_height_m"
+    if camera_height is not None:
+        height, height_source = camera_height - float(pose_calib.translation[2]), "camera_height_m"
     else:
         found = [h for h in (ground_height(c[:, :3]) for c in clouds[::max(1, len(clouds) // 10)]) if h is not None]
         if not found:
             raise IngestError("INGEST_GROUND_UNKNOWN",
                               "no road plane in the pseudo LiDAR; set camera_height_m in rig.json")
         height, height_source = float(np.median(found)), "estimated-from-depth"
-    check = scale_check(clouds, pose_calib, data.rig.camera_height_m)
+    check = scale_check(clouds, pose_calib, camera_height)
     if check is not None and not check["ok"]:
         print(f"warning: depth scale looks off: road {check['ground_height_median_m']} m below {pose_cam}, "
               f"rig says {check['expected_m']} m (ratio {check['ratio']})", file=sys.stderr, flush=True)
 
     manifest = {"input_kind": "camera_only", "depth_source": DEPTH_MODEL, "pose_source": "droid-slam-rgbd",
-                "pose_camera": pose_cam, "cameras": sorted(cameras), "image_scale": scales,
+                "pose_camera": pose_cam, "cameras": sorted(cameras), "image_scale": plan["image_scale"],
                 "cloud": vars(settings), "keyframes_without_pose": dropped,
                 "points_per_keyframe_median": int(np.median([len(c) for c in clouds])),
                 "scale_check": check, "lidar_height_source": height_source}

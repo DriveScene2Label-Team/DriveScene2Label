@@ -10,6 +10,14 @@ on:
         options: [app, ai]
         default: app
         required: true
+      camera:
+        description: Include UniDepth and DROID-SLAM in the AI image for the EC2 L4 worker
+        type: boolean
+        default: false
+      built_camera_digest:
+        description: 'Optional digest from a verified CodeBuild camera image tagged <release SHA>-camera in ds2l-ai'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -21,7 +29,7 @@ jobs:
   images:
     needs: checks
     if: github.ref == 'refs/heads/release-version' && vars.AWS_DEPLOY_ENABLED == 'true'
-    runs-on: ${{ inputs.component == 'ai' && vars.AI_BUILD_RUNNER || 'ubuntu-24.04' }}
+    runs-on: ${{ inputs.component == 'ai' && !inputs.built_camera_digest && vars.AI_BUILD_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 240
     environment: production
     outputs:
@@ -34,18 +42,48 @@ jobs:
       id-token: write
     env:
       COMPONENT: ${{ inputs.component || 'app' }}
+      BUILD_CAMERA: ${{ inputs.camera || false }}
+      BUILT_DIGEST: ${{ inputs.built_camera_digest }}
+      AI_BUILD_RUNNER: ${{ vars.AI_BUILD_RUNNER }}
       AWS_REGION: ap-northeast-2
       DS2L_PROJECT: ds2l
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Build tested source before obtaining AWS credentials
+      - name: Check camera build selection
         run: |
           set -euo pipefail
-          dockerfile=Dockerfile
-          if [[ "$COMPONENT" == ai ]]; then dockerfile=ai-server/Dockerfile; fi
-          docker build --file "$dockerfile" --tag "drivescene2label:$GITHUB_SHA" .
+          if [[ -n "$BUILT_DIGEST" ]]; then
+            [[ "$COMPONENT" == ai && "$BUILD_CAMERA" == true && "$BUILT_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          elif [[ "$BUILD_CAMERA" == true ]]; then
+            [[ "$COMPONENT" == ai ]]
+            if [[ -z "$AI_BUILD_RUNNER" ]]; then
+              echo 'Set AI_BUILD_RUNNER to a large Docker runner or supply the verified CodeBuild digest.' >&2
+              exit 1
+            fi
+          fi
+      - name: Read pinned camera runtime from ECR
+        if: inputs.component == 'ai' && inputs.camera && !inputs.built_camera_digest
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ap-northeast-2
+          allowed-account-ids: '189750306426'
+          inline-session-policy: '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"ecr:GetAuthorizationToken","Resource":"*"},{"Effect":"Allow","Action":["ecr:BatchGetImage","ecr:GetDownloadUrlForLayer","ecr:BatchCheckLayerAvailability"],"Resource":"arn:aws:ecr:ap-northeast-2:189750306426:repository/ds2l-ai"}]}'
+      - name: Build tested source
+        if: ${{ !inputs.built_camera_digest }}
+        run: |
+          set -euo pipefail
+          if [[ "$COMPONENT" == ai && "$BUILD_CAMERA" == true ]]; then
+            registry=189750306426.dkr.ecr.ap-northeast-2.amazonaws.com
+            aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+            docker build --file ai-server/Dockerfile.camera --build-arg SOURCE_COMMIT="$GITHUB_SHA" --tag "drivescene2label:$GITHUB_SHA" .
+          elif [[ "$COMPONENT" == ai ]]; then
+            docker build --file ai-server/Dockerfile --tag "drivescene2label:$GITHUB_SHA" .
+          else
+            docker build --build-arg VITE_UPLOAD_BACKEND=spring --tag "drivescene2label:$GITHUB_SHA" .
+          fi
       - name: AWS credentials through OIDC
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
@@ -60,6 +98,12 @@ jobs:
           set -euo pipefail
           repository="$DS2L_PROJECT-$COMPONENT"
           repository_uri=$(aws ecr describe-repositories --repository-names "$repository" --query 'repositories[0].repositoryUri' --output text)
+          if [[ -n "$BUILT_DIGEST" ]]; then
+            found=$(aws ecr describe-images --repository-name "$repository" --image-ids imageTag="$GITHUB_SHA-camera" --query 'imageDetails[0].imageDigest' --output text)
+            [[ "$found" == "$BUILT_DIGEST" ]]
+            echo "uri=$repository_uri@$found" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           registry=${repository_uri%%/*}
           aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
           tag="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"

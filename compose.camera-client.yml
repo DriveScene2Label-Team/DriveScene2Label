@@ -1,0 +1,18 @@
+# Apply on the GPU host with compose.yml and compose.gpu.yml after starting the camera worker.
+services:
+  backend:
+    build:
+      args:
+        VITE_UPLOAD_BACKEND: spring
+    environment:
+      CAMERA_INGEST_URL: ${CAMERA_INGEST_URL:?set the private camera gateway URL reachable by the backend}
+      CAMERA_INGEST_TOKEN: ${CAMERA_INGEST_TOKEN:?load the gateway token from its private service.env}
+  ai-server:
+    environment:
+      GPU_DEVICE_LOCK: /var/lock/drivescene-gpu/gpu.lock
+    volumes:
+      - type: bind
+        source: ${CAMERA_INGEST_ROOT:?set the camera worker state directory}/locks
+        target: /var/lock/drivescene-gpu
+        bind:
+          create_host_path: false

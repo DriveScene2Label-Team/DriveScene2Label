@@ -4,13 +4,15 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
 import { DatasetUpload } from './DatasetUpload';
 import { uploadCatalog, type CompletedUpload, type UploadJob } from './catalogUpload';
+import { uploadChunks, type UploadedDataset } from './chunkedUpload';
 vi.mock('./catalogUpload', () => ({uploadCatalog:vi.fn()}));
+vi.mock('./chunkedUpload', () => ({uploadChunks:vi.fn()}));
 afterEach(() => vi.resetAllMocks());
 
-function chooseFile(size=1_000_000,name='mixed.zip') {
+function chooseFile(size=1_000_000,name='mixed.zip',spring=false) {
   const client=new QueryClient();
   const invalidate=vi.spyOn(client,'invalidateQueries');
-  render(<MemoryRouter><QueryClientProvider client={client}><DatasetUpload disabled={false}/></QueryClientProvider></MemoryRouter>);
+  render(<MemoryRouter><QueryClientProvider client={client}><DatasetUpload disabled={false} spring={spring}/></QueryClientProvider></MemoryRouter>);
   const file=new File(['fixture'],name,{type:'application/zip'});
   Object.defineProperty(file,'size',{value:size});
   fireEvent.change(screen.getByLabelText('원본 데이터 압축 파일'),{target:{files:[file]}});
@@ -19,6 +21,20 @@ function chooseFile(size=1_000_000,name='mixed.zip') {
 }
 const completed: CompletedUpload={result:{catalog_id:'catalog-3',family:'CAMVID',frame_count:24,created:true},
   metrics:{database_seconds:.4,s3_upload_seconds:1.5},measurement:{total_seconds:3,transfer_seconds:.5,processing_wait_seconds:2.5,sent_bytes:1_000_000,reused_bytes:0}};
+
+it('uploads a camera ZIP to Spring and opens the registered scenes', async () => {
+  let finish!: (value: UploadedDataset) => void;
+  vi.mocked(uploadChunks).mockImplementation((_file,_progress,transferred) => {
+    transferred();
+    return new Promise(resolve => { finish=resolve; });
+  });
+  const invalidate=chooseFile(3_000,'camera.zip',true);
+  expect(screen.getByRole('status')).toHaveTextContent('서버에서 데이터셋을 준비');
+  expect(uploadCatalog).not.toHaveBeenCalled();
+  await act(async () => finish({ datasetId:17, sceneCount:1 }));
+  expect(screen.getByRole('link',{name:'등록된 씬 열기'})).toHaveAttribute('href','/scenes?dataset=17');
+  expect(invalidate).toHaveBeenCalledWith({queryKey:['datasets']});
+});
 
 it('routes automatically detected datasets to their catalog and invalidates both lists',async () => {
   vi.mocked(uploadCatalog).mockResolvedValue(completed);

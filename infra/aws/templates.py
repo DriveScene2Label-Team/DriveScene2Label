@@ -61,6 +61,25 @@ def parameters(*names):
     return {key: {"Type": "String"} for key in names}
 
 
+def camera_parameters(body):
+    patterns = {
+        "CameraSecret": r"arn:[a-z0-9-]+:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:[A-Za-z0-9/_+=.@-]+",
+        "CameraVolumeId": r"vol-([0-9a-f]{8}|[0-9a-f]{17})",
+        "CameraBrokerImage": r"[A-Za-z0-9./_:-]+@sha256:[0-9a-f]{64}",
+    }
+    for key, pattern in patterns.items():
+        body["Parameters"][key] = {"Type": "String", "Default": "", "AllowedPattern": f"({pattern})?"}
+    empty = [{"Fn::Equals": [ref(key), ""]} for key in patterns]
+    body.setdefault("Conditions", {})["CameraEnabled"] = {"Fn::Not": [empty[0]]}
+    body["Rules"] = {"CompleteCameraConfiguration": {"Assertions": [{"Assert": {"Fn::Or": [
+        {"Fn::And": empty}, {"Fn::And": [{"Fn::Not": [condition]} for condition in empty]}]},
+        "AssertDescription": "Supply the camera secret ARN, dedicated EBS volume and immutable broker image together."}]}}
+
+
+def camera_only(value, disabled=None):
+    return {"Fn::If": ["CameraEnabled", value, ref("AWS::NoValue") if disabled is None else disabled]}
+
+
 def output(template_body, key, value):
     template_body["Outputs"][key] = {"Value": value, "Description": key}
 
@@ -72,6 +91,7 @@ def foundation():
                      "OidcSubject": {"Type": "String", "Default":
                          "repo:DriveScene2Label-Team@354304315/DriveScene2Label@1388746280:environment:production"}})
     body["Conditions"] = {"CreateOidc": {"Fn::Equals": [ref("ExistingOidcProviderArn"), ""]}}
+    camera_parameters(body)
     resources = body["Resources"]
     resources["Vpc"] = resource("EC2::VPC", {
         "CidrBlock": "10.42.0.0/16", "EnableDnsHostnames": True, "EnableDnsSupport": True, "Tags": tags()},
@@ -107,6 +127,11 @@ def foundation():
     resources["NodePeerTraffic"] = resource("EC2::SecurityGroupIngress", {
         "GroupId": ref("NodeSecurityGroup"), "SourceSecurityGroupId": ref("NodeSecurityGroup"), "IpProtocol": "-1"},
         "Kubernetes pod and node traffic inside the node group.")
+    for source in ["App", "Node"]:
+        resources["CameraFrom" + source] = resource("EC2::SecurityGroupIngress", {
+            "GroupId": ref("GpuSecurityGroup"), "SourceSecurityGroupId": ref(source + "SecurityGroup"),
+            "IpProtocol": "tcp", "FromPort": 8791, "ToPort": 8791},
+            "Allow the private Spring deployments to submit camera jobs.", Condition="CameraEnabled")
     resources["DatabaseSubnets"] = resource("RDS::DBSubnetGroup", {
         "DBSubnetGroupDescription": "Private database subnets", "SubnetIds": [ref("PrivateA"), ref("PrivateB")], "Tags": tags()},
         "Database stays private in both restore and initial-create paths.")
@@ -173,7 +198,7 @@ def foundation():
         statement(["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], uploads)])
     role("AiRole", "ecs-tasks.amazonaws.com", statements=[statement(["s3:GetObject"], uploads)])
     role("ExecutionRole", "ecs-tasks.amazonaws.com", ["service-role/AmazonECSTaskExecutionRolePolicy"], [
-        statement(["secretsmanager:GetSecretValue"], [ref("AppSecret"), ref("OperationsSecret")])])
+        statement(["secretsmanager:GetSecretValue"], [ref("AppSecret"), ref("OperationsSecret"), camera_only(ref("CameraSecret"))])])
     resources["TeamUsers"] = resource("Cognito::UserPool", {
         "UserPoolName": name("team"), "UserPoolTier": "ESSENTIALS", "DeletionProtection": "ACTIVE",
         "AdminCreateUserConfig": {"AllowAdminCreateUserOnly": True}, "UsernameConfiguration": {"CaseSensitive": False},
@@ -208,7 +233,8 @@ def foundation():
          ["AmazonEKSWorkerNodePolicy", "AmazonEKS_CNI_Policy", "AmazonEC2ContainerRegistryPullOnly", "AmazonSSMManagedInstanceCore"])
     role("EksAppRole", "pods.eks.amazonaws.com", statements=[
         statement(["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], uploads),
-        statement(["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"], [ref("AppSecret"), ref("OperationsSecret")])],
+        statement(["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"],
+                  [ref("AppSecret"), ref("OperationsSecret"), camera_only(ref("CameraSecret"))])],
         actions=["sts:AssumeRole", "sts:TagSession"])
     resources["EksAppRole"]["Properties"]["AssumeRolePolicyDocument"]["Statement"][0]["Condition"] = {
         "StringEquals": {"aws:RequestTag/kubernetes-namespace": "drivescene",
@@ -239,12 +265,18 @@ def foundation():
                   [arn("eks", join("cluster/", name("*"))),
                    arn("eks", join("nodegroup/", name("*"), "/*")), arn("eks", join("addon/", name("*"), "/*")),
                    arn("eks", join("access-entry/", name("*"), "/*")), arn("eks", join("podidentityassociation/", name("*"), "/*"))]),
+        statement(["rds:DescribeDBSnapshots"], arn("rds", join("snapshot:", name("*")))),
+        statement(["rds:RebootDBInstance"], arn("rds", join("db:", name("database")))),
         statement(["rds:CreateDBInstance", "rds:RestoreDBInstanceFromDBSnapshot", "rds:DescribeDBInstances",
                    "rds:ModifyDBInstance", "rds:AddTagsToResource", "rds:RemoveTagsFromResource", "rds:ListTagsForResource"],
                   [arn("rds", join("db:", name("*"))), arn("rds", join("snapshot:", name("*"))),
                    arn("rds", "subgrp:*"), arn("rds", "pg:*")]),
         statement(["iam:PassRole", "iam:GetRole", "iam:ListAttachedRolePolicies", "iam:ListRolePolicies", "iam:GetRolePolicy"], runtime_roles),
         statement(["iam:GetInstanceProfile"], att("GpuProfile")),
+        camera_only(statement(["ec2:AttachVolume", "ec2:DetachVolume"],
+                              arn("ec2", join("volume/", ref("CameraVolumeId"))))),
+        camera_only(statement(["ec2:AttachVolume", "ec2:DetachVolume"], arn("ec2", "instance/*"),
+                              Condition={"StringEquals": {"ec2:ResourceTag/Project": ref("Project")}})),
         statement(["iam:GetRole"], [arn("iam", f"role/aws-service-role/{service}/*", region="")
                   for service in ["eks.amazonaws.com", "eks-nodegroup.amazonaws.com", "ecs.amazonaws.com", "rds.amazonaws.com", "autoscaling.amazonaws.com"]]),
         # IAM resolves a role that does not exist yet without its eventual service-linked path.
@@ -285,6 +317,12 @@ def foundation():
         statement(["secretsmanager:GetSecretValue", "secretsmanager:PutSecretValue"], ref("WebSecret")),
         statement(["cognito-idp:DescribeUserPoolClient", "cognito-idp:UpdateUserPoolClient"], att("TeamUsers")),
         statement(["ecs:UpdateService"], arn("ecs", join("service/", name("ecs"), "/", name("web")))),
+        camera_only(statement(["ecs:UpdateService"], arn("ecs", join("service/", name("ecs"), "/", name("ai"))))),
+        camera_only(statement(["ec2:StopInstances"], arn("ec2", "instance/*"),
+                              Condition={"StringEquals": {"ec2:ResourceTag/Project": ref("Project"),
+                                                          "ec2:ResourceTag/Purpose": "camera-gpu"}})),
+        camera_only(statement(["ec2:DescribeVolumes", "ec2:DescribeSubnets"], "*",
+                              Condition={"StringEquals": {"aws:RequestedRegion": ref("AWS::Region")}})),
         statement(["elasticloadbalancing:ModifyLoadBalancerAttributes"],
                   arn("elasticloadbalancing", "loadbalancer/app/ecs-express-gateway-alb-*/*")),
         statement(["ec2:DescribeInstances", "ec2:DescribeAvailabilityZones", "ec2:DescribeInstanceTypeOfferings",
@@ -317,6 +355,8 @@ def foundation():
                 "WebExecutionRole", "WebInfrastructureRole", "WebTaskRole"]:
         output(body, key, att(key))
     output(body, "GpuProfile", ref("GpuProfile"))
+    for key in ["CameraSecret", "CameraVolumeId", "CameraBrokerImage"]:
+        body["Outputs"][key] = {"Condition": "CameraEnabled", "Value": ref(key)}
     output(body, "OperatorRole", ref("OperatorRole"))
     output(body, "AppDiscovery", att("AppDiscovery"))
     output(body, "HostedZone", att("Namespace", "HostedZoneId"))
@@ -404,15 +444,19 @@ def gpu():
         {**parameters("Cluster", "PublicA", "GpuSecurityGroup", "GpuProfile", "AiDiscovery", "AiImage", "AiRole", "ExecutionRole", "AiLogs", "DataBucket"),
          "GpuAmi": {"Type": "AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>",
                     "Default": "/aws/service/ecs/optimized-ami/amazon-linux-2023/gpu/recommended/image_id"}})
+    camera_parameters(body)
     resources = body["Resources"]
+    mount_camera = (Path(__file__).with_name("mount-camera-volume.sh")).read_text(encoding="utf-8")
     resources["Host"] = resource("EC2::Instance", {
         "ImageId": ref("GpuAmi"), "InstanceType": "g6.2xlarge", "IamInstanceProfile": ref("GpuProfile"),
         "SubnetId": ref("PublicA"), "SecurityGroupIds": [ref("GpuSecurityGroup")],
         "MetadataOptions": {"HttpTokens": "required", "HttpPutResponseHopLimit": 2},
         "BlockDeviceMappings": [{"DeviceName": "/dev/xvda", "Ebs": {"VolumeSize": 150, "VolumeType": "gp3", "Encrypted": True, "DeleteOnTermination": True}}],
+        "Volumes": camera_only([{"Device": "/dev/sdf", "VolumeId": ref("CameraVolumeId")}]),
         "UserData": {"Fn::Base64": join("#!/bin/bash\nset -eu\nmkdir -p /etc/ecs /models /uploads /results\n",
+            camera_only(join("CAMERA_VOLUME_ID=", ref("CameraVolumeId"), "\nCAMERA_PROJECT=", ref("Project"), "\n", mount_camera, "\n"), ""),
             "printf 'ECS_CLUSTER=", ref("Cluster"), "\\nECS_ENABLE_GPU_SUPPORT=true\\nECS_ENABLE_TASK_IAM_ROLE_NETWORK_HOST=true\\n' >> /etc/ecs/ecs.config\n")},
-        "Tags": tags()}, "Host networking permits outbound model downloads without a NAT gateway.",
+        "Tags": tags() + [camera_only({"Key": "Purpose", "Value": "camera-gpu"})]}, "Host networking permits outbound model downloads without a NAT gateway.",
         ["Root disk contains caches only; uploads are durable in S3."])
     resources["AiDns"] = resource("ServiceDiscovery::Instance", {
         "ServiceId": ref("AiDiscovery"), "InstanceId": ref("Host"),
@@ -437,6 +481,40 @@ def gpu():
             "LogConfiguration": {"LogDriver": "awslogs", "Options": {
                 "awslogs-group": ref("AiLogs"), "awslogs-region": ref("AWS::Region"), "awslogs-stream-prefix": "ai"}}}]},
         "Single model process, one GPU, liveness separate from model readiness.")
+    task = resources["Task"]["Properties"]
+    ai = task["ContainerDefinitions"][0]
+    state_path = "/var/lib/drivescene-camera"
+    for volume, directory in [("camera-jobs", "jobs-data"), ("camera-broker", "rabbitmq")]:
+        task["Volumes"].append(camera_only({"Name": volume, "Host": {"SourcePath": f"{state_path}/{directory}"}}))
+    ai["PortMappings"].append(camera_only({"ContainerPort": 8791, "HostPort": 8791}))
+    ai["MountPoints"].append(camera_only({"SourceVolume": "camera-jobs", "ContainerPath": "/camera/jobs-data", "ReadOnly": False}))
+    extra_env = {"CAMERA_INGEST_ENABLED": "true", "CAMERA_INGEST_BIND": "0.0.0.0", "CAMERA_INGEST_PORT": "8791",
+                 "CAMERA_AMQP_PORT": "5673", "CAMERA_INGEST_ROOT": "/camera/jobs-data",
+                 "GPU_DEVICE_LOCK": "/camera/jobs-data/locks/gpu.lock"}
+    ai["Environment"] = camera_only(ai["Environment"] + [{"Name": k, "Value": v} for k, v in extra_env.items()], ai["Environment"])
+    ai["Secrets"] = camera_only([{"Name": var, "ValueFrom": join(ref("CameraSecret"), f":{key}::")}
+                                 for var, key in [("CAMERA_INGEST_TOKEN", "token"), ("CAMERA_QUEUE_PASSWORD", "password")]])
+    ai["DependsOn"] = camera_only([{"ContainerName": "camera-broker", "Condition": "HEALTHY"}])
+    ai["StopTimeout"] = camera_only(120)
+    check = ai["HealthCheck"]["Command"]
+    ai["HealthCheck"]["Command"] = camera_only(["CMD", "python", "-c", check[-1] + "; import os; "
+        "request=urllib.request.Request('http://127.0.0.1:8791/health',headers={'Authorization':'Bearer '+os.environ['CAMERA_INGEST_TOKEN']}); "
+        "urllib.request.urlopen(request,timeout=5)"], check)
+    broker = {
+        "Name": "camera-broker", "Image": ref("CameraBrokerImage"), "Essential": True, "Cpu": 256, "Memory": 768,
+        "MountPoints": [{"SourceVolume": "camera-broker", "ContainerPath": "/var/lib/rabbitmq", "ReadOnly": False}],
+        "Environment": [{"Name": k, "Value": v} for k, v in {
+            "RABBITMQ_DEFAULT_USER": "camera", "RABBITMQ_NODENAME": "rabbit@localhost",
+            "RABBITMQ_NODE_IP_ADDRESS": "127.0.0.1", "RABBITMQ_NODE_PORT": "5673", "ERL_EPMD_ADDRESS": "127.0.0.1",
+            "RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS": "-kernel inet_dist_use_interface {127,0,0,1}"}.items()],
+        "Secrets": [{"Name": "RABBITMQ_DEFAULT_PASS", "ValueFrom": join(ref("CameraSecret"), ":password::")}],
+        "HealthCheck": {"Command": ["CMD", "rabbitmq-diagnostics", "-q", "ping"], "StartPeriod": 60,
+                        "Interval": 15, "Timeout": 10, "Retries": 5},
+        "StopTimeout": 120,
+        "LogConfiguration": {"LogDriver": "awslogs", "Options": {"awslogs-group": ref("AiLogs"),
+                             "awslogs-region": ref("AWS::Region"), "awslogs-stream-prefix": "camera-broker"}},
+    }
+    task["ContainerDefinitions"].append(camera_only(broker))
     resources["Service"] = resource("ECS::Service", {
         "ServiceName": name("ai"), "Cluster": ref("Cluster"), "TaskDefinition": ref("Task"), "LaunchType": "EC2",
         "DesiredCount": 1, "DeploymentConfiguration": {"MinimumHealthyPercent": 0, "MaximumPercent": 100,
@@ -451,7 +529,9 @@ def app():
     body = template("Private Fargate application; shares data with EKS and is the only automatic-label worker.",
         {**parameters("Cluster", "PublicA", "PublicB", "AppSecurityGroup", "AppDiscovery", "AppImage",
                    "AppRole", "ExecutionRole", "AppSecret", "OperationsSecret", "AppLogs", "DataBucket", "DatabaseHost"),
-         "WorkerEnabled": {"Type": "String", "Default": "false", "AllowedValues": ["true", "false"]}})
+         "WorkerEnabled": {"Type": "String", "Default": "false", "AllowedValues": ["true", "false"]},
+         "CameraSecret": {"Type": "String", "Default": ""}})
+    body["Conditions"] = {"CameraConfigured": {"Fn::Not": [{"Fn::Equals": [ref("CameraSecret"), ""]}]}}
     body["Resources"]["Task"] = resource("ECS::TaskDefinition", {
         "Family": name("app"), "NetworkMode": "awsvpc", "RequiresCompatibilities": ["FARGATE"], "Cpu": "1024", "Memory": "2048",
         "EphemeralStorage": {"SizeInGiB": 40},
@@ -472,6 +552,11 @@ def app():
             "LogConfiguration": {"LogDriver": "awslogs", "Options": {
                 "awslogs-group": ref("AppLogs"), "awslogs-region": ref("AWS::Region"), "awslogs-stream-prefix": "app"}}}]},
         "Same image digest as EKS, without exposing a public application port; temporary space holds multipart data, ZIP and expanded mini together.")
+    app_container = body["Resources"]["Task"]["Properties"]["ContainerDefinitions"][0]
+    app_container["Environment"].append({"Name": "CAMERA_INGEST_URL", "Value": {"Fn::If":
+        ["CameraConfigured", join("http://ai.", ref("Project"), ".internal:8791"), ""]}})
+    app_container["Secrets"].append({"Fn::If": ["CameraConfigured", {"Name": "CAMERA_INGEST_TOKEN",
+        "ValueFrom": join(ref("CameraSecret"), ":token::")}, ref("AWS::NoValue")]})
     body["Resources"]["Service"] = resource("ECS::Service", {
         "ServiceName": name("app"), "Cluster": ref("Cluster"), "TaskDefinition": ref("Task"),
         "LaunchType": "FARGATE", "DesiredCount": 1,

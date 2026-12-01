@@ -6,6 +6,7 @@ import { ThemeSync } from '@/components/ThemeSync';
 import { ToastHost } from '@/components/ToastHost';
 import { InstanceWatcher } from '@/features/system/InstanceWatcher';
 import { bindQueryClient } from '@/lib/jobs/submissions';
+import { springUploads } from './deployment';
 import { createQueryClient } from './queryClient';
 import { SceneSearchPage } from '@/pages/SceneSearchPage';
 import { RouteErrorPage } from './RouteErrorPage';
@@ -41,8 +42,8 @@ const router = createBrowserRouter([{ element: <RouteServices />, errorElement: 
   { path: '/uploads', element: <Suspense fallback={loading}><DatasetUploadPage /></Suspense> },
   { path: '/labels', element: <Suspense fallback={loading}><LegacyLabelRoute /></Suspense> },
   { path: '/label-files', element: <Suspense fallback={loading}><LabelEditorPage /></Suspense> },
-  { path: '/datasets', element: <Suspense fallback={loading}><DatasetCatalogPage /></Suspense> },
-  { path: '/datasets/:catalogId', element: <Suspense fallback={loading}><DatasetDetailPage /></Suspense> },
+  { path: '/datasets', element: springUploads ? <Navigate to="/scenes" replace /> : <Suspense fallback={loading}><DatasetCatalogPage /></Suspense> },
+  { path: '/datasets/:catalogId', element: springUploads ? <Navigate to="/scenes" replace /> : <Suspense fallback={loading}><DatasetDetailPage /></Suspense> },
   { path: '/camera-datasets', element: <Navigate to="/datasets" replace /> },
   { path: '/camera-datasets/kitti/frames', element: <Suspense fallback={loading}><CameraDatasetPage /></Suspense> },
   { path: '/camera-datasets/kitti', element: <Suspense fallback={loading}><CameraWorkspacePage /></Suspense> },
