@@ -5,8 +5,10 @@ tests check exactly what Docker and Colab apply. Applying the patches to a real 
 when VESPA_SRC points to a VESPA clone (no network access in unit tests).
 """
 import os
+import runpy
 import shutil
 import subprocess
+import sys
 import types
 from pathlib import Path
 
@@ -86,6 +88,23 @@ def test_camera_depth_matches_the_camera_z_axis(vf):
     points = np.array([[10.0, 1.0, 0.5], [3.0, -2.0, 0.0]])
     depth = vf.camera_depth(points, np.eye(4), np.eye(4)[None], K[None], lidar_to_cam[None], np.eye(4))
     assert depth.tolist() == pytest.approx([10.0, 3.0])
+
+
+def test_rigid_tracks_follow_frame_matches(monkeypatch):
+    # Track chaining uses only the matches; yaw calculations require the upstream VESPA checkout.
+    monkeypatch.setitem(sys.modules, "src.pointcloud.bbox", types.SimpleNamespace(get_bbox_yaw=None))
+    script = PATCH_DIR.parent / "vespa-remote/src/postprocess/rigid_tracklet.py"
+    chain_matches = runpy.run_path(str(script))["chain_matches"]
+
+    matches = [[1, 0], [None, 0, 1], [1, None]]
+    assert chain_matches([2, 3, 2, 2], matches) == [
+        [(0, 0), (1, 1), (2, 0), (3, 1)],
+        [(0, 1), (1, 0)],
+        [(1, 2), (2, 1)],
+        [(3, 0)],
+    ]
+    assert chain_matches([0], []) == []
+    assert chain_matches([], []) == []
 
 
 def test_class_patch_adds_barrier_and_traffic_cone():

@@ -61,13 +61,14 @@ def lidar_odometry(scans, timestamps_us, max_range=100.0):
                           "kiss-icp is not installed; install requirements-ingest.txt or provide poses.json") from error
     config = KISSConfig()
     config.data.max_range = max_range
+    # These scans have frame timestamps only. Deskew needs a time offset for each point.
+    config.data.deskew = False
     if getattr(config.mapping, "voxel_size", None) is None:
         config.mapping.voxel_size = max_range / 100.0
     odometry = KissICP(config=config)
     poses = []
     for scan in scans:
         xyz = np.ascontiguousarray(np.asarray(scan)[:, :3], dtype=np.float64)
-        # Per-point times are only used for deskewing, which is off by default; zeros keep the call valid.
         odometry.register_frame(xyz, np.zeros(len(xyz)))
         pose = odometry.last_pose if hasattr(odometry, "last_pose") else odometry.poses[-1]
         poses.append(np.array(pose, dtype=float))
