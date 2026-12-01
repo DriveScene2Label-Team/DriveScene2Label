@@ -183,7 +183,10 @@ class Environment:
             # Do not reinterpret our own OIDC provider as external on a subsequent bootstrap.
             values.update({item["ParameterKey"]: item["ParameterValue"] for item in current["Parameters"]})
         if camera is not None and any(values.get(key, "") != value for key, value in camera.items()):
-            if any(self.stack(component) for component in ["gpu", "app", "eks"]):
+            # Enabling the feature adds IAM grants and private ingress. Existing web tasks
+            # keep their current environment until redeployed. Never rebind a live GPU.
+            affected = ["gpu", "app", "eks"] if values.get("CameraSecret") else ["gpu"]
+            if any(self.stack(component) for component in affected):
                 raise RuntimeError("Stop the runtime before changing the camera volume, broker image or secret.")
             if camera["CameraSecret"]:
                 if not camera["CameraSecret"].startswith(f"arn:aws:secretsmanager:{self.region}:{ACCOUNT}:secret:"):
