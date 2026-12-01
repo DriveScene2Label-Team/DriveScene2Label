@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "infra" / "aws"))
 from templates import BUILDERS
 from kubernetes import resources as kubernetes_resources
+import standby
 
 ACCOUNT = "189750306426"
 REGION = "ap-northeast-2"
@@ -412,6 +413,154 @@ class Environment:
         if len(mappings) != 1 or mappings[0].get("DeleteOnTermination") is not False:
             raise RuntimeError("Cannot verify camera disk retention on termination; keeping the GPU stack.")
 
+    def gpu_instance(self, host):
+        reservations = self.clients["ec2"].describe_instances(InstanceIds=[host])["Reservations"]
+        instances = [item for group in reservations for item in group["Instances"] if item["InstanceId"] == host]
+        if len(instances) != 1 or instances[0]["State"]["Name"] not in ("running", "pending", "stopping", "stopped"):
+            raise RuntimeError("The GPU stack's original EC2 instance is unavailable. No replacement will be created.")
+        return instances[0]
+
+    def retained_gpu(self, stack):
+        if stack["StackStatus"] not in ("CREATE_COMPLETE", "UPDATE_COMPLETE", "UPDATE_ROLLBACK_COMPLETE"):
+            raise RuntimeError("Wait for the GPU stack to finish its current operation before switching power.")
+        outputs = {item["OutputKey"]: item["OutputValue"] for item in stack["Outputs"]}
+        host, service = outputs["GpuInstance"], outputs["AiService"]
+        instance = self.gpu_instance(host)
+        disks = {m["DeviceName"]: m["Ebs"]["VolumeId"] for m in instance["BlockDeviceMappings"]
+                 if m.get("Ebs", {}).get("Status") == "attached"}
+        if instance.get("RootDeviceType") != "ebs" or instance["RootDeviceName"] not in disks:
+            raise RuntimeError("The original GPU root EBS disk must be attached before switching power.")
+        camera_disk = next((p["ParameterValue"] for p in stack["Parameters"] if p["ParameterKey"] == "CameraVolumeId"), "")
+        if camera_disk:
+            self.verify_camera_attachment(host, camera_disk)
+            if camera_disk not in disks.values():
+                raise RuntimeError("The camera EBS attachment has not finished.")
+        # A stack's physical ID changes on an intentional full teardown. A retry of
+        # this pause/resume cycle must keep both its original host and its disks.
+        state, _ = self.read_control("state")
+        marker = state.get("gpu_power", {})
+        identity = {"stack": stack["StackId"], "instance": host, "disks": disks}
+        if marker.get("stack") == identity["stack"] and marker.get("paused") and marker != {**identity, "paused": True}:
+            raise RuntimeError("The paused GPU instance or its EBS volumes changed. Inspect the stack before resuming.")
+        return identity, service
+
+    def record_gpu_power(self, identity, paused):
+        state, etag = self.read_control("state")
+        marker = {**identity, "paused": paused}
+        if state.get("gpu_power") != marker:
+            state["gpu_power"] = marker
+            self.write_control("state", state, IfMatch=etag)
+
+    def gpu_service(self, service):
+        result = self.clients["ecs"].describe_services(cluster=self.foundation["Cluster"], services=[service])
+        if result.get("failures") or len(result["services"]) != 1 or result["services"][0]["status"] != "ACTIVE":
+            raise RuntimeError("The GPU stack's ECS service is unavailable.")
+        current = result["services"][0]
+        if current["desiredCount"] not in (0, 1):
+            raise RuntimeError("Expected a single-GPU service with desired count 0 or 1.")
+        return current
+
+    def pause_gpu(self):
+        stack = self.stack("gpu")
+        if not stack:
+            log("GPU stack is absent. No GPU to pause.")
+            return
+        identity, service = self.retained_gpu(stack)
+        host = identity["instance"]
+        current = self.gpu_service(service)
+        self.record_gpu_power(identity, True)
+        ecs, cluster = self.clients["ecs"], self.foundation["Cluster"]
+        if current["desiredCount"]:
+            ecs.update_service(cluster=cluster, service=service, desiredCount=0)
+        def idle():
+            current = self.gpu_service(service)
+            if current["desiredCount"] or current["runningCount"] or current["pendingCount"]:
+                return False
+            # Service counts can reach zero while a task is still in its stop grace period.
+            for status in ("RUNNING", "STOPPED"):
+                for page in ecs.get_paginator("list_tasks").paginate(cluster=cluster, serviceName=service, desiredStatus=status):
+                    if page["taskArns"]:
+                        details = ecs.describe_tasks(cluster=cluster, tasks=page["taskArns"])
+                        if details.get("failures") or any(task["lastStatus"] != "STOPPED" for task in details["tasks"]):
+                            return False
+            return True
+        wait_until("all GPU tasks to finish stopping", idle, timeout=900)
+        ec2 = self.clients["ec2"]
+        state = self.gpu_instance(host)["State"]["Name"]
+        if state == "pending":
+            ec2.get_waiter("instance_running").wait(InstanceIds=[host])
+            state = "running"
+        if state == "running":
+            ec2.stop_instances(InstanceIds=[host])
+        if state != "stopped":
+            ec2.get_waiter("instance_stopped").wait(InstanceIds=[host])
+        self.retained_gpu(stack)
+        log(f"Paused GPU {host}, preserving EBS volumes {', '.join(identity['disks'].values())}.")
+
+    def resume_gpu(self):
+        stack = self.stack("gpu")
+        if not stack:
+            raise RuntimeError("No retained GPU stack to resume. Use gpu-start to create one.")
+        identity, service = self.retained_gpu(stack)
+        host = identity["instance"]
+        ec2, ecs, cluster = self.clients["ec2"], self.clients["ecs"], self.foundation["Cluster"]
+        state = self.gpu_instance(host)["State"]["Name"]
+        if state == "stopping":
+            ec2.get_waiter("instance_stopped").wait(InstanceIds=[host])
+            state = "stopped"
+        if state == "stopped":
+            ec2.start_instances(InstanceIds=[host])
+        if state != "running":
+            ec2.get_waiter("instance_running").wait(InstanceIds=[host])
+        agents = wait_until("the original GPU host to reconnect to ECS", lambda: ecs.list_container_instances(
+            cluster=cluster, status="ACTIVE", filter=f"ec2InstanceId == {host} and agentConnected == true")["containerInstanceArns"], timeout=900)
+        if self.gpu_service(service)["desiredCount"] == 0:
+            ecs.update_service(cluster=cluster, service=service, desiredCount=1)
+        def healthy():
+            current = self.gpu_service(service)
+            if current["desiredCount"] != 1 or current["runningCount"] != 1 or current["pendingCount"] or len(current["deployments"]) != 1:
+                return False
+            if current["deployments"][0].get("rolloutState") != "COMPLETED":
+                return False
+            tasks = ecs.list_tasks(cluster=cluster, serviceName=service, desiredStatus="RUNNING")["taskArns"]
+            if len(tasks) != 1:
+                return False
+            details = ecs.describe_tasks(cluster=cluster, tasks=tasks)["tasks"]
+            return (len(details) == 1 and details[0].get("containerInstanceArn") in agents and
+                    details[0]["lastStatus"] == "RUNNING" and details[0]["healthStatus"] == "HEALTHY")
+        wait_until("healthy AI service on the original GPU host", healthy, timeout=1800)
+        self.retained_gpu(stack)
+        self.record_gpu_power(identity, False)
+        log(f"Resumed GPU {host} with its original EBS volumes and healthy AI task.")
+
+    def gpu_paused(self, stack):
+        identity, service = self.retained_gpu(stack)
+        state, _ = self.read_control("state")
+        marker = state.get("gpu_power", {})
+        preserved = marker.get("stack") == stack["StackId"] and marker.get("paused")
+        return preserved or self.gpu_instance(identity["instance"])["State"]["Name"] != "running" or self.gpu_service(service)["desiredCount"] == 0
+
+    def switch_gpu(self, running):
+        if not self.stack("app") or not self.stack("gpu"):
+            raise RuntimeError("These actions require existing application and GPU stacks. Use start after park.")
+        self.drain()
+        if running:
+            try:
+                self.resume_gpu()
+                self.verify_gpu_model()
+            except Exception:
+                self.set_workers(False)
+                self.resume()
+                raise
+            self.set_workers(True)
+            self.resume()
+        else:
+            self.set_workers(False)
+            try:
+                self.pause_gpu()
+            finally:
+                self.resume()
+
     def stop_gpu(self):
         stack = self.stack("gpu")
         if not stack:
@@ -434,6 +583,16 @@ class Environment:
         self.delete_stack("gpu")
 
     def gpu_start(self, image):
+        existing = self.stack("gpu")
+        state, _ = self.read_control("state")
+        restoring = state.get("phase") == "starting" and state.get("retained", {}).get("gpu_instance")
+        if existing and existing["StackStatus"] != "ROLLBACK_COMPLETE" and (restoring or self.gpu_paused(existing)):
+            if not any(p["ParameterKey"] == "AiImage" and p["ParameterValue"] == image for p in existing["Parameters"]):
+                raise RuntimeError("The paused host uses a different image. Run gpu-resume, then publish the new AI image.")
+            # A stack update resolves the GPU AMI SSM parameter again and could replace the host.
+            self.resume_gpu()
+            self.verify_gpu_model()
+            return
         quota = self.clients["service-quotas"].get_service_quota(ServiceCode="ec2", QuotaCode="L-DB2E81BA")["Quota"]["Value"]
         if quota < 8:
             raise RuntimeError(f"Seoul G/VT On-Demand quota is {quota} vCPU; g6.2xlarge needs at least 8. Approval is required before GPU start.")
@@ -444,6 +603,9 @@ class Environment:
         self.deploy_stack("gpu", {**self.foundation, "AiImage": image})
         if self.foundation.get("CameraVolumeId"):
             self.verify_camera_attachment(self.outputs("gpu")["GpuInstance"], self.foundation["CameraVolumeId"])
+        self.verify_gpu_model()
+
+    def verify_gpu_model(self):
         with self.tunnel(f"ai.{self.project}.internal", 8000) as port:
             wait_until("GPU model readiness", lambda: self.http_ready(f"http://127.0.0.1:{port}/health"), timeout=3600, interval=15)
 
@@ -473,6 +635,8 @@ class Environment:
                 raise RuntimeError("GPU quota not approved. Use start with GPU=false for CPU validation.")
         state, etag = self.read_control("state")
         existing = self.database()
+        standby.verify_retained(state, existing, self)
+        standby.wake_database(self, existing)
         snapshot = state.get("snapshot") or ""
         if not existing and state["ever_started"] and not snapshot:
             raise RuntimeError("Previous database has no recovery snapshot; refusing to create an empty replacement.")
@@ -503,6 +667,8 @@ class Environment:
             self.web_start()
         state, etag = self.read_control("state")
         state.update(phase="running", app_image=images["app"], ai_image=images.get("ai") if with_gpu else None)
+        state.pop("retained", None)
+        state.pop("standby_drained", None)
         self.write_control("state", state, IfMatch=etag)
         self.status()
 
@@ -530,6 +696,10 @@ class Environment:
         expected = self.foundation["AppRepository" if component == "app" else "AiRepository"]
         if not re.fullmatch(re.escape(expected) + r"@sha256:[0-9a-f]{64}", image):
             raise ValueError("Only an immutable image digest in this project's ECR repository is accepted.")
+        if component == "ai":
+            gpu = self.stack("gpu")
+            if gpu and gpu["StackStatus"] != "ROLLBACK_COMPLETE" and self.gpu_paused(gpu):
+                raise RuntimeError("Resume the retained GPU before publishing its AI image.")
         images, etag = self.read_control("images")
         previous = images.get(component)
         images[component] = image
@@ -651,7 +821,7 @@ class Environment:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["bootstrap", "start", "stop", "status", "gpu-start", "gpu-stop", "publish", "web-start"])
+    parser.add_argument("action", choices=["bootstrap", "start", "park", "stop", "status", "gpu-start", "gpu-stop", "gpu-pause", "gpu-resume", "publish", "web-start"])
     parser.add_argument("--project", default=os.environ.get("DS2L_PROJECT", "ds2l"))
     parser.add_argument("--region", default=os.environ.get("AWS_REGION", REGION))
     parser.add_argument("--without-gpu", action="store_true")
@@ -683,6 +853,10 @@ def main():
                 environment.web_start()
             elif args.action == "start":
                 environment.start(with_gpu=not args.without_gpu)
+            elif args.action == "park":
+                standby.park_environment(environment)
+            elif args.action in ("gpu-pause", "gpu-resume"):
+                environment.switch_gpu(args.action == "gpu-resume")
             elif args.action == "stop":
                 environment.stop()
             elif args.action == "publish":
