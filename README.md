@@ -2,7 +2,9 @@
 
 nuScenes 원본을 올리고, 주행 씬을 찾아 **선택한 씬의 3D 라벨을 생성·확인·수정하는 웹 애플리케이션**입니다. CLIP 자연어 검색, 6개 카메라와 LiDAR 3D 작업대, VESPA 자동 라벨링, 객체 기준 후처리와 편집 이력을 제공합니다.
 
-**[서울 AWS 팀 로그인](https://ds-65161400218f40dc854dcfd11e8f9c8b.ecs.ap-northeast-2.on.aws/) · [카메라 전용 라벨링 사용법·설계 이유·운영 비용](docs/seoul-camera-labeling.md) · [API 명세](README_API.md) · [구조·병목 분석](docs/architecture-and-measurement-2026-11-12.md)**
+**서울 AWS에 접속하려면** GitHub Actions의 `AWS environment`에서 `release-version` → `status`를 실행하고 `recovery.public_url`을 연다. 전체 환경을 보관한 뒤에는 `start`로 웹을 다시 만들기 때문에 로그인 주소가 바뀔 수 있다. [서울 환경 상태 확인](https://github.com/DriveScene2Label-Team/DriveScene2Label/actions/workflows/aws-environment.yml) · [기동·보관 방법과 비용](docs/seoul-camera-labeling.md#운영과-중지)
+
+서울 L4에서 원본 카메라 ZIP을 올려 UniDepth·DROID-SLAM·VESPA 8class를 실행했다. 4초 합성 영상에서 8개 키프레임과 17개 박스를 저장하고 Fargate와 EKS에서 같은 결과를 조회했다. [카메라 업로드와 실측 결과](docs/seoul-camera-labeling.md) · [API 명세](README_API.md) · [구조·병목 분석](docs/architecture-and-measurement-2026-11-12.md)
 
 ## 백엔드와 VESPA 모델 서빙
 

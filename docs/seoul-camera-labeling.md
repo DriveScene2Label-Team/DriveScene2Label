@@ -5,7 +5,7 @@
 ## 팀원이 사용하는 방법
 
 1. 한 장면의 연속 프레임을 ZIP으로 묶는다. ZIP 최상위에 카메라 보정 파일 `rig.json`과 `images/`가 있어야 한다. 예를 들어 `images/CAM_FRONT/1000000.jpg`의 파일명은 마이크로초 단위 촬영 시각이다. `rig.json`의 채널명과 이미지 폴더명을 맞추고 해상도, 내부 파라미터, 차량 기준 카메라 위치와 회전을 제공한다. [입력 형식](camera-ingest-worker.md)
-2. 팀 계정으로 로그인한 뒤 **업로드** 화면에서 ZIP을 선택한다. 변환이 끝나면 서버가 데이터셋을 등록하고 VESPA 8class 작업을 예약한다. [서울 서비스](https://ds-65161400218f40dc854dcfd11e8f9c8b.ecs.ap-northeast-2.on.aws/uploads)
+2. GitHub Actions의 `AWS environment`에서 `release-version` → `status`를 실행한다. `recovery.public_url`을 열어 팀 계정으로 로그인한 뒤 **업로드** 화면에서 ZIP을 선택한다. GPU가 기동된 상태에서 변환이 끝나면 서버가 데이터셋을 등록하고 VESPA 8class 작업을 예약한다. [서울 환경 상태 확인](https://github.com/DriveScene2Label-Team/DriveScene2Label/actions/workflows/aws-environment.yml)
 3. 등록한 씬의 자동 라벨링 작업이 완료되면 작업대에서 프레임별 박스를 확인하고 JSON을 내려받는다. 카메라 전용 결과에는 `use_lidar=false`가 기록되며, 변환 ZIP의 `ingest.json`에는 깊이·자세 모델과 키프레임 수가 남는다. 실제 LiDAR가 있는 nuScenes 장면은 기존 센서 경로를 따른다.
 
 ## RabbitMQ와 GPU 한 대를 쓰는 이유
@@ -25,15 +25,22 @@
 
 로컬 RTX 5060 Ti에서는 실제 nuScenes `scene-0061`의 카메라 6대·이미지 1,318장으로 UniDepth, DROID-SLAM, VESPA를 거쳐 38개 키프레임과 박스 1,477개를 얻었다. 대상에 따라 검출 품질이 달라진다. 이 장면에서 공통 키프레임 22쌍의 예측과 정답을 같은 클래스·중심 거리 2m로 비교한 정밀도/재현율은 카메라 전용 53.7%/26.4%, 원본 LiDAR 포함 71.5%/30.9%였다.
 
+12월 2일 서울 L4에서 전방 RGB 40장(320×192, 10 Hz, 4초)과 보정값만 담은 합성 ZIP을 Fargate에 올렸다. 데이터셋 5의 작업 **#3**에서 UniDepth V2 깊이 40장, DROID-SLAM 자세 40개, 가상 LiDAR 8개를 확인했다. VESPA 8class 추론은 51.75초였고, 입력 생성부터 저장 결과 확인까지 95.22초가 걸렸다. 8개 키프레임에 박스 17개(방호벽 16, 트럭 1)가 저장됐다. 결과의 `use_camera=true`, `use_lidar=false`와 Fargate·EKS 양쪽 조회의 전체 좌표 해시 일치를 확인했다. 합성 장면은 처리·저장 경로를 검증하는 데 사용했다.
+
 ## 운영과 중지
 
-GitHub의 **Actions → AWS environment → Run workflow**에서 `release-version`을 선택한다. `status`는 현재 상태와 팀 로그인 주소를 보여준다. `start`와 GPU 옵션으로 ECS·EKS·RDS 및 GPU를 함께 기동한다. 공개 주소는 웹 스택을 다시 만들면 달라질 수 있다. [배포 작업](https://github.com/DriveScene2Label-Team/DriveScene2Label/actions/workflows/aws-environment.yml)
+GitHub **Actions → AWS environment → Run workflow**에서 브랜치 `release-version`을 선택한다. 기동이 끝나면 `status`의 `recovery.public_url`로 접속한다. 웹을 다시 만들면 주소가 달라질 수 있다. [작업 실행](https://github.com/DriveScene2Label-Team/DriveScene2Label/actions/workflows/aws-environment.yml) · [운영·복구 절차](aws-ecs-cicd.md#켜기끄기)
 
-라벨링만 쉴 때는 `gpu-stop`을 쓴다. 실행 작업을 마무리하고 GPU EC2를 제거하며 웹·EKS·DB는 계속 켜 둔다. 전체 사용이 끝나면 `stop`으로 웹·컴퓨트를 내리고 검증한 스냅샷으로 DB를 보존한다. 양쪽 모두 카메라 전용 EBS를 보관한다. 재기동할 때 인스턴스 준비와 가중치 다운로드 시간이 든다. [운영·복구 절차](aws-ecs-cicd.md)
+| 원하는 상태 | 내리기 → 다시 켜기 | 보관·복구 범위 |
+|---|---|---|
+| 팀 전체가 잠시 쉴 때 | `park` → `start` (`gpu=true`) | GPU EC2와 RDS를 정지하고 같은 인스턴스와 디스크로 재가동한다. 웹·ALB·Fargate 앱·EKS 클러스터와 노드는 제거했다가 다시 만든다. |
+| 웹 조회를 유지하고 GPU를 자주 쓸 때 | `gpu-pause` → `gpu-resume` | 작업을 마무리한 뒤 GPU EC2를 정지한다. 같은 호스트의 150 GiB 루트 디스크와 모델 캐시를 보관한다. 웹·EKS·DB는 계속 실행된다. |
+| 웹은 유지하고 GPU를 오래 쉬게 할 때 | `gpu-stop` → `gpu-start` | GPU EC2와 루트 디스크를 삭제한다. 다음 기동 때 새 호스트에 이미지·가중치를 받아야 한다. 카메라 전용 32 GiB EBS는 보존한다. |
+| 장기 종료할 때 | `stop` → `start` | 검증한 RDS 스냅샷과 복구 기록을 남기고 DB 및 GPU 포함 런타임을 삭제한다. 다음 기동 때 DB를 복원한다. S3·ECR·카메라 EBS는 보존한다. |
 
 ## 서울 리전 운영비 추정
 
-2026-12-02 KST 기준, 전체 서비스를 730시간 유지할 때 **$1,182.17/월**입니다. 저장소 월 요금까지 730시간으로 나눠 포함한 고정비는 **$1.6194/시간**입니다. GPU를 월 8시간만 켜고 나머지를 유지하면 **$297.13/월**입니다. 서울(`ap-northeast-2`) 온디맨드 USD 요율을 사용했습니다. 세금·환율·크레딧·약정 할인 및 사용량 과금은 별도입니다. [AWS 공식 단가 파일 안내](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/using-the-aws-price-list-bulk-api.html)
+2026-12-02 KST 서울(`ap-northeast-2`) 온디맨드 USD 요율 기준으로 전체 서비스를 730시간 유지하면 **$1,182.17/월**이다. 저장소 요금을 포함한 시간당 환산액은 **$1.6194**다. 아래 추정은 세금·환율·크레딧·약정 할인 및 추가 사용량을 제외한다. [AWS 공식 단가 파일 안내](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/using-the-aws-price-list-bulk-api.html)
 
 | 항목 | 운영 수량 | 서울 단가 | 730시간 예상 |
 |---|---|---|---:|
@@ -52,16 +59,17 @@ GitHub의 **Actions → AWS environment → Run workflow**에서 `release-versio
 
 ### 사용 시간별 차이
 
-| 한 달 운영 방식 | GPU 컴퓨팅 | 전체 고정·시간 비용 |
-|---|---:|---:|
-| 전체 730시간 | $877.52 | $1,182.17 |
-| GPU만 월 8시간, 그 외 730시간 | $9.62 | $297.13 |
-| GPU만 하루 8시간씩 30일, 그 외 730시간 | $288.50 | $581.52 |
+웹·EKS·RDS를 한 달 730시간 켜 둔 경우의 **환경 전체 월 비용**이다. 두 방식 모두 GPU 자동 할당 공인 IPv4는 가동 시간만 과금한다. `gpu-pause`는 150 GiB 루트를 한 달 내내 보관하고($13.68/월), `gpu-stop`은 GPU 가동 시간만큼만 루트를 보관한다고 가정했다. [EC2 정지 시 보존 항목](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/how-ec2-instance-stop-start-works.html) · [EC2 서울 단가](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/ap-northeast-2/index.json)
 
-프로젝트의 `gpu-stop`은 GPU EC2를 종료하고 150 GiB 루트 볼륨과 자동 할당 공인 IPv4를 해제합니다. 표에서 이 세 항목은 GPU 가동 시간만 과금했습니다. 카메라 데이터 볼륨 32 GiB와 EKS 노드 볼륨 80 GiB는 두 단축 운영 시나리오 모두 730시간 유지합니다. EKS 제어 영역은 노드 수와 별개로 클러스터가 존재하는 동안 시간당 과금됩니다. [EKS 요금](https://aws.amazon.com/eks/pricing/) · [EC2 서울 단가](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/ap-northeast-2/index.json)
+| GPU 가동 시간 | GPU 컴퓨팅만 | `gpu-pause`로 루트 보존 | `gpu-stop`으로 루트 삭제 |
+|---|---:|---:|---:|
+| 월 8시간 | $9.62 | $310.66 | $297.13 |
+| 하루 8시간 × 30일 | $288.50 | $590.70 | $581.52 |
+| 월 730시간 | $877.52 | $1,182.17 | $1,182.17 |
 
 ### 추가 사용량과 종료 후 잔여 비용
 
+- **전체 `park`의 저장비는 월 환산 $19.22**다. GPU 루트와 카메라 EBS는 (150 + 32) × $0.0912 = $16.60, 정지한 RDS의 20 GB는 20 × $0.131 = $2.62다. ECR·S3·백업·비밀 등의 비용은 추가된다. RDS는 연속 정지 7일 후 자동으로 시작해 시간당 $0.051이 다시 붙는다. 730시간 중 첫 168시간만 정지하고 남은 562시간 계속 실행하면 DB 컴퓨팅 $28.66을 더해 **$47.88**이다. [RDS 정지 기간·요금](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html)
 - ALB 용량은 $0.008/LCU·시간입니다. 평균 1 LCU를 730시간 사용하면 **$5.84**가 더 듭니다. 배포 중 구·신 웹 태스크가 겹칠 수 있으며, 표는 목표 수량 1개를 기준으로 합니다. NAT Gateway는 조회 시점 0개였습니다. [ALB 요금](https://aws.amazon.com/elasticloadbalancing/pricing/) · [VPC 공인 IPv4 요금](https://aws.amazon.com/vpc/pricing/)
 - 전체 `stop`은 운영 RDS 스냅샷을 생성·검증하고 복구 기록을 남긴 뒤 DB 인스턴스를 삭제합니다. 이후 카메라 EBS 32 GiB는 **$2.92/월**, 보존한 RDS 스냅샷은 청구 대상 실제 저장량 기준 **$0.095/GB·월**입니다. 예를 들어 청구 대상 백업 용량이 20 GB이면 **$1.90/월**입니다. DB의 할당 용량만으로 스냅샷 청구 용량을 확정할 수 없습니다. [RDS 서울 단가](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/current/ap-northeast-2/index.json)
 - 사설 ECR 표준 저장은 **$0.10/GB·월**이며 저장소에 실제로 보관된 공유 레이어를 기준으로 합니다. S3 센서 데이터·결과·요청, 인터넷 및 리전 내 유료 전송, CloudWatch 로그, 백업·스냅샷, Secrets Manager, DNS·서비스 검색, 사용자 인증, 버스터블 CPU 초과 크레딧, gp3 추가 IOPS·처리량은 실제 사용분이 더해집니다. [ECR 서울 단가](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECR/current/ap-northeast-2/index.json)

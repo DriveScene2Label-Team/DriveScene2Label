@@ -73,15 +73,17 @@ GitHub의 `production` Environment는 `release-version` 배포만 허용한다. 
 
 ## 켜기·끄기
 
-GitHub Actions → **AWS environment** → Run workflow → `release-version`:
+GitHub Actions에서 **AWS environment → Run workflow → `release-version`**을 선택한다. [워크플로 열기](https://github.com/DriveScene2Label-Team/DriveScene2Label/actions/workflows/aws-environment.yml)
 
 | action | 동작 |
 |---|---|
-| status | 리소스·스택·복구 스냅샷·GPU 한도 조회 |
-| start | 마지막 검증 이미지로 DB 복원, EKS/ECS 생성, GPU 및 앱 준비 확인 |
-| stop | 쓰기 차단, 실행 작업 종료 대기, 스냅샷 확인, 런타임 전체 제거 |
+| status | 리소스·스택·복구 상태와 GPU 한도 조회. 웹이 기동되면 `recovery.public_url`에 팀 로그인 주소가 표시된다. |
+| start | `park` 후에는 같은 RDS와 GPU를 재가동(`gpu=true`)하고 EKS·Fargate 앱·기존에 활성화한 웹·ALB를 다시 만든다. `stop` 후에는 스냅샷으로 DB를 복원한다. |
+| park | 쓰기를 막고 진행 중인 작업을 마친 뒤 같은 GPU EC2·루트·카메라 EBS와 RDS를 보관한다. GPU·DB 인스턴스는 정지하고 웹·ALB·앱·EKS 스택은 제거한다. |
+| stop | 쓰기 차단, 실행 작업 종료 대기, 스냅샷·복구 기록 확인 후 DB 인스턴스·GPU 루트 및 런타임 전체 제거. 별도의 카메라 EBS는 보존한다. |
+| gpu-pause / gpu-resume | 웹과 DB를 유지한 채 같은 GPU EC2를 정지·재가동한다. 모델 이미지와 캐시는 루트 EBS에 남는다. |
 | gpu-start | 공유 GPU만 생성하고 CLIP 로딩 확인 |
-| gpu-stop | 작업 종료 대기 후 GPU 제거, 앱 쓰기 재허용 |
+| gpu-stop | 작업 종료 대기 후 GPU 호스트와 루트 EBS를 삭제하고 앱 쓰기를 재허용한다. 웹과 DB는 유지한다. |
 | web-start | 실행 중인 ECS 앞에 팀 로그인 필수 HTTPS 주소 생성. 이후 start에서 함께 복원 |
 | verify | 두 환경에서 실제 브라우저 라벨 업로드·수정·저장·다운로드 및 ZIP 업로드/API 다운로드 검사. restore_check=true면 이전 문서와 ZIP의 복구 여부만 확인 |
 
@@ -89,7 +91,9 @@ GPU 승인 전에는 `start`에서 `gpu=false`를 선택해 업로드·수정·�
 
 push는 테스트·Docker 빌드·ECR 업로드 후 **이미 실행 중인** 환경만 배포한다. 환경이 꺼져 있으면 이미지 digest만 S3 control manifest에 기록한다. push로 누락된 서버를 생성하지 않는다. 한쪽만 실행 중인 불완전 상태면 자동 복구 대신 오류를 내며 수동 start/stop으로 복구한다.
 
-전체 종료는 다음 순서를 지킨다.
+`park` 후에는 웹 주소가 사라진다. 다시 `start`한 뒤 `status`에서 새 주소를 확인한다. 보관 중 EBS와 RDS 저장 요금은 월 환산 $19.22이며 ECR·S3·백업·비밀 등의 비용이 더해진다. RDS는 7일 뒤 자동으로 시작해 DB 인스턴스 시간 요금이 다시 붙는다. [운영 방식별 서울 비용](seoul-camera-labeling.md#사용-시간별-차이) · [RDS 정지 정책](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html)
+
+장기 종료인 `stop`은 다음 순서를 지킨다.
 
 1. 토큰으로 보호된 내부 운영 API가 DB 공통 maintenance gate를 켠다. 신규 업로드·수정·작업 생성을 막고 다운로드는 유지한다.
 2. 모든 앱 프로세스의 진행 중 쓰기와 DB의 RUNNING 작업이 0이 될 때까지 기다린다. 시간 초과나 확인 실패면 DB를 삭제하지 않는다.
@@ -103,7 +107,7 @@ GitHub 배포와 lifecycle은 같은 concurrency group과 `queue: max`를 써서
 
 ## 팀 로그인과 외부 HTTPS 주소
 
-2026-11-09 생성한 서울 주소: **https://ds-0b9e41d7414848af9d6a29b538031aa6.ecs.ap-northeast-2.on.aws**. `/scenes?dataset=3`에 실제 nuScenes `scene-0061` 39개 프레임을 업로드했습니다. `/labels`는 라벨 JSON 편집 화면입니다. 공개 주소와 로그인 리디렉션·최초 비밀번호 변경 화면을 확인했으며, 인증 후 전체 흐름 검증과 구분합니다. 환경 재생성 시 아래 `status` 결과가 최신 주소입니다.
+현재 접속 주소는 `status`의 `recovery.public_url`을 확인한다. 2026-11-09 서울 검증에서는 nuScenes `scene-0061`의 39개 프레임과 팀 로그인 리디렉션·최초 비밀번호 변경 화면을 확인했다.
 
 최초 관리자가 갱신된 `bootstrap`을 적용한 뒤 `AWS environment → web-start`를 실행한다. `status`의 `recovery.public_url`이 실제 외부 접속 주소다. Express Mode가 AWS 도메인과 TLS 인증서를 제공하므로 도메인 구매와 로컬 터널이 필요 없다. `/scenes`에서 씬을 탐색하고 `/labels`에서 파일 업로드·편집·수정본 저장·다운로드를 사용한다. 새 방문은 최신 업로드 데이터셋을 선택하고 기존 dataset 링크는 보존한다.
 
@@ -146,7 +150,9 @@ kubectl -n drivescene port-forward service/backend 18081:8080 --address=127.0.0.
 
 ## 검증과 현재 기능 범위
 
-2026-11-09 서울에서 [CPU 환경 start](https://github.com/DriveScene2Label-Team/DriveScene2Label/actions/runs/42595122060)와 [ECS/EKS 실제 UI·원본 ZIP 검증](https://github.com/DriveScene2Label-Team/DriveScene2Label/actions/runs/42595393497)이 성공했다. 같은 이미지 digest를 확인하고 양쪽 브라우저에서 라벨 수정본 저장·재조회·다운로드를 검사했으며, 두 환경에서 원본 라벨과 ZIP 해시가 일치했다. [공개 게이트웨이 추가 릴리스](https://github.com/DriveScene2Label-Team/DriveScene2Label/actions/runs/42603725024)의 검사·이미지 발행·앱 배포도 성공했다. GPU 한도는 8 vCPU로 승인됐으며 실제 추론과 전체 stop/start 스냅샷 복원은 별도 검증해야 한다. 사용 종료 시 `stop`을 실행한다.
+2026-11-09 서울에서 [CPU 환경 start](https://github.com/DriveScene2Label-Team/DriveScene2Label/actions/runs/42595122060)와 [ECS/EKS 실제 UI·원본 ZIP 검증](https://github.com/DriveScene2Label-Team/DriveScene2Label/actions/runs/42595393497)이 성공했다. 같은 이미지 digest를 확인하고 양쪽 브라우저에서 라벨 수정본 저장·재조회·다운로드를 검사했으며, 두 환경에서 원본 라벨과 ZIP 해시가 일치했다. [공개 게이트웨이 추가 릴리스](https://github.com/DriveScene2Label-Team/DriveScene2Label/actions/runs/42603725024)의 검사·이미지 발행·앱 배포도 성공했다.
+
+2026-12-02 서울 L4에서는 카메라 원본 ZIP으로 UniDepth·DROID-SLAM·VESPA를 차례로 실행했다. 작업 #3에서 8개 프레임·17개 박스가 저장됐으며 Fargate와 EKS에서 좌표까지 같은 결과를 조회했다. [입력과 단계별 실측](seoul-camera-labeling.md#vpc와-실측)
 
 GPU의 `ai.ds2l.internal`은 Cloud Map 서비스와 `AWS::ServiceDiscovery::Instance`로 관리한다. Cloud Map이 소유한 DNS 영역에 Route 53 레코드를 직접 쓰면 거부되므로 해당 방식은 사용하지 않는다. GPU 생성 시 현재 사설 IP를 등록하고 제거 시 등록도 해제한다. 배포 역할은 이 AI 서비스에 대한 등록·해제 권한만 갖는다. 공개 게이트웨이는 ECS가 반환하는 보안 그룹 ARN에서 그룹 ID를 추출하고, secret 갱신 후 시작한 새 배포가 성공했는지 확인한다.
 
