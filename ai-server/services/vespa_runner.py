@@ -78,6 +78,12 @@ def main():
     config["data"]["root_path"] = a.data_root
     config["data"]["dataset_version"] = a.dataset_version
     main_pseudo_union.EXP_PSEUDO_OUT_PATH = Path(a.output_root).resolve() / "outs"
+    from sensor_setup import apply_ingest_manifest, read_ingest_manifest
+    # Data converted by ai-server/ingest (camera-only pseudo LiDAR) needs acc_M=2 and is reported as use_lidar=False.
+    ingest_info = apply_ingest_manifest(config, read_ingest_manifest(a.data_root, a.scene))
+    if not a.source_run:  # a rigid re-run reuses the source run's cached scene and config
+        with timer.stage("sensor_setup"):
+            configure_sensors(config, a, ingest_info)
     with timer.stage("class_prior_preparation"):
         infos = get_common_object_infos_sam(config["grounding_sam"]["class_names"])
     tracks = None
@@ -104,7 +110,8 @@ def main():
         annotations, split = main_pseudo_vlm.process_scene(a.scene, infos, config, SimpleNamespace(visualize=False))
     mapping = f"{a.class_mode}class"
     payload = {"split": split, "mapping_name": mapping,
-        "meta": {"use_camera": True, "use_lidar": True, "use_radar": False, "use_map": False, "use_external": False},
+        "meta": {"use_camera": True, "use_lidar": ingest_info["use_lidar"], "use_radar": False, "use_map": False,
+                 "use_external": False},
         "results": {token: [_get_annotation_dict(box, token) for box in boxes]
                     for token, boxes in annotations[mapping].items()}}
     if tracks is not None:
@@ -118,6 +125,31 @@ def main():
     output = main_pseudo_union.get_out_dir(config, "#out_labels") / f"vlm_{config['exp_name']}_{a.scene}_{mapping}.json"
     with timer.stage("result_json_write"):
         output.write_text(json.dumps(payload, indent=2, allow_nan=False))
+
+SENSOR_SETUP_EXIT = 3  # VespaService maps this exit code + sensor-setup.json to a 422 with the error code
+
+
+def configure_sensors(config, a, ingest_info=None):
+    """Checks the scene's cameras/LiDAR and sets the neighbouring-camera pairs (services/sensor_setup.py).
+
+    Uses VESPA's cached nuScenes instance, so process_scene() does not load the metadata again."""
+    from sensor_setup import SensorSetupError, analyze, apply_to_config, from_nuscenes
+    from src.data.nuscenes import _NuscenesSingleton
+    out = Path(a.output_root) / "sensor-setup.json"
+    try:
+        nusc = _NuscenesSingleton.get_nuscenes_instance(a.dataset_version, a.data_root)
+        setup = analyze(from_nuscenes(nusc, a.scene))
+    except SensorSetupError as error:
+        out.write_text(json.dumps({"error": error.code, "message": str(error)}))
+        print(f"sensor setup refused: {error.code}: {error}", flush=True)
+        sys.exit(SENSOR_SETUP_EXIT)
+    before = apply_to_config(config, setup)
+    setup["config_pairs_replaced"] = before
+    if ingest_info and ingest_info.get("input_kind"):
+        setup["ingest"] = ingest_info
+    out.write_text(json.dumps(setup, indent=2))
+    print(f"sensor setup: cameras {setup['cameras']} | pairs {setup['camera_pairs_left_right']}", flush=True)
+
 
 if __name__ == "__main__":
     main()

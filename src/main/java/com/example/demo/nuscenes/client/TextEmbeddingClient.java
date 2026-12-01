@@ -22,10 +22,6 @@ public class TextEmbeddingClient {
   public BatchUnsupportedException(Throwable cause) { super("AI server has no batch image embedding route",cause); }
  }
  private final RestClient client,batchClient;
- public TextEmbeddingClient(String baseUrl,Duration connectTimeout,Duration readTimeout) {
-  this(baseUrl,connectTimeout,readTimeout,Duration.ofSeconds(120));
- }
- @org.springframework.beans.factory.annotation.Autowired
  public TextEmbeddingClient(@Value("${ai-server.base-url}") String baseUrl,
    @Value("${ai-server.connect-timeout:5s}") Duration connectTimeout,
    @Value("${ai-server.read-timeout:30s}") Duration readTimeout,

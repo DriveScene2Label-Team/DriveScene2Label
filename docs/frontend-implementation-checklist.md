@@ -241,3 +241,36 @@ Spring 정적 리소스는 `Cache-Control: no-cache`로 재검증한다. 이미 
 - [x] 2026-11-17 5060 Ti CLIP 단독 실측(`878297b`): 캐시 이미지 2,424장 순차 `/embedding/image`, 185.016초(13.10장/초), 요청 p50/p95 72.3/92.7 ms, 내부 p50 전처리 20.6·GPU 39.8 ms, `handler_ms` 합 170.1초. 업로드·S3·RDS·스케줄러는 미포함.
 - [x] 2026-11-18 배치 임베딩: AI `POST /embedding/images`(1~64장, 이미지별 오류, 구버전 404 시 Spring이 단일 호출로 후퇴), Spring 검색 인덱싱이 64장당 AI 호출 1회(C2 스위치 `EMBEDDING_INDEX_BATCH_ENABLED`, 기본 false, C1 prefetch와 함께 동작). 실제 ViT-L/14 가중치·v1.0-mini keyframe 256장으로 단일 대비 최소 cosine 0.99999982(Apple M5 MPS). M5에서는 GPU 계산이 장당 약 170 ms로 포화돼 속도 차이 없음(HTTP 포함 256장 단일 47.9초/배치 50.8초). AI pytest CLIP·텍스트 캐시 21개, Spring 전체 169개 통과(배치 켠 `BatchedSceneSearchTests` 15개 포함). **5060 Ti 배치 실측은 미실행.**
 - [ ] Mac/Safari 실기기 검증. 브라우저 사용자와 CUDA 서버 운영 환경을 구분해 안내.
+
+### VESPA 센서 구성: 카메라 1~6대 자동 감지 + LIDAR_TOP (2026-12-01)
+
+- [x] AI `services/sensor_setup.py`: 씬의 카메라·LiDAR를 감지하고 이웃 카메라 쌍을 extrinsic·화각으로 계산. `vespa_runner.py`가 VESPA의 캐시된 nuScenes 인스턴스로 검사한 뒤 `camera_pairs_left_right`만 바꿈. VESPA patch 변경 없음.
+- [x] 지원하지 않는 구성은 GPU 단계 전에 422 `SENSOR_*`로 거절(LiDAR 없음·여러 LiDAR·카메라 없음·키프레임마다 카메라 구성이 다름·보정값 오류). Spring 변경 없음(기존 실패 코드 기록 경로).
+- [x] `tools/make_camera_subset.py`: 카메라 일부만 남긴 nuScenes 사본(업로드용 zip 선택).
+- [x] 검증(Mac, v1.0-mini): pytest 센서 10개 + wrapper 21개 통과. mini 10개 씬 자동 쌍 = `p_final.yaml` 6쌍. scene-0061을 1대(CAM_FRONT)·2대(FRONT+BACK, FRONT_LEFT+FRONT)로 줄인 사본에서 실제 nuScenes devkit + VESPA 로더가 키프레임 39개·카메라 1/2대로 읽고, devkit 경로와 JSON 경로의 감지 결과가 같음.
+- [x] 기존 테스트 보완: wrapper fixture에 runner가 계측하는 VESPA 함수 추가(이전부터 실패), `job_id` 없는 직접 호출에서 `--job-id None`을 넘기던 문제 수정.
+- [ ] GPU 전체 실행(Grounding DINO·SAM·DINOv2)을 1·2대 데이터로 끝까지 실행하고 정확도 측정. 5060 Ti 또는 Colab 필요.
+- [ ] 프론트 카메라 화면을 감지된 카메라 수에 맞게 배치(현재 nuScenes 6대 기준).
+- 참고: macOS에서는 `tests/test_vespa_ssh.py` 6개가 GNU `stat -c` 때문에 실패함(이전부터, Linux에서는 해당 없음).
+
+### 사용자 데이터 → nuScenes 변환 ① LiDAR + 카메라 (2026-12-01, `ai-server/ingest/`)
+
+- [x] 폴더·rig.json 읽기, 2 Hz 키프레임과 카메라 짝짓기, LiDAR(.bin KITTI/nuScenes·.pcd ascii/binary·.npy) 변환, 왜곡 펴기·크기 조정과 K 보정, poses.json 보간, nuScenes 13개 테이블 쓰기(결정적 token), CLI `python -m ingest.convert_folder`.
+- [x] 검증(Mac, v1.0-mini scene-0061 왕복, poses.json 사용): 키프레임 39개(원본과 같음), sweep 380개. sensor_setup 카메라 6대·쌍 6개, nuscenes-devkit 로드, 키프레임 LiDAR world 좌표가 원본과 0.01 m 이내. 카메라 1대 사본도 통과. 6개 카메라 LiDAR 투영 오버레이를 눈으로 확인함.
+- [ ] KISS-ICP odometry(poses.json 없음): macOS Python 3.14에서 빌드되지 않아 미실행. Linux에서 `pytest tests/test_ingest_odometry.py tests/test_ingest_roundtrip.py -s`로 합성 장면 ATE < 0.05 m와 scene-0061 ATE(기록)를 확인해야 함.
+- [ ] 변환 zip을 업로드해 VESPA job COMPLETED까지 실행하고, 원본 scene-0061 결과와 `tools/compare_scene.py`로 비교(GPU 필요).
+
+### 사용자 데이터 → nuScenes 변환 ② 카메라 전용 가짜 LiDAR (2026-12-01)
+
+- [x] 깊이로 점군 만들기(`pseudo_cloud.py`), 지면 높이 스케일 검사, UniDepth·DROID-SLAM subprocess 실행기(`gpu_runner.py`, `gpu/*.py`), CLI `python -m ingest.convert_camera_only`. runner가 `ingest.json`(camera_only)을 보고 acc_M=2, `meta.use_lidar=false`로 실행. scene 이름 `scene-NNNN` 검사(auto-label API 제약).
+- [x] 검증(Mac, CPU): GPU 모델을 가짜로 바꿈(깊이 = 실제 LiDAR 투영, pose = nuScenes 정답). scene-0061에서 키프레임 38/39, 가짜 점과 실제 LiDAR world 최근접 거리 중앙값 < 0.3 m, 스케일 비율 0.958, `eval_converted.py` ATE < 0.05 m. sensor_setup manifest 판단 테스트 통과.
+- [ ] `ingest/gpu/unidepth_infer.py`, `droid_poses.py`는 문법 검사만 함. 5070 Ti에서 `scripts/verify_ingest_gpu.sh`로 설치·실행하고 ATE·점 거리·recall/precision을 기록해야 함.
+- [ ] `tests/test_vespa_wrapper.py`의 camera_only 테스트 2개: runner가 torch를 import해서 Mac(torch 없음)에서 미실행. GPU 환경 pytest에서 확인.
+- [x] 2026-12-01 교차 검증(별도 리뷰 에이전트) 후 수정:
+  - C1: ego 원점을 지면으로 옮기고 `LIDAR_TOP` 보정을 `[0,0,h]`로 씀. 이전 항등 보정에서는 VESPA 지면 제거가 LiDAR 높이 띠를 지면으로 잡아 승용차·보행자 점이 지워졌음. h는 rig `lidar_height_m`이나 도로면 추정값(scene-0061 추정 약 1.84 m). VESPA `_filter_close_to_ground` 띠 검사 테스트를 추가함.
+  - C2: map 파일을 실제 1×1 PNG로 씀(Spring이 빈 경로를 거절).
+  - C3: version을 `v1.0-mini`/`v1.0-trainval`로 제한하고 기본값을 `v1.0-trainval`로 함(Spring·VESPA 제약).
+  - C4: 카메라 전용의 WORLD를 첫 키프레임의 rig 프레임(z-up)으로 다시 기준 잡음(DROID world는 카메라 프레임).
+  - I1: 깊이 캐시를 이미지 해시와 K 서명으로 무효화함.
+  - I2: poses 범위 밖 스캔을 키프레임 후보에서 뺌.
+  - 기타: 출력 폴더가 비어 있어야 함, 같은 timestamp 거절, 키프레임 5개 미만 거절, `ingest.json`에서 로컬 경로 제거, dist 길이 검사.

@@ -119,6 +119,5 @@ public class ImageEmbeddingService {
   if(firstError!=null) throw firstError;
   return results;
  }
- public List<Result> embedBatch(List<Long> ids) { return embedBatch(ids,Map.of()); }
  private Result result(Target t,String status) { return new Result(t.id(),t.source().datasetId(),t.source().token(),model,preprocess,768,status); }
 }
