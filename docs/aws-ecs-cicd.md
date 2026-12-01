@@ -19,6 +19,8 @@
 
 EKS와 Fargate는 같은 앱 이미지 digest, RDS, S3, GPU를 사용한다. 자동 라벨 worker는 **ECS만** 실행한다. EKS는 업로드·수정·다운로드 API를 제공한다. GPU EC2는 EKS 노드가 아니다.
 
+EKS 배포는 저장소의 `infra/aws/charts/`에 보관한 AWS Secrets Store CSI Provider Helm 차트 3.1.4의 SHA-256을 확인한 뒤 설치한다. 공식 아카이브에는 CSI 드라이버 차트 1.6.1도 들어 있다. 버전을 올릴 때는 새 공식 아카이브와 `scripts/aws/environment.py`의 고정 해시를 함께 갱신한다. [AWS 공식 차트 3.1.4](https://github.com/aws/secrets-store-csi-driver-provider-aws/releases/tag/3.1.4)
+
 GPU를 끌 때 ECS worker도 비활성화하고, GPU 준비 확인 후 다시 활성화한다. 대기 중 작업은 GPU가 꺼진 동안 DB에 남으며 연결 실패로 소비하지 않는다.
 
 ### 선택 사항 — AWS GPU에서 카메라 원본 ZIP 처리

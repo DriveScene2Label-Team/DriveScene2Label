@@ -6,6 +6,7 @@ both an available encrypted snapshot and a durable recovery record exist.
 import argparse
 from contextlib import contextmanager, ExitStack
 from datetime import datetime, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -30,6 +31,8 @@ from kubernetes import resources as kubernetes_resources
 
 ACCOUNT = "189750306426"
 REGION = "ap-northeast-2"
+CSI_CHART = ROOT / "infra" / "aws" / "charts" / "secrets-store-csi-driver-provider-aws-3.1.4.tgz"
+CSI_CHART_SHA256 = "09321996a1f4902301f105c8a71913cfb2108c9397256fe8705afbc6ffedee29"
 
 
 def log(message):
@@ -308,11 +311,11 @@ class Environment:
                 connection.execute(sql.SQL("GRANT USAGE, CREATE ON SCHEMA public TO {}").format(sql.Identifier(app["username"])))
 
     def install_application(self, image):
+        if hashlib.sha256(CSI_CHART.read_bytes()).hexdigest() != CSI_CHART_SHA256:
+            raise RuntimeError(f"Bundled EKS Secrets Store chart failed SHA-256 verification: {CSI_CHART.name}")
         self.kubeconfig()
-        run(["helm", "repo", "add", "aws-secrets-manager", "https://aws.github.io/secrets-store-csi-driver-provider-aws", "--force-update"])
-        run(["helm", "repo", "update", "aws-secrets-manager"])
-        run(["helm", "upgrade", "--install", "secrets-provider-aws", "aws-secrets-manager/secrets-store-csi-driver-provider-aws",
-             "--version", "3.1.4", "--namespace", "kube-system", "--wait", "--timeout", "10m"])
+        run(["helm", "upgrade", "--install", "secrets-provider-aws", str(CSI_CHART),
+             "--namespace", "kube-system", "--wait", "--timeout", "10m"])
         resources = kubernetes_resources(self.project, self.region, self.foundation, self.outputs("database")["DatabaseHost"], image)
         for resource in resources:
             run(["kubectl", "apply", "-f", "-"], input=json.dumps(resource))

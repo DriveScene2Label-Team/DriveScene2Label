@@ -83,6 +83,7 @@ out/
 *.zip
 *.tar
 *.tgz
+!infra/aws/charts/secrets-store-csi-driver-provider-aws-*.tgz
 *.gz
 *.7z
 *.log
