@@ -297,9 +297,12 @@ class Environment:
             with psycopg.connect(host=host, hostaddr="127.0.0.1", port=port, dbname="drivescene", user=admin["username"],
                     password=admin["password"], sslmode="verify-full", sslrootcert=str(certificate), autocommit=True) as connection:
                 connection.execute("CREATE EXTENSION IF NOT EXISTS vector")
-                exists = connection.execute("SELECT 1 FROM pg_roles WHERE rolname=%s", (app["username"],)).fetchone()
-                verb = "ALTER" if exists else "CREATE"
-                connection.execute(sql.SQL(verb + " ROLE {} LOGIN PASSWORD {} NOSUPERUSER NOCREATEDB NOCREATEROLE").format(
+                role = connection.execute("SELECT rolsuper FROM pg_roles WHERE rolname=%s", (app["username"],)).fetchone()
+                if role and role[0]:
+                    raise RuntimeError("The application role has superuser privileges; check the configured application identity.")
+                # New login roles default to NOSUPERUSER. RDS administrators cannot alter that attribute on an existing role.
+                verb = "ALTER" if role else "CREATE"
+                connection.execute(sql.SQL(verb + " ROLE {} LOGIN PASSWORD {} NOCREATEDB NOCREATEROLE").format(
                     sql.Identifier(app["username"]), sql.Literal(app["password"])))
                 connection.execute(sql.SQL("GRANT CONNECT ON DATABASE drivescene TO {}").format(sql.Identifier(app["username"])))
                 connection.execute(sql.SQL("GRANT USAGE, CREATE ON SCHEMA public TO {}").format(sql.Identifier(app["username"])))
