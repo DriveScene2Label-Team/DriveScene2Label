@@ -154,6 +154,33 @@ class LifecycleSafetyTests(unittest.TestCase):
 
 
 class InfrastructureContractTests(unittest.TestCase):
+    @patch("environment.run")
+    def test_eks_installs_the_bundled_chart_before_applying_the_camera_configuration(self, run):
+        environment = Environment.__new__(Environment)
+        environment.project, environment.region = "ds2l", "ap-northeast-2"
+        environment.kubeconfig = Mock()
+        environment.outputs = Mock(return_value={"DatabaseHost": "database"})
+        environment.foundation = {"DataBucket": "bucket", "AppSecret": "db", "OperationsSecret": "ops", "CameraSecret": "camera"}
+        environment.install_application("app@sha256:image")
+        commands = [invocation.args[0] for invocation in run.call_args_list]
+        helm = [cmd for cmd in commands if cmd[0] == "helm"]
+        self.assertEqual(len(helm), 1)
+        self.assertEqual(helm[0][:4], ["helm", "upgrade", "--install", "secrets-provider-aws"])
+        self.assertEqual(Path(helm[0][4]).name, "secrets-store-csi-driver-provider-aws-3.1.4.tgz")
+        self.assertTrue(Path(helm[0][4]).is_file())
+        self.assertEqual(commands[0], helm[0])
+        self.assertIn("rollout", commands[-1])
+
+    @patch("environment.CSI_CHART_SHA256", "unexpected")
+    @patch("environment.run")
+    def test_eks_rejects_a_chart_with_unexpected_contents_before_contacting_the_cluster(self, run):
+        environment = Environment.__new__(Environment)
+        environment.kubeconfig = Mock()
+        with self.assertRaisesRegex(RuntimeError, "SHA-256"):
+            environment.install_application("app@sha256:image")
+        environment.kubeconfig.assert_not_called()
+        run.assert_not_called()
+
     def test_regional_s3_gateway_uses_only_the_application_route_table(self):
         endpoint = BUILDERS["foundation"]()["Resources"]["S3GatewayEndpoint"]
         self.assertEqual(endpoint["Type"], "AWS::EC2::VPCEndpoint")
