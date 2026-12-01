@@ -30,6 +30,7 @@ EXECUTORS = ("local", "ssh")
 SSH_UNREACHABLE = 255  # ssh's own exit code when the connection itself fails
 SSH_MAX_POLL_FAILURES = 5
 SSH_OUTPUT_CHECKS = 3  # the login node's NFS cache can lag behind the compute node briefly
+SENSOR_SETUP_EXIT = 3  # vespa_runner.py: the scene's sensors were refused before any GPU work (sensor-setup.json)
 
 class VespaError(RuntimeError):
     def __init__(self, status_code, code, message):
@@ -200,6 +201,13 @@ class VespaService:
                         process.wait()
                         logger.error("VESPA timeout: run %s", run_id)
                         raise VespaError(504, "VESPA_TIMEOUT", "VESPA exceeded the configured runtime limit.") from exc
+            setup = self._sensor_setup(run_dir)
+            if code == SENSOR_SETUP_EXIT and setup.get("error"):
+                logger.warning("[VESPA] job=%s run=%s sensor setup refused: %s", request.job_id, run_id, setup["error"])
+                raise VespaError(422, setup["error"], setup.get("message") or "The scene's sensors are not supported.")
+            if code == 0 and setup:
+                logger.info("[VESPA] job=%s run=%s cameras=%s camera_pairs=%s", request.job_id, run_id,
+                            ",".join(setup.get("cameras", [])), len(setup.get("camera_pairs_left_right", [])))
             if code != 0:
                 logger.error("VESPA run %s exited with %s; see execution.log", run_id, code)
                 raise VespaError(502, "VESPA_EXECUTION_FAILED", "VESPA execution failed; check the AI server run log.")
@@ -207,6 +215,15 @@ class VespaService:
             raise VespaError(503, "VESPA_LAUNCH_FAILED", "Could not launch VESPA or write its run files.") from exc
         mapping = f"{request.class_mode}class"
         return run_dir / "outs/vlm/p_final/#out_labels" / f"vlm_p_final_{request.scene_name}_{mapping}.json"
+
+    @staticmethod
+    def _sensor_setup(run_dir):
+        """sensor-setup.json written by vespa_runner.py: the detected setup, or {"error", "message"}."""
+        try:
+            value = json.loads((run_dir / "sensor-setup.json").read_text())
+            return value if isinstance(value, dict) else {}
+        except (OSError, ValueError):
+            return {}
 
     def _source_run(self, relative):
         from uuid import UUID

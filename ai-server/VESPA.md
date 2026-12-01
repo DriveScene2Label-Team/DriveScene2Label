@@ -10,6 +10,34 @@ T1/frame0, T3/frame18은 팀의 특정 씬 예시이며 기본값으로 강제�
 
 혼합 Compose는 `AI_REQUIRE_GPU=true`다. NVML 조회에 실패하면 capability와 새 GPU 연산 요청을 `GPU_UNAVAILABLE`로 표시한다. 이 검사는 드라이버 장애를 수리하거나 긴 작업의 안정성을 보장하지 않는다. 후처리 알고리즘/캐시 재실행은 실제 VESPA 클래스 기반 fixture에서 확인했고, 신규 전체 씬의 검출 정확도·성능은 별도로 검증해야 한다.
 
+## 센서 구성: 카메라 1~6대 + LIDAR_TOP (2026-12-01)
+
+**local executor**에서는 씬에 있는 카메라를 자동으로 감지합니다. 따라서 LiDAR에 사진 1장 또는 2장만 있는 데이터셋(업로드 포함)도 라벨링할 수 있습니다. VESPA 코드와 patch는 바꾸지 않았습니다.
+
+- **VESPA 로더가 원래 하는 일**: `src/data/nuscenes.py`는 키프레임에 있는 카메라만 읽습니다. 카메라 보정값은 씬의 첫 키프레임에서 가져오고, LiDAR는 `LIDAR_TOP` 하나만 읽습니다. 재투영(`segmentation_reprojection.py`) 같은 이후 단계는 보정값이 있는 카메라만 순회합니다.
+- **새로 바꾸는 설정**: `p_final.yaml`의 `multicam_object_merge.camera_pairs_left_right`는 nuScenes 6대의 이웃 쌍으로 고정돼 있습니다. `vespa_runner.py`가 이 값을 바꿉니다.
+  - VESPA가 캐시한 nuScenes 인스턴스로 씬을 검사하고(`services/sensor_setup.py`), 카메라가 보는 방향(extrinsic)과 가로 화각(intrinsic·이미지 폭)이 겹치는 카메라끼리 쌍을 만듭니다.
+  - 결과 예: 앞 1대 → 쌍 없음, 앞·뒤 → 쌍 없음, 앞왼쪽·앞 → 1쌍. nuScenes 6대에서는 기존 6쌍과 같게 나옵니다(mini 10개 씬 테스트).
+- **기록**: 감지 결과는 `VESPA_OUTPUT_ROOT/<run_id>/sensor-setup.json`과 로그 `[VESPA] ... cameras=... camera_pairs=N`에 남습니다. 응답 계약은 그대로입니다.
+- **GPU 단계 전에 거절하는 경우**: runner가 종료 코드 3과 `sensor-setup.json`의 오류를 남기면 서비스가 422로 응답합니다. Spring은 job을 FAILED로 두고 `AI reported <code> (HTTP 422)`를 기록합니다.
+
+|code|조건|
+|---|---|
+|`SENSOR_LIDAR_REQUIRED`|키프레임 중 하나라도 `LIDAR_TOP`이 없음. LiDAR 없는 데이터(깊이 추정으로 대체)는 아직 지원하지 않음|
+|`SENSOR_LIDAR_UNSUPPORTED`|`LIDAR_TOP` 외에 다른 LiDAR가 있음. 로더가 마지막 LiDAR의 보정값을 기준으로 써서 결과가 틀어질 수 있음|
+|`SENSOR_CAMERA_REQUIRED`|키프레임에 카메라 사진이 없음|
+|`SENSOR_CAMERA_SET_CHANGES`|키프레임마다 카메라 구성이 다름. 보정값은 첫 키프레임 기준이라 빠진 카메라를 조회하다 실패함|
+|`SENSOR_CALIBRATION_INVALID`|카메라 intrinsic이 3×3이 아니거나 fx·이미지 폭이 없음|
+|`SENSOR_SCENE_EMPTY`|씬에 키프레임이 없음|
+
+**검사하지 않는 경우와 한계**
+- rigid 후처리 재실행은 원본 run의 캐시 config를 그대로 쓰므로 다시 검사하지 않습니다.
+- SSH executor는 원격 `p_final` 설정을 그대로 씁니다. 업로드 데이터셋은 원래 local 전용이라 해당 없습니다.
+- 카메라가 없는 방향의 물체는 LiDAR 점이 있어도 라벨이 생기지 않습니다. 정확도 저하는 아직 실제 GPU로 재지 않았습니다.
+- 프론트 카메라 화면은 nuScenes 6대 배치를 기준으로 합니다(`frontend/src/api/mappers.ts`의 `CAMERA_CHANNELS`).
+
+**검증용 데이터 만들기**: `tools/make_camera_subset.py`로 카메라 일부만 남긴 사본을 만듭니다. `--copy --zip`을 주면 업로드할 수 있는 zip이 됩니다.
+
 ## 구조
 
 `POST /auto-label` -> router -> VespaService -> 별도 VESPA Python subprocess -> vespa_runner.py -> upstream process_scene() -> upstream _get_annotation_dict() -> 최종 JSON -> schema 검증 -> Spring 응답.
@@ -112,3 +140,46 @@ workers=1에서 VESPA 동시 실행은 1개로 제한됩니다. 이 lock은 다�
 |0002-visibility-filter|마스크에 투영된 LiDAR 점 중 ①8px 칸마다 가장 가까운 점보다 1.5 m 이상 뒤의 점(가려진 점) ②물체 앞면(깊이 5백분위)에서 클래스 `hypot(length_max,width_max)`보다 깊은 점을 box fit 전에 제거. 전부 제거되면 원래 마스크 유지. 로직은 numpy만 쓰는 `src/pointcloud/visibility_filter.py`|`reprojection.visibility_filter.{enabled,cell_px,occlusion_margin_m,near_percentile}`; 키가 없으면 upstream 동작|
 
 patch를 바꿀 때는 VESPA clone에서 commit을 만든 뒤 `git format-patch --no-signature --zero-commit acb2b6e..HEAD`로 다시 내보내고 `tests/test_vespa_patches.py`를 실행합니다(`VESPA_SRC=<clone>`이면 깨끗한 checkout 적용까지 확인). reprojection 단계 결과는 npz로 캐시되므로 patch를 바꾼 뒤에는 이전 work/output 폴더를 재사용하지 않습니다.
+
+## 사용자 센서 데이터 변환 (`ingest/`)
+
+nuScenes 형식이 아닌 사용자 데이터를 VESPA와 Spring importer가 읽는 nuScenes 씬으로 바꾼다. 설계: `docs/superpowers/specs/2026-12-01-sensor-input-design.md`.
+
+입력 폴더:
+```
+rig.json                                  카메라 K·dist·크기·extrinsic(카메라→LiDAR, [w,x,y,z]), lidar, lidar_height_m(선택), camera_height_m
+images/<CHANNEL>/<timestamp_us>.jpg       카메라별 프레임
+lidar/<timestamp_us>.(bin|pcd|npy)        LiDAR 스캔(x 앞, y 왼쪽, z 위, m)
+poses.json                                선택: [{timestamp_us, translation, rotation}] world←LiDAR. 없으면 KISS-ICP
+```
+
+```bash
+cd ai-server
+pip install -r requirements-ingest.txt          # kiss-icp는 poses.json이 없을 때만 필요
+python -m ingest.convert_folder --input USER_DIR --out OUT_DIR --scene NAME [--zip OUT.zip]
+# 검증용: nuScenes 씬을 사용자 형식으로 내보내기
+python tools/export_user_format.py --data-root ../v1.0-mini --version v1.0-mini --scene scene-0061 --out /tmp/u [--with-poses]
+```
+
+- 키프레임은 LiDAR 시각 기준 2 Hz 격자. 칸마다 반 주기(250 ms) 안에서 모든 카메라 사진이 ±50 ms 안에 있는 첫 스캔을 고른다. 없으면 그 칸은 버린다.
+- ego 원점은 LiDAR 바로 아래 지면이다. `LIDAR_TOP` 보정은 `[0,0,h]`이고, h는 rig.json `lidar_height_m`이나 도로면 추정값이다. VESPA 지면 제거가 z = -h 주변을 지면으로 찾기 때문이다. 키프레임 사이 sweep도 모두 체인에 넣는다.
+- version은 `v1.0-trainval`(기본) 또는 `v1.0-mini`, scene 이름은 `scene-NNNN`이다(Spring 업로드·VESPA 제약). 출력 폴더는 비어 있어야 한다.
+- 사진에 왜곡 계수가 있으면 펴고, 긴 변이 1920 px를 넘으면 줄인다. K도 같은 변환으로 바꾼다.
+- 출력: `<version>/` 13개 테이블(라벨 테이블은 빈 배열), `samples/`, `sweeps/`, `ingest.json`, `ingest_overlay/<CHANNEL>.png`(LiDAR 투영 확인용, zip에는 포함하지 않음).
+
+### 카메라 전용 (가짜 LiDAR)
+
+```bash
+cd ai-server
+UNIDEPTH_PYTHON=... DROID_PYTHON=... DROID_SLAM_DIR=... \
+  python -m ingest.convert_camera_only --input USER_DIR --out OUT_DIR --scene scene-0001 [--pose-camera CAM_FRONT] [--zip OUT.zip]
+python tools/eval_converted.py --data-root ../v1.0-mini --version v1.0-mini --scene scene-0061 --converted OUT_DIR [--result RUN.json --reference REF.json]
+```
+- 폴더에 `lidar/`가 없고 rig.json의 `"lidar": null`이다. pose 카메라는 10 Hz 이상이어야 하고, 아니면 GPU를 쓰기 전에 `INGEST_FRAME_RATE_LOW`로 거절한다.
+- UniDepth V2(CC BY-NC, 학업용)로 깊이를, DROID-SLAM RGB-D로 pose를 구한다. 키프레임(2 Hz)마다 가짜 `LIDAR_TOP`(stride 8, 1~40 m, 깊이 경계 제거)을 만든다. 환경 설치는 `ingest/gpu/README.md`를 따른다.
+- `camera_height_m`와 도로면 높이를 비교한 스케일 검사 결과를 `ingest.json.scale_check`에 남긴다(보정은 하지 않음).
+- WORLD는 첫 키프레임의 rig 프레임(z-up)이다. rig 원점의 지면 높이는 `camera_height_m - pose 카메라 z`로 정한다.
+- runner는 `ingest.json`의 `input_kind=camera_only`를 보고 `remove_ground.acc_M`를 2로 바꾸고, 결과 `meta.use_lidar=false`와 `sensor-setup.json.ingest`를 남긴다.
+- scene 이름은 auto-label API 형식(`scene-0001`)이어야 한다. 중간 파일은 `<OUT>_work`에 남고 zip에는 들어가지 않는다.
+- 한계: 먼 거리 위치, 정지/이동 판단, 속도, 카메라 간 병합은 실제 LiDAR보다 믿기 어렵다.
+- GPU 검증: `scripts/verify_ingest_gpu.sh`(환경 확인 → pytest → LiDAR+카메라 KISS-ICP → 카메라 전용 → eval).
