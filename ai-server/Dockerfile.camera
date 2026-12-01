@@ -1,7 +1,7 @@
 # Immutable Seoul runtime built at cc47e176. Refresh the code and patched upstream checkout below.
 ARG AI_BASE=189750306426.dkr.ecr.ap-northeast-2.amazonaws.com/ds2l-ai@sha256:4150859affe73af512f26bb94a6dbc003ff0e57513c708d614df59eb882c2f17
-FROM nvidia/cuda:12.8.1-devel-ubuntu22.04 AS cuda
-FROM python:3.12-slim-bookworm AS camera
+FROM nvidia/cuda:12.8.1-devel-ubuntu22.04@sha256:a99a1860ba8e2916e5c3e73b72ec4c4301653a84586e05bfc9a2aa2d58027e97 AS cuda
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS camera
 COPY --from=cuda /usr/local/cuda-12.8 /usr/local/cuda-12.8
 ENV CUDA_HOME=/usr/local/cuda-12.8 TORCH_CUDA_ARCH_LIST=8.9 MAX_JOBS=2 PIP_NO_CACHE_DIR=1
 ARG DROID_REF=2dfd39f0dcad44012ca7bbb8aa70b55edbfa9c99
@@ -16,6 +16,7 @@ RUN pip install --index-url https://download.pytorch.org/whl/cu128 torch==2.10.0
 RUN git init /opt/droid && cd /opt/droid && git fetch --depth=1 https://github.com/princeton-vl/DROID-SLAM.git "$DROID_REF" \
     && git checkout --detach FETCH_HEAD && git submodule update --init --recursive --depth=1 thirdparty/lietorch \
     && sed -i '/-gencode=arch=compute_/d' thirdparty/lietorch/setup.py \
+    && for include in /opt/camera/lib/python3.12/site-packages/nvidia/*/include; do export CPATH="${CPATH:+$CPATH:}$include"; done \
     && pip install --no-build-isolation --no-deps ./thirdparty/lietorch \
     && pip install --no-build-isolation --no-deps . \
     && PYTHONPATH=/opt/droid/droid_slam python -c "import torch, lietorch, lietorch_backends, torch_scatter, droid_backends; from droid import Droid" \
@@ -37,7 +38,8 @@ RUN cmp /tmp/clip.txt /tmp/current-deps/requirements.txt \
     && cmp /tmp/vespa.txt /tmp/current-deps/requirements-vespa.txt \
     && pip install -r /tmp/current-deps/requirements-cache.txt
 COPY ai-server/vespa-patches/ /tmp/current-vespa-patches/
-RUN bash /tmp/current-vespa-patches/apply.sh /opt/vespa "$VESPA_REF" \
+RUN git -C /opt/vespa clean -fdx \
+    && bash /tmp/current-vespa-patches/apply.sh /opt/vespa "$VESPA_REF" \
     && cd /opt/vespa && /opt/vespa-env/bin/python -c "import main_pseudo_vlm; import main_pseudo_union"
 WORKDIR /app
 RUN rm -rf /app/ai-server /app/embedding

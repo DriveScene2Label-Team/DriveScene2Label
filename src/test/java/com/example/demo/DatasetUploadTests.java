@@ -205,4 +205,26 @@ class DatasetUploadTests {
   chunks.process(work);
   assertThat(chunks.status(session.id()).status()).isEqualTo("COMPLETED");
  }
+ @Test void claimsLocalUploadBehindForeignSessionAndRecoversCommittedImportWithoutZip() throws Exception {
+  byte[] data=zip(fixture());
+  var foreign=chunks.create("remote.zip",data.length);
+  chunks.part(foreign.id(),0,new ByteArrayInputStream(data));
+  var remote=ROOT.resolve("incoming").resolve(foreign.id()+".zip");
+  Files.move(remote,ROOT.resolve(foreign.id()+".remote"));
+  assertThatThrownBy(()->chunks.part(foreign.id(),0,new ByteArrayInputStream(data)))
+    .isInstanceOf(org.springframework.web.server.ResponseStatusException.class).hasMessageContaining("409");
+  chunks.complete(foreign.id());
+  jdbc.sql("UPDATE dataset_upload_session SET updated_at=now()-interval '5 minutes' WHERE id=:id").param("id",foreign.id()).update();
+  var local=chunks.create("local.zip",data.length);
+  chunks.part(local.id(),0,new ByteArrayInputStream(data));chunks.complete(local.id());
+  var work=chunks.claim().orElseThrow();
+  assertThat(work.id()).isEqualTo(local.id());
+  assertThat(chunks.status(foreign.id()).status()).isEqualTo("QUEUED");
+  uploads.upload(new MockMultipartFile("file","local.zip","application/zip",data),local.id().toString());
+  Files.delete(ROOT.resolve("incoming").resolve(local.id()+".zip"));
+  jdbc.sql("UPDATE dataset_upload_session SET updated_at=now()-interval '5 minutes' WHERE id=:id").param("id",local.id()).update();
+  chunks.process(chunks.claim().orElseThrow());
+  assertThat(chunks.status(local.id()).status()).isEqualTo("COMPLETED");
+  assertThat(chunks.claim()).isEmpty();
+ }
 }

@@ -7,23 +7,23 @@ import subprocess
 import sys
 import time
 from urllib.parse import quote
+from services.gpu_lock import file_lock
 
 
 def prepare_weights():
     weights = Path(os.environ["DROID_WEIGHTS"])
     expected = "46476ef64cde45a97504910d6f3de2eef7b398ec1c6e4e668815c29076024526"
     weights.parent.mkdir(parents=True, exist_ok=True)
-    if not weights.exists():
-        pending = weights.with_suffix(".partial")
-        subprocess.run([os.environ["DROID_PYTHON"], "-m", "gdown", "1PpqVt1H4maBa_GbPJp4NwxRsd9jk-elh", "-O", str(pending)], check=True)
-        with pending.open("rb") as handle:
+    with file_lock(weights.with_suffix(".lock")):
+        download = not weights.exists()
+        candidate = weights.with_suffix(".partial") if download else weights
+        if download:
+            subprocess.run([os.environ["DROID_PYTHON"], "-m", "gdown", "1PpqVt1H4maBa_GbPJp4NwxRsd9jk-elh", "-O", str(candidate)], check=True)
+        with candidate.open("rb") as handle:
             if hashlib.file_digest(handle, "sha256").hexdigest() != expected:
-                raise ValueError("Downloaded DROID weights failed checksum verification")
-        pending.replace(weights)
-    else:
-        with weights.open("rb") as handle:
-            if hashlib.file_digest(handle, "sha256").hexdigest() != expected:
-                raise ValueError("Cached DROID weights failed checksum verification")
+                raise ValueError("DROID weights failed checksum verification")
+        if download:
+            candidate.replace(weights)
 
 
 def main():

@@ -23,6 +23,8 @@ public class ChunkedDatasetUploadService {
  public static final int CHUNK_BYTES=4_000_000;
  public record Status(UUID id,String status,long sizeBytes,long receivedBytes,int chunkBytes,Long datasetId,Integer sceneCount,String errorMessage,boolean workerEnabled) {}
  public record Row(UUID id,String filename,long sizeBytes,long receivedBytes,String status,UUID executionToken,Long datasetId,String errorMessage) {}
+ private record Candidate(UUID id,boolean imported) {}
+ private static final String CLAIMABLE="(status='QUEUED' OR (status='PROCESSING' AND updated_at<now()-interval '2 minutes'))";
  private final JdbcClient jdbc; private final DatasetUploadService uploads; private final Path incoming; private final TransactionTemplate tx; private final boolean enabled;
  private final long maxExpanded,freeHeadroom;
  public ChunkedDatasetUploadService(JdbcClient jdbc,DatasetUploadService uploads,DatasetStorage storage,PlatformTransactionManager manager,
@@ -68,6 +70,7 @@ public class ChunkedDatasetUploadService {
    if(!"RECEIVING".equals(r.status())) throw conflict("이미 파일 검증이 시작되었습니다.");
    if(offset<0 || offset%CHUNK_BYTES!=0 || offset>=r.sizeBytes() || bytes.length!=Math.min(CHUNK_BYTES,r.sizeBytes()-offset)) throw bad("전송 위치 또는 조각 크기가 올바르지 않습니다.");
    if(offset>r.receivedBytes()) throw conflict("앞선 파일 조각부터 전송해 주세요.");
+   if(r.receivedBytes()>0 && !Files.isRegularFile(file(id))) throw conflict("앞선 조각을 받은 업로드 서버에서 계속 전송해 주세요.");
    long fileStarted=System.nanoTime();
    try(FileChannel channel=FileChannel.open(file(id),StandardOpenOption.CREATE,StandardOpenOption.READ,StandardOpenOption.WRITE)) {
     channel.position(offset);
@@ -102,10 +105,17 @@ public class ChunkedDatasetUploadService {
  public Optional<Row> claim() {
   return tx.execute(transaction->{
    if(jdbc.sql("SELECT maintenance FROM deployment_control WHERE id=1 FOR SHARE").query(Boolean.class).single()) return Optional.empty();
-   var next=jdbc.sql("SELECT id FROM dataset_upload_session WHERE status='QUEUED' OR (status='PROCESSING' AND updated_at<now()-interval '2 minutes') ORDER BY updated_at LIMIT 1 FOR UPDATE SKIP LOCKED").query(UUID.class).optional();
-   if(next.isEmpty()) return Optional.empty();
-   jdbc.sql("UPDATE dataset_upload_session SET status='PROCESSING',execution_token=:t,updated_at=now() WHERE id=:id").param("t",UUID.randomUUID()).param("id",next.get()).update();
-   return Optional.of(row(next.get(),false));
+   // ECS and EKS share the session table, but each writes incoming ZIPs on its own volume.
+   var candidates=jdbc.sql("SELECT s.id,EXISTS(SELECT 1 FROM dataset d WHERE d.storage_key='uploads' AND d.root_relative_path=s.id::text) AS imported "
+     +"FROM dataset_upload_session s WHERE "+CLAIMABLE+" ORDER BY updated_at,id").query(Candidate.class).list();
+   for(var candidate:candidates) {
+    if(!candidate.imported() && !Files.isRegularFile(file(candidate.id()))) continue;
+    var claimed=jdbc.sql("UPDATE dataset_upload_session SET status='PROCESSING',execution_token=:t,updated_at=now() WHERE id=("
+      +"SELECT id FROM dataset_upload_session WHERE id=:id AND "+CLAIMABLE+" FOR UPDATE SKIP LOCKED)")
+      .param("t",UUID.randomUUID()).param("id",candidate.id()).update();
+    if(claimed==1) return Optional.of(row(candidate.id(),false));
+   }
+   return Optional.empty();
   });
  }
  public void process(Row work) {
