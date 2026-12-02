@@ -15,6 +15,7 @@ export interface RegisteredDataset {
   hasLabels: boolean;
   sizeBytes: number | null;
   canDelete: boolean;
+  thumbnailUrl?: string | null;
 }
 export const registeredLibraryQuery = () => ({
   queryKey: ['datasets', 'library'] as const,
