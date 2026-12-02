@@ -5,7 +5,7 @@ import './storageManagement.css';
 
 type Usage = {usedBytes: number; reservedBytes: number; limitBytes: number};
 const gb = new Intl.NumberFormat('ko-KR', {maximumFractionDigits: 3});
-function formatBytes(bytes: number) {
+export function formatStorageBytes(bytes: number) {
   if (bytes > 0 && bytes < 1_000_000) return gb.format(bytes / 1000) + ' KB';
   if (bytes > 0 && bytes < 100_000_000) return gb.format(bytes / 1_000_000) + ' MB';
   return gb.format(bytes / 1_000_000_000) + ' GB';
@@ -16,9 +16,9 @@ export function StorageUsage() {
   return <section className="storage-usage" aria-label="사용 정보">
     <strong>내 저장 공간</strong>
     {data ? <>
-      <span>{formatBytes(data.usedBytes)} / {formatBytes(data.limitBytes)}</span>
+      <span>{formatStorageBytes(data.usedBytes)} / {formatStorageBytes(data.limitBytes)}</span>
       <progress aria-label="내 저장 공간 사용량" value={data.usedBytes} max={data.limitBytes} />
-      {data.reservedBytes > 0 && <small>업로드 예약 {formatBytes(data.reservedBytes)}</small>}
+      {data.reservedBytes > 0 && <small>업로드 예약 {formatStorageBytes(data.reservedBytes)}</small>}
     </> : <span>{usage.isError ? '사용량을 불러오지 못했어요' : '사용량 확인 중…'}</span>}
   </section>;
 }

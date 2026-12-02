@@ -6,12 +6,14 @@ import { datasetsQuery, scenesQuery, searchQuery } from '@/api/queries';
 import { capabilityMessage, stateLabel } from '@/api/system';
 import { compareUrl, parseId, searchUrl } from '@/app/urls';
 import { springUploads } from '@/app/deployment';
+import { registeredLibraryQuery } from '@/features/scenes/registeredLibrary';
+import { SensorPicker } from '@/features/scenes/SensorPicker';
 import { AppMark } from '@/components/AppMark';
 import { Icon } from '@/components/Icon';
 import { MoreMenu } from '@/components/MoreMenu';
 import { josa } from '@/lib/edits/labelEdits';
 import { SceneCard, type CardData } from '@/features/scenes/SceneCard';
-import { DeleteDataButton, StorageUsage } from '@/features/scenes/StorageManagement';
+import { StorageUsage } from '@/features/scenes/StorageManagement';
 import { SearchIndexStatus } from '@/features/scenes/SearchIndexStatus';
 import { DataOriginBadge } from '@/features/system/DataOriginBadge';
 import { useSystemStatus } from '@/features/system/useSystemStatus';
@@ -38,6 +40,7 @@ export function SceneSearchPage() {
 
   const datasets = useQuery(datasetsQuery());
   const dataset = datasets.data?.find((d) => d.id === datasetParam);
+  const library = useQuery({...registeredLibraryQuery(), enabled: springUploads});
   // No dataset in the URL: use the first dataset the server lists (never a hard-coded id).
   useEffect(() => {
     if (datasetParam == null && datasets.data?.[0]) setSp((p) => { p.set('dataset', String(datasets.data[0]!.id)); return p; }, { replace: true });
@@ -172,7 +175,7 @@ export function SceneSearchPage() {
         <div className="tb-left"><AppMark to={searchUrl(datasetId)} /></div>
         <div />
         <div className="tb-right">
-          {!springUploads && <Link className="btn plain" to="/datasets">데이터 목록</Link>}
+          <Link className="btn plain" to="/datasets">데이터 목록</Link>
           <Link className="btn primary" to="/uploads">데이터 업로드</Link>
           {picking
             ? <button type="button" className="btn plain" onClick={() => { setPicking(false); setPicked([]); }}>선택 취소</button>
@@ -184,8 +187,12 @@ export function SceneSearchPage() {
         <div className={picking ? 'lib is-picking' : 'lib'}>
           <section className="lib-hero">
             {springUploads && <StorageUsage />}
+            {springUploads && (library.data
+              ? <SensorPicker entries={library.data} selected={datasetId} onDeleteSelected={() => { setPicked([]); navigate('/datasets', {replace:true}); }} />
+              : <Link className="btn" to="/datasets">데이터 목록 열기</Link>)}
             <div className="lib-eyebrow">
-              {datasets.isPending ? <span>데이터셋 불러오는 중</span> : datasets.data && datasets.data.length > 0 && (
+              {springUploads ? null
+                : datasets.isPending ? <span>데이터셋 불러오는 중</span> : datasets.data && datasets.data.length > 0 && (
                 <select className="popup popup--sm" aria-label="데이터셋" value={datasetId ?? ''} onChange={(e) => navigate(searchUrl(Number(e.currentTarget.value)))}>
                   {datasetId == null && <option value="">데이터셋 선택</option>}
                   {datasets.data.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
@@ -193,8 +200,8 @@ export function SceneSearchPage() {
               )}
               {scenes.data && <span>씬 {scenes.data.length}개</span>}
               <DataOriginBadge datasetId={datasetId} />
-              {springUploads && dataset && <DeleteDataButton datasetId={dataset.id} name={dataset.label} onDeleted={() => {setPicked([]); navigate(searchUrl(null), {replace:true});}} />}
             </div>
+            {scenes.data?.length === 0 ? <h1 className="lib-title">씬 목록</h1> : <>
             <h1 className="lib-title" id="page-title" tabIndex={-1}>어떤 주행 장면을 찾고 있나요?</h1>
             <p className="lib-lead">씬을 선택해 라벨을 생성·수정하세요. 문장으로 원하는 장면을 검색할 수도 있어요.</p>
             <form className="searchfield" role="search" onSubmit={(e) => { e.preventDefault(); submit(input); }}>
@@ -217,6 +224,7 @@ export function SceneSearchPage() {
               <span className="lbl">이렇게 찾아보세요</span>
               {EXAMPLES.map((ex) => <button key={ex} type="button" className="token" onClick={() => { setInput(ex); submit(ex); }}>{ex}</button>)}
             </div>
+            </>}
           </section>
           <section id="results" aria-live="polite">{results}</section>
           <p className="lib-note">씬 이름과 설명은 데이터셋 원본을 따라요. 일치도는 검색어와 카메라 이미지 임베딩의 코사인 유사도를 0~100점으로 보정한 값이라 확률이나 정확도가 아니에요(0점 ≈ 관련 없는 문장, 100점 ≈ 짧은 검색어가 맞는 씬에서 받는 대표 점수). 80점 이상은 잘 맞음, 50~79점은 관련 있음, 50점 미만은 약함으로 표시하지만, 맞지 않는 장면도 80점을 넘을 수 있으니 이미지로 확인해 주세요. 영문 검색어를 권장해요(한국어 검색 품질은 검증되지 않았어요).</p>

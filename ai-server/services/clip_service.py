@@ -16,6 +16,8 @@ from schemas.embedding import EmbeddingResponse, ImageBatchEmbeddingResponse, Im
 from services.gpu_health import gpu_available
 from services.gpu_gate import GPU_GATE, GpuBusy
 from services.result_cache import JsonCache
+from services.uploaded_dataset import UploadedDatasetCache
+from botocore.exceptions import BotoCoreError, ClientError
 import hashlib
 import importlib.metadata
 
@@ -33,6 +35,7 @@ class ClipService:
         self.model = self.preprocess = self.tokenizer = None
         self.device = None
         self.lock = Lock()
+        self.uploads = UploadedDatasetCache()
         self.text_cache_size = int(os.environ.get("CLIP_TEXT_CACHE_SIZE", "0"))
         if not 0 <= self.text_cache_size <= 4096:
             raise ValueError("CLIP_TEXT_CACHE_SIZE must be between 0 and 4096")
@@ -163,11 +166,17 @@ class ClipService:
                 import re
                 if not re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", dataset_key):
                     raise ValueError("Invalid dataset key")
-                # Spring prepares the shared cache. This route never fetches S3 data.
+                # On ECS the Spring and GPU tasks have independent disks.
                 uploads = Path(os.environ.get("UPLOAD_ROOT", "/uploads")).resolve() / "datasets"
                 root = (uploads / dataset_key).resolve()
                 if not root.is_relative_to(uploads):
                     raise ValueError("Invalid uploaded dataset path")
+                if not root.is_dir() and self.uploads.bucket:
+                    try:
+                        root = self.uploads.ensure(dataset_key)
+                    except (BotoCoreError, ClientError, OSError, ValueError) as error:
+                        logger.exception("Unable to restore the uploaded dataset for CLIP")
+                        raise ClipError(503, "UPLOAD_STORAGE_UNAVAILABLE", "The image archive could not be prepared.") from error
             return clip_core.resolve(root, image_path)
         except FileNotFoundError as exc:
             raise ClipError(404, "IMAGE_NOT_FOUND", "Image or configured image root does not exist.") from exc

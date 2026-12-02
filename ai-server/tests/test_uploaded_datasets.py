@@ -181,18 +181,19 @@ def test_tar_gzip_paths_types_limits_and_footer(tmp_path, kind):
     assert not (tmp_path / 'outside').exists()
 
 
-def test_s3_tar_gzip_fallback_closes_probe_and_restores(tmp_path, monkeypatch):
+@pytest.mark.parametrize('missing_code', ['NoSuchKey', 'AccessDenied'])
+def test_s3_tar_gzip_fallback_closes_probe_and_restores(tmp_path, monkeypatch, missing_code):
+    from botocore.exceptions import ClientError
     monkeypatch.setenv('UPLOAD_ROOT', str(tmp_path / 'cache'))
     monkeypatch.setenv('UPLOAD_S3_BUCKET', 'contract-test-bucket')
     archive = tmp_path / 'source.tgz'
     with tarfile.open(archive, 'w:gz') as output:
         entry = tarfile.TarInfo('samples/front.jpg');entry.size = 4;output.addfile(entry, io.BytesIO(b'data'))
-    class Missing(Exception): pass
     class Client:
-        class exceptions: NoSuchKey = Missing
         probe = io.BytesIO()
         def get_object(self, **kwargs):
-            if kwargs['Key'].endswith('.zip'): raise Missing()
+            if kwargs['Key'].endswith('.zip'):
+                raise ClientError({'Error': {'Code': missing_code}}, 'GetObject')
             return {'ContentLength': archive.stat().st_size, 'Body': self.probe}
         def download_file(self, bucket, key, filename, **kwargs):
             assert key.endswith('.tar.gz');shutil.copyfile(archive, filename)
