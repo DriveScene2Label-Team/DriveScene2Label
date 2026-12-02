@@ -80,5 +80,6 @@ export DROID_PYTHON=~/envs/droid/bin/python DROID_SLAM_DIR=$PWD
 | DROID-SLAM | `2dfd39f0dcad44012ca7bbb8aa70b55edbfa9c99` · torch 2.10.0+cu128 · CUDA 12.8 · BSD 3-Clause |
 | 운영 체크포인트 | UniDepth V2 ViT-L/14 가중치 리비전 `52b349b514bd8b47642f67ac78cb7b5dc5c51dd9` · DROID-SLAM 체크포인트 16,061,701바이트 |
 | VESPA 추론 백엔드 | 서울 작업 #6에서 PyTorch 백본 재사용과 SAM 추론 모드 확인. 서빙 경로의 TensorRT 엔진 0개. [프로세스 점검 기록](../../../docs/performance/dataset-uploads-20261203/seoul-active-model-backend.json) |
+| 후속 L4 검증 | TensorRT 11.4.0.106, SM 8.9, CUDA 13.0. 네 엔진을 같은 GPU에서 빌드하고 scene-0061의 첫 프레임으로 3D 박스 24개를 검증했다. [체크섬·시간](../../../docs/performance/dataset-uploads-20261203/seoul-l4-tensorrt.json) |
 
 세 실행 환경에서 CUDA 사용 가능 여부를 확인했다. UniDepth와 DROID-SLAM 소스 리비전은 이미지 빌드 정의에 고정돼 있다. 런타임 PATH에는 nvcc가 없다. [실행 환경 로그](../../../docs/performance/dataset-uploads-20261203/seoul-gpu-runtime.json) · [이미지 빌드 정의](../../Dockerfile.camera)

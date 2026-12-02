@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -42,22 +43,32 @@ def label_frame(service, request):
             raise GpuBusy() from error
     args = [str(service.python), str(Path(__file__).with_name("catalog_frame_runner.py")),
             "--repo", str(service.repo), "--image", image]
+    gt = None
     if request.mask_path:
-        args.extend(["--gt",asset(root,request.mask_path,".png")])
+        gt = asset(root, request.mask_path, ".png")
     elif request.boxes_path:
-        args.extend(["--gt",asset(root,request.boxes_path,".txt")])
+        gt = asset(root, request.boxes_path, ".txt")
+    if gt:
+        args.extend(["--gt", gt])
     logger = logging.getLogger("uvicorn.error").getChild("catalog_frame")
     with GPU_GATE.hold("vespa_frame"), TemporaryDirectory() as folder:
         output = Path(folder) / "result.json"
         started = time.monotonic()
         logger.info("[VESPA_FRAME] frame=%s event=started lidar=%s", request.frame_id, request.lidar_path is not None)
         try:
-            subprocess.run(args + ["--output", str(output)], cwd=service.repo, check=True, timeout=240)
+            if os.environ.get("VESPA_FRAME_WORKER") == "resident":
+                from services.frame_worker import FRAME_WORKER
+                FRAME_WORKER.run(service.python, service.repo, image, gt, output)
+            else:
+                subprocess.run(args + ["--output", str(output)], cwd=service.repo, check=True, timeout=240)
             result = json.loads(output.read_text())
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             logger.exception("[VESPA_FRAME] frame=%s event=failed", request.frame_id)
             raise VespaError(502, "VESPA_FRAME_FAILED", "Frame inference failed. See GPU worker log.") from error
         result["elapsedSeconds"] = round(time.monotonic() - started, 3)
+        logger.info("[VESPA_FRAME_MODEL] frame=%s cache_hit=%s load_seconds=%s inference_seconds=%s offload_seconds=%s",
+                    request.frame_id, result.get("modelCacheHit"), result.get("modelLoadSeconds"),
+                    result.get("inferenceSeconds"), result.get("modelOffloadSeconds"))
         result["frameId"] = request.frame_id
         logger.info("[VESPA_FRAME] frame=%s event=completed objects=%s seconds=%s",
                     request.frame_id, len(result["labels"]), result["elapsedSeconds"])

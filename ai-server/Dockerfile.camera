@@ -1,6 +1,7 @@
 # Immutable Seoul runtime built at cc47e176. Refresh the code and patched upstream checkout below.
 ARG AI_BASE=189750306426.dkr.ecr.ap-northeast-2.amazonaws.com/ds2l-ai@sha256:4150859affe73af512f26bb94a6dbc003ff0e57513c708d614df59eb882c2f17
 FROM nvidia/cuda:12.8.1-devel-ubuntu22.04@sha256:a99a1860ba8e2916e5c3e73b72ec4c4301653a84586e05bfc9a2aa2d58027e97 AS cuda
+FROM 189750306426.dkr.ecr.ap-northeast-2.amazonaws.com/ds2l-ai@sha256:af7c3130f5fec4f17e7d32a5794228ee51bec93f10b78a435402566142276bf9 AS grounding_graphs
 FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS camera
 COPY --from=cuda /usr/local/cuda-12.8 /usr/local/cuda-12.8
 ENV CUDA_HOME=/usr/local/cuda-12.8 TORCH_CUDA_ARCH_LIST=8.9 MAX_JOBS=2 PIP_NO_CACHE_DIR=1
@@ -28,6 +29,9 @@ RUN git init /opt/unidepth && cd /opt/unidepth && git fetch --depth=1 https://gi
     && python -c "from unidepth.models import UniDepthV2"
 
 FROM ${AI_BASE}
+COPY --from=grounding_graphs /onnx /opt/vespa-grounding-onnx
+RUN /opt/vespa-env/bin/python -m pip install --no-cache-dir --extra-index-url https://pypi.nvidia.com tensorrt-cu13==11.4.0.106
+ENV VESPA_TRT_ENGINE_DIR=/models/vespa-trt/11.4.0.106/l4 VESPA_TRT_GRAPHS=/opt/vespa-grounding-onnx VESPA_FRAME_WORKER=resident
 ARG VESPA_REF=acb2b6e8683363795528f049fe0444ef9f3efdb9
 ARG SOURCE_COMMIT
 LABEL org.opencontainers.image.revision=${SOURCE_COMMIT}
