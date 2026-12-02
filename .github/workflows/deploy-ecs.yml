@@ -25,6 +25,8 @@ permissions:
 jobs:
   checks:
     uses: ./.github/workflows/ci.yml
+    with:
+      component: ${{ inputs.component }}
 
   images:
     needs: checks

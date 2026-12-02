@@ -8,6 +8,16 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from services.catalog_frame import CatalogFrameRequest, asset, label_frame
 from services.vespa_service import VespaError
+from services.catalog_frame_metrics import box_metrics
+
+
+def test_box_matches_are_one_to_one_and_exclude_other_categories():
+    truth = [("car",[0,0,10,10]),("pedestrian",[20,0,30,10]),("van",[40,0,50,10])]
+    labels = [{"name":"car","box":[0,0,10,10]}] * 2
+    metrics = box_metrics(truth, labels, {"car","pedestrian"})
+    assert (metrics["gt"],metrics["tp"],metrics["fp"],metrics["fn"]) == (2,1,1,1)
+    assert metrics["precision"] == metrics["recall"] == metrics["missRate"] == 0.5
+    assert metrics["meanMatchedIoU"] == 1
 
 
 def test_frame_accepts_only_an_asset_below_its_upload(tmp_path):

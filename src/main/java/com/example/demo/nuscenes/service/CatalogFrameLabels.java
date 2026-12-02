@@ -12,6 +12,7 @@ import tools.jackson.databind.ObjectMapper;
 
 @Service
 public class CatalogFrameLabels {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(CatalogFrameLabels.class);
     public record State(long frameId, String status, String errorCode, JsonNode result) {}
     public record Work(long frameId, UUID token, String datasetKey, String imagePath, String lidarPath,
                        int width, int height, String maskPath, String boxesPath) {}
@@ -36,7 +37,7 @@ public class CatalogFrameLabels {
 
     @Transactional
     public State enqueue(long dataset, long frame, String owner) {
-        db.sql("""
+        int changed = db.sql("""
             INSERT INTO catalog_frame_label(frame_id,status)
             SELECT f.id,'PENDING' FROM camera_catalog_frame f JOIN dataset d ON d.id=f.dataset_id
             JOIN dataset_upload_session u ON u.id::text=d.root_relative_path AND u.owner_id=:owner
@@ -44,7 +45,10 @@ public class CatalogFrameLabels {
             ON CONFLICT(frame_id) DO UPDATE SET status='PENDING',ready_at=now(),error_code=NULL
             WHERE catalog_frame_label.status='FAILED'
             """).param("d",dataset).param("f",frame).param("owner",owner).update();
-        return state(dataset,frame,owner);
+        var current = state(dataset,frame,owner);
+        log.info("[VESPA_FRAME] dataset={} frame={} event={} status={}",dataset,frame,
+                changed == 1 ? "queued" : "already_registered",current.status());
+        return current;
     }
 
     public Optional<Work> claim() {
@@ -63,12 +67,12 @@ public class CatalogFrameLabels {
             """).param("token",UUID.randomUUID()).query(Work.class).optional();
     }
 
-    public void finish(Work work, String status, JsonNode result, String code) {
-        db.sql("""
+    public boolean finish(Work work, String status, JsonNode result, String code) {
+        return db.sql("""
             UPDATE catalog_frame_label SET status=:status, result=CAST(:result AS jsonb), error_code=:code,
                 execution_token=NULL,ready_at=now()+interval '5 seconds'
             WHERE frame_id=:f AND execution_token=:token AND status='RUNNING'
             """).param("status",status).param("result",result == null ? null : json.writeValueAsString(result))
-            .param("code",code).param("f",work.frameId()).param("token",work.token()).update();
+            .param("code",code).param("f",work.frameId()).param("token",work.token()).update() == 1;
     }
 }

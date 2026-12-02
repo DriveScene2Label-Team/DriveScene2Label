@@ -7,12 +7,16 @@ on:
     branches: [release-version]
   workflow_dispatch:
   workflow_call:
+    inputs:
+      component:
+        type: string
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-${{ inputs.component || 'default' }}
   cancel-in-progress: true
 
 jobs:

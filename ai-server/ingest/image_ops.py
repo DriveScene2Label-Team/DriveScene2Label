@@ -11,9 +11,28 @@ import numpy as np
 from .model import CameraCalib, IngestError
 
 
+def read_image(path):
+    # Python opens Unicode paths consistently on Windows, including OneDrive folders.
+    try:
+        data = np.fromfile(path, dtype=np.uint8)
+    except OSError:
+        return None
+    return cv2.imdecode(data, cv2.IMREAD_COLOR) if data.size else None
+
+
+def write_image(path, image, options=()):
+    ok, data = cv2.imencode(Path(path).suffix, image, list(options))
+    if not ok:
+        raise IngestError("INGEST_IMAGE_WRITE", f"cannot encode {path}")
+    try:
+        data.tofile(path)
+    except OSError as error:
+        raise IngestError("INGEST_IMAGE_WRITE", f"cannot write {path}") from error
+
+
 def prepare_image(src, dst, cam, max_long_side=1920):
     """Write dst (JPG, quality 95) and return (K for dst, scale applied)."""
-    img = cv2.imread(str(src), cv2.IMREAD_COLOR)
+    img = read_image(src)
     if img is None:
         raise IngestError("INGEST_IMAGE_UNREADABLE", f"{src} is not a readable image")
     h, w = img.shape[:2]
@@ -39,8 +58,7 @@ def prepare_image(src, dst, cam, max_long_side=1920):
         K[1, 2] = (K[1, 2] + 0.5) * sy - 0.5
         scale = sx
     Path(dst).parent.mkdir(parents=True, exist_ok=True)
-    if not cv2.imwrite(str(dst), img, [cv2.IMWRITE_JPEG_QUALITY, 95]):
-        raise IngestError("INGEST_IMAGE_WRITE", f"cannot write {dst}")
+    write_image(dst, img, [cv2.IMWRITE_JPEG_QUALITY, 95])
     return K, scale
 
 
