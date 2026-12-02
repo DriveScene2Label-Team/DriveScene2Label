@@ -53,9 +53,19 @@ def main():
     try:
         for command, env in [(api, os.environ), (gateway, camera_env), ([python, "-m", "ingest.camera_worker"], camera_env)]:
             children.append(subprocess.Popen(command, env=env, start_new_session=True))
+        graphs = os.environ.get("VESPA_TRT_GRAPHS")
+        engine_dir = os.environ.get("VESPA_TRT_ENGINE_DIR")
+        if graphs and engine_dir:
+            builder = Path(__file__).resolve().parents[1] / "tools/build_grounding_engines.py"
+            warmup = subprocess.Popen([os.environ["VESPA_PYTHON"], "-u", str(builder), graphs, engine_dir, "--reuse"],
+                                      start_new_session=True)
+            children.append(warmup)
         while not stopping:
-            for child in children:
+            for child in children.copy():
                 if child.poll() is not None:
+                    if graphs and engine_dir and child is warmup and child.returncode == 0:
+                        children.remove(child)
+                        continue
                     raise RuntimeError(f"GPU service {child.args[2]} exited with status {child.returncode}")
             time.sleep(0.5)
     finally:

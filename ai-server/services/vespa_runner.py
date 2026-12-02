@@ -74,6 +74,11 @@ def main():
     # Keep the change scoped to this child process; preserve weights, precision and mask operations.
     grounding_sam._sam_segmentation = torch.inference_mode()(grounding_sam._sam_segmentation)
     timer.emit("sam_inference_mode", "enabled")
+    engine_dir = os.environ.get("VESPA_TRT_ENGINE_DIR")
+    if engine_dir and a.grounding_preprocess == "backbone":
+        from grounding_trt import configure
+        configure(main_pseudo_vlm, grounding_sam, engine_dir, timer,
+                  Path(a.output_root) / "detector-results.jsonl" if a.detector_trace else None)
     timer.instrument(grounding_sam, {
         "_vlm_detection": "grounding_dino_detection",
         "_sam_segmentation": "sam_inference_postprocess",

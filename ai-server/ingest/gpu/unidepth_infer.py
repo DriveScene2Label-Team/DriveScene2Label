@@ -20,12 +20,28 @@ from PIL import Image
 
 def load_model(name):
     from unidepth.models import UniDepthV2
+    from huggingface_hub import snapshot_download
+    from huggingface_hub.errors import LocalEntryNotFoundError
     revision = os.environ.get("UNIDEPTH_MODEL_REVISION")
-    model = UniDepthV2.from_pretrained(f"lpiccinelli/{name}", **({"revision": revision} if revision else {}))
+    repository = f"lpiccinelli/{name}"
+    started = time.monotonic()
+    try:
+        snapshot = snapshot_download(repository, revision=revision, local_files_only=True)
+        if not any((Path(snapshot) / filename).is_file() for filename in ("model.safetensors", "pytorch_model.bin")):
+            raise FileNotFoundError("Partial model cache")
+        model = UniDepthV2.from_pretrained(snapshot)
+        source = "local_snapshot"
+    except (LocalEntryNotFoundError, FileNotFoundError):
+        model = UniDepthV2.from_pretrained(repository, **({"revision": revision} if revision else {}))
+        source = "hub"
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     if device.type != "cuda":
         print("warning: CUDA not available, running on CPU (very slow)", file=sys.stderr, flush=True)
-    return model.to(device).eval(), device
+    model = model.to(device).eval()
+    if device.type == "cuda":
+        torch.cuda.synchronize()
+    print(f"[UNIDEPTH_MODEL] source={source} load_seconds={time.monotonic()-started:.3f}", file=sys.stderr, flush=True)
+    return model, device
 
 
 def infer(model, device, image_path, K):
