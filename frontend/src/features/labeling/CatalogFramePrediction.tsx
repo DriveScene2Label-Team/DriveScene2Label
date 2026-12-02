@@ -44,7 +44,7 @@ export function PredictionControls({job, name, lidar, sceneFrames}: {
     <h3 className="group-title">라벨 생성</h3>
     <div className="form">
       <div className="form-row"><span className="row-label">대상</span><strong className="row-value">{name}</strong></div>
-      <div className="form-row"><span className="row-label">범위</span><span className="row-value">{sceneFrames ? '선택한 씬의 '+sceneFrames+'프레임' : lidar ? '선택한 프레임이 속한 주행 구간 1개' : '선택한 프레임 1장'}</span></div>
+      <div className="form-row"><span className="row-label">범위</span><span className="row-value">{!lidar && sceneFrames===1 ? '선택한 사진 1장' : sceneFrames ? '선택한 씬의 '+sceneFrames+'프레임' : lidar ? '선택한 프레임이 속한 주행 구간 1개' : '선택한 프레임 1장'}</span></div>
       <div className="form-row"><span className="row-label">모델</span><span className="row-value">{lidar ? 'KISS-ICP → VESPA 8class' : 'UniDepth V2 → VESPA 8class'}</span></div>
       <div className="form-row"><span className="row-label">결과</span><span className="row-value">{lidar ? '실측 LiDAR 기반 3D 박스' : '프레임별 카메라 좌표계의 추정 3D 박스'}</span></div>
     </div>

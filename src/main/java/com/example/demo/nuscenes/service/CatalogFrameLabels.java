@@ -20,7 +20,7 @@ public class CatalogFrameLabels {
     private static final String OWNED_SCENE = """
         FROM camera_catalog_scene s JOIN dataset d ON d.id=s.dataset_id
         JOIN dataset_upload_session u ON u.id::text=d.root_relative_path AND u.owner_id=:owner
-        JOIN camera_catalog_frame f ON f.dataset_id=s.dataset_id AND f.scene_key=s.scene_key
+        JOIN camera_catalog_scene_frame f ON f.dataset_id=s.dataset_id AND f.scene_key=s.scene_key
         """;
     private static final String SCENE_SCOPE = " WHERE d.id=:d AND s.id=:s AND d.deletion_requested_at IS NULL ";
     private static final String QUEUE_CONFLICT = """

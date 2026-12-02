@@ -144,11 +144,13 @@ class DatasetUploadTests {
  @Test void nativePredictionIsScopedToItsUploaderAndOnlyClaimsOneJobPerFrame() throws Exception {
   var png=new ByteArrayOutputStream();
   javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(8,6,java.awt.image.BufferedImage.TYPE_BYTE_GRAY),"PNG",png);
-  var zip=zip(Map.of("train/a.png",png.toByteArray(),"trainannot/a.png",png.toByteArray()));
+  var zip=zip(Map.of("train/drive_0001.png",png.toByteArray(),"trainannot/drive_0001.png",png.toByteArray(),
+      "train/drive_0002.png",png.toByteArray(),"trainannot/drive_0002.png",png.toByteArray()));
   var upload=frameOwners.reserve("test-owner","camvid.zip",zip.length,true);
   var data=uploads.upload(new MockMultipartFile("file","camvid.zip","application/zip",zip),upload.toString());
   frameOwners.finishDirect(upload,data.datasetId());
-  long frame=jdbc.sql("SELECT id FROM camera_catalog_frame WHERE dataset_id=:d").param("d",data.datasetId()).query(Long.class).single();
+  long frame=jdbc.sql("SELECT min(id) FROM camera_catalog_frame WHERE dataset_id=:d").param("d",data.datasetId()).query(Long.class).single();
+  assertThat(frameLabels.sceneState(data.datasetId(),frame,"test-owner").total()).isOne();
   mvc.perform(get("/api/datasets/library")).andExpect(status().isOk())
       .andExpect(jsonPath("$[?(@.id == "+data.datasetId()+")].thumbnailUrl").value(
           org.hamcrest.Matchers.hasItem("/api/datasets/"+data.datasetId()+"/camera-frames/"+frame+"/image")));
