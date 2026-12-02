@@ -45,6 +45,7 @@ jobs:
       BUILD_CAMERA: ${{ inputs.camera || false }}
       BUILT_DIGEST: ${{ inputs.built_camera_digest }}
       AI_BUILD_RUNNER: ${{ vars.AI_BUILD_RUNNER }}
+      AI_CODEBUILD_PROJECT: ${{ vars.AI_CODEBUILD_PROJECT }}
       AWS_REGION: ap-northeast-2
       DS2L_PROJECT: ds2l
     steps:
@@ -64,7 +65,7 @@ jobs:
             fi
           fi
       - name: Read pinned camera runtime from ECR
-        if: inputs.component == 'ai' && inputs.camera && !inputs.built_camera_digest
+        if: inputs.component == 'ai' && inputs.camera && !inputs.built_camera_digest && !vars.AI_CODEBUILD_PROJECT
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
@@ -72,7 +73,7 @@ jobs:
           allowed-account-ids: '189750306426'
           inline-session-policy: '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"ecr:GetAuthorizationToken","Resource":"*"},{"Effect":"Allow","Action":["ecr:BatchGetImage","ecr:GetDownloadUrlForLayer","ecr:BatchCheckLayerAvailability"],"Resource":"arn:aws:ecr:ap-northeast-2:189750306426:repository/ds2l-ai"}]}'
       - name: Build tested source
-        if: ${{ !inputs.built_camera_digest }}
+        if: ${{ !inputs.built_camera_digest && !(inputs.component == 'ai' && inputs.camera && vars.AI_CODEBUILD_PROJECT) }}
         run: |
           set -euo pipefail
           if [[ "$COMPONENT" == ai && "$BUILD_CAMERA" == true ]]; then
@@ -98,6 +99,21 @@ jobs:
           set -euo pipefail
           repository="$DS2L_PROJECT-$COMPONENT"
           repository_uri=$(aws ecr describe-repositories --repository-names "$repository" --query 'repositories[0].repositoryUri' --output text)
+          if [[ "$COMPONENT" == ai && "$BUILD_CAMERA" == true && -n "$AI_CODEBUILD_PROJECT" && -z "$BUILT_DIGEST" ]]; then
+            [[ "$AI_CODEBUILD_PROJECT" == ds2l-camera-build ]]
+            build_id=$(aws codebuild start-build --project-name "$AI_CODEBUILD_PROJECT" --source-version "$GITHUB_SHA" --query build.id --output text)
+            echo "Seoul CodeBuild: $build_id"
+            while true; do
+              status=$(aws codebuild batch-get-builds --ids "$build_id" --query 'builds[0].buildStatus' --output text)
+              case "$status" in
+                SUCCEEDED) break ;;
+                IN_PROGRESS) sleep 30 ;;
+                *) echo "CodeBuild finished with $status"; exit 1 ;;
+              esac
+            done
+            BUILT_DIGEST=$(aws ecr describe-images --repository-name "$repository" --image-ids imageTag="$GITHUB_SHA-camera" --query 'imageDetails[0].imageDigest' --output text)
+            [[ "$BUILT_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          fi
           if [[ -n "$BUILT_DIGEST" ]]; then
             found=$(aws ecr describe-images --repository-name "$repository" --image-ids imageTag="$GITHUB_SHA-camera" --query 'imageDetails[0].imageDigest' --output text)
             [[ "$found" == "$BUILT_DIGEST" ]]

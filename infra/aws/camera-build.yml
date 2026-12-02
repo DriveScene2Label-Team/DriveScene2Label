@@ -1,0 +1,84 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: On-demand Seoul camera-image builder for the DriveScene2Label release workflow
+Resources:
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/codebuild/ds2l-camera-build
+      RetentionInDays: 14
+  BuilderRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: codebuild.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {'aws:SourceAccount': !Ref 'AWS::AccountId'}
+              ArnEquals: {'aws:SourceArn': !Sub 'arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/ds2l-camera-build'}
+      Policies:
+        - PolicyName: BuildCameraImage
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt Logs.Arn
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Effect: Allow
+                Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer, ecr:BatchCheckLayerAvailability, ecr:InitiateLayerUpload, ecr:UploadLayerPart, ecr:CompleteLayerUpload, ecr:PutImage, ecr:DescribeImages]
+                Resource: !Sub 'arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/ds2l-ai'
+  Project:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      Name: ds2l-camera-build
+      ConcurrentBuildLimit: 1
+      TimeoutInMinutes: 120
+      QueuedTimeoutInMinutes: 45
+      ServiceRole: !GetAtt BuilderRole.Arn
+      Artifacts: {Type: NO_ARTIFACTS}
+      Environment:
+        Type: LINUX_CONTAINER
+        ComputeType: BUILD_GENERAL1_LARGE
+        Image: aws/codebuild/standard:7.0
+        PrivilegedMode: true
+        EnvironmentVariables:
+          - Name: REGISTRY
+            Value: !Sub '${AWS::AccountId}.dkr.ecr.${AWS::Region}.${AWS::URLSuffix}'
+      LogsConfig:
+        CloudWatchLogs: {Status: ENABLED, GroupName: !Ref Logs}
+      Source:
+        Type: GITHUB
+        Location: https://github.com/DriveScene2Label-Team/DriveScene2Label.git
+        GitCloneDepth: 1
+        BuildSpec: |
+          version: 0.2
+          env:
+            shell: bash
+          phases:
+            build:
+              commands:
+                - |
+                  set -euo pipefail
+                  sha=$(git rev-parse HEAD)
+                  [[ "$sha" == "$CODEBUILD_RESOLVED_SOURCE_VERSION" && "$sha" =~ ^[0-9a-f]{40}$ ]]
+                  tag="$sha-camera"
+                  if aws ecr describe-images --repository-name ds2l-ai --image-ids "imageTag=$tag" >/dev/null 2>&1; then exit 0; fi
+                  aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+                  docker build --file ai-server/Dockerfile.camera --build-arg "SOURCE_COMMIT=$sha" --tag "$REGISTRY/ds2l-ai:$tag" .
+                  docker push "$REGISTRY/ds2l-ai:$tag"
+  ReleaseAccess:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: ds2l-start-camera-build
+      Roles: [ds2l-github]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: [codebuild:StartBuild, codebuild:BatchGetBuilds]
+            Resource: !GetAtt Project.Arn
