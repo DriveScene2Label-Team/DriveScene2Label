@@ -66,6 +66,12 @@ jobs:
               exit 1
             fi
           fi
+      - name: Restore tested frontend and API
+        if: inputs.component == 'app'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: release-app-jar
+          path: ci-bundle
       - name: Read pinned camera runtime from ECR
         if: inputs.component == 'ai' && inputs.camera && !inputs.built_camera_digest && !vars.AI_CODEBUILD_PROJECT
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd
@@ -85,7 +91,7 @@ jobs:
           elif [[ "$COMPONENT" == ai ]]; then
             docker build --file ai-server/Dockerfile --tag "drivescene2label:$GITHUB_SHA" .
           else
-            docker build --build-arg VITE_UPLOAD_BACKEND=spring --tag "drivescene2label:$GITHUB_SHA" .
+            docker build --target verified-runtime --tag "drivescene2label:$GITHUB_SHA" .
           fi
       - name: AWS credentials through OIDC
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
