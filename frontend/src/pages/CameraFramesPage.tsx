@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { getJson } from '@/api/http';
@@ -27,6 +27,7 @@ export default function CameraFramesPage() {
   const [showPred, setShowPred] = useState(true);
   const [showClass, setShowClass] = useState(true);
   const [playing, setPlaying] = useState(false);
+  const inspector = useRef<HTMLElement>(null);
   const hidden = useLayout(s => s.inspectorHidden);
   const setHidden = useLayout(s => s.setInspectorHidden);
   const library = useQuery(registeredLibraryQuery());
@@ -64,7 +65,13 @@ export default function CameraFramesPage() {
     }, 650);
     return () => window.clearTimeout(timer);
   }, [playing,frame,index,total,setParams]);
-  function inspect(t: Tab) {setTab(t);setHidden(false);}
+  function openLabelPanel() {
+    setTab('라벨 생성');
+    setHidden(false);
+    if (window.matchMedia('(max-width: 900px)').matches) {
+      requestAnimationFrame(() => inspector.current?.scrollIntoView({block:'start'}));
+    }
+  }
   if (library.isError || frames.isError) return <PageState title="프레임을 불러오지 못했어요" actions={<Link to="/datasets">데이터셋 목록</Link>} />;
   if (library.isSuccess && !library.isFetching && !entry) return <Navigate replace to="/datasets" />;
   if (!entry) return <PageState loading />;
@@ -81,7 +88,7 @@ export default function CameraFramesPage() {
           {(frame?.hasMask || frame?.hasBoxes) && <button className="hud-tog" aria-pressed={showGt} onClick={()=>setShowGt(!showGt)}>GT</button>}
           <button className="hud-tog" aria-pressed={showPred} onClick={()=>setShowPred(!showPred)}>예측</button>
           <button className="hud-tog" aria-pressed={showClass} onClick={()=>setShowClass(!showClass)}>클래스 이름</button>
-          <span className="hud-gap"/><button className="hud-btn" onClick={()=>inspect('라벨 생성')}>라벨 생성</button>
+          <span className="hud-gap"/><button className="hud-btn" aria-controls="frame-inspector" onClick={openLabelPanel}>라벨 생성</button>
         </div>
         <div className="viewport native-viewport">
           {frame && path ? <figure className="native-image">
@@ -113,7 +120,7 @@ export default function CameraFramesPage() {
           <span className="mono">{total?index+1:0} / {total}</span>
         </div></div>
       </section>
-      <aside className="inspector" hidden={hidden} aria-label="인스펙터">
+      <aside ref={inspector} id="frame-inspector" className="inspector" hidden={hidden} aria-label="인스펙터">
         <div className="seg seg--full insp-tabs" role="group" aria-label="인스펙터 탭">
           {tabs.map(t=><button key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}{t==='객체' && result && <span className="cnt">{result.labels.length}</span>}</button>)}
         </div>

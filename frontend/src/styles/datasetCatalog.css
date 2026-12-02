@@ -129,5 +129,16 @@
 .native-scene-input { margin-top: 18px; }
 .native-bev { min-width:0; flex:1 1 42%; background:#16232c; border-radius:var(--r-md); }
 .native-viewport:has(.native-bev) .native-image { flex:1 1 58%; width:auto; }
-@media(max-width:760px) { .native-viewport:has(.native-bev) { flex-direction:column; } }
+@media(max-width:900px) {
+  .native-workspace .inspector { scroll-margin-top:110px; }
+  .native-workspace .native-viewport { min-height:clamp(180px,48vw,400px); }
+}
+@media(max-width:760px) {
+  .native-workspace .native-viewport:has(.native-bev) {
+    display:grid;
+    grid-template-rows:clamp(180px,55vw,400px) clamp(160px,40vw,300px);
+    gap:4px;
+  }
+  .native-bev { width:100%; height:100%; }
+}
 .native-scene-input p { margin: 7px 0; color: var(--label-2); font-size: 14px; line-height: 1.55; }
