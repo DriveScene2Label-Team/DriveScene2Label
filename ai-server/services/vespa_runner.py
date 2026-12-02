@@ -31,6 +31,7 @@ def main():
     p.add_argument("--rigid", action="store_true")
     p.add_argument("--source-run", type=Path)
     p.add_argument("--references", type=Path)
+    p.add_argument("--selected-samples", type=Path)
     p.add_argument("--job-id", type=int)
     p.add_argument("--grounding-preprocess", choices=("baseline", "reuse", "backbone"),
                    default=os.environ.get("VESPA_GROUNDING_PREPROCESS", "backbone"))
@@ -52,6 +53,13 @@ def main():
         from src.labeling.submission import _get_annotation_dict
         from src.labeling.prior_info import get_common_object_infos_sam
     # Install before the rigid module imports these functions. Algorithms/arguments stay unchanged.
+    tokens = set(json.loads(a.selected_samples.read_text())) if a.selected_samples else None
+    selection = None
+    if tokens and not a.source_run:
+        from selected_frames import SelectedFrames
+        selection = SelectedFrames(tokens, timer)
+        main_pseudo_vlm.remove_ground = selection.remove_ground(main_pseudo_vlm.remove_ground)
+        main_pseudo_vlm.estimate_velocity_by_appearance_tracking = selection.velocity(main_pseudo_vlm.estimate_velocity_by_appearance_tracking)
     main_pseudo_vlm.remove_ground = bound_ground_window(main_pseudo_vlm.remove_ground, timer)
     timer.instrument(main_pseudo_vlm, VESPA_STAGES)
     import src.image.grounding_sam as grounding_sam
@@ -114,6 +122,8 @@ def main():
         src.__path__.append(str(remote / "src"))
         sys.path.insert(0, str(remote))
         import main_pseudo_vlm_scene_ver2 as rigid
+        if selection:
+            rigid.build_tracklets = selection.tracklets(rigid.build_tracklets)
         timer.instrument(rigid, {"build_tracklets": "tracklet_build", "propagate": "reference_propagation"})
         from rigid_cache import save, load, references
         save = timer.wrap("rigid_cache_save", save)
@@ -134,7 +144,7 @@ def main():
         "meta": {"use_camera": True, "use_lidar": ingest_info["use_lidar"], "use_radar": False, "use_map": False,
                  "use_external": False},
         "results": {token: [_get_annotation_dict(box, token) for box in boxes]
-                    for token, boxes in annotations[mapping].items()}}
+                    for token, boxes in annotations[mapping].items() if tokens is None or token in tokens}}
     if tracks is not None:
         for token, boxes in payload["results"].items():
             ids = tracks["track_ids"][token]
@@ -142,7 +152,7 @@ def main():
                 raise ValueError("Track/box mapping mismatch")
             for box, tid in zip(boxes, ids):
                 box["track_id"] = tid
-        payload["track_frames"] = tracks["frames"]
+        payload["track_frames"] = [token for token in tracks["frames"] if tokens is None or token in tokens]
     output = main_pseudo_union.get_out_dir(config, "#out_labels") / f"vlm_{config['exp_name']}_{a.scene}_{mapping}.json"
     with timer.stage("result_json_write"):
         output.write_text(json.dumps(payload, indent=2, allow_nan=False))
