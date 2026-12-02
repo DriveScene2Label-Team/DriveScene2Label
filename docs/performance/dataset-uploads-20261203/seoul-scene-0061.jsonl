@@ -1,0 +1,3 @@
+{"utc": "2026-12-02T17:18:52.933167+00:00", "event": "submitted", "scope": "local_spring_seoul_gpu", "dataset_id": 6, "scene_id": 1, "scene": "scene-0061", "frames": 39, "class_mode": 8, "job": 1}
+{"utc": "2026-12-02T17:18:52.954517+00:00", "event": "job_status", "job": 1, "status": "PENDING", "started": null, "completed": null, "error": null, "code": null}
+{"utc": "2026-12-02T17:19:08.022517+00:00", "event": "job_status", "job": 1, "status": "RUNNING", "started": "2026-12-02T17:18:52.93859Z", "completed": null, "error": null, "code": null}

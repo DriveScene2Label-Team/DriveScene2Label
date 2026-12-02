@@ -1,0 +1,51 @@
+import json
+import logging
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+import time
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+from services.gpu_gate import GPU_GATE
+from services.vespa_service import VespaError
+
+
+class CatalogFrameRequest(BaseModel):
+    dataset_key: UUID
+    frame_id: int = Field(gt=0)
+    image_path: str = Field(min_length=1, max_length=1024)
+    lidar_path: str | None = Field(default=None, max_length=1024)
+
+
+def asset(root, relative, suffix):
+    path = (root / relative).resolve()
+    if not path.is_relative_to(root) or Path(relative).is_absolute() or path.suffix.lower() != suffix or not path.is_file():
+        raise VespaError(422, "VESPA_FRAME_ASSET_INVALID", "Frame asset is missing or invalid")
+    return str(path)
+
+
+def label_frame(service, request):
+    if service.executor != "local":
+        raise VespaError(503, "VESPA_FRAME_LOCAL_REQUIRED", "Native frames require the local GPU executor")
+    root = service.uploaded_datasets.ensure(str(request.dataset_key)).resolve()
+    args = [str(service.python), str(Path(__file__).with_name("catalog_frame_runner.py")),
+            "--repo", str(service.repo), "--image", asset(root, request.image_path, ".png")]
+    if request.lidar_path is not None:
+        args.extend(["--lidar", asset(root, request.lidar_path, ".npz")])
+    logger = logging.getLogger("uvicorn.error").getChild("catalog_frame")
+    with GPU_GATE.hold("vespa_frame"), TemporaryDirectory() as folder:
+        output = Path(folder) / "result.json"
+        started = time.monotonic()
+        logger.info("[VESPA_FRAME] frame=%s event=started lidar=%s", request.frame_id, request.lidar_path is not None)
+        try:
+            subprocess.run(args + ["--output", str(output)], cwd=service.repo, check=True, timeout=240)
+            result = json.loads(output.read_text())
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            logger.exception("[VESPA_FRAME] frame=%s event=failed", request.frame_id)
+            raise VespaError(502, "VESPA_FRAME_FAILED", "Frame inference failed. See GPU worker log.") from error
+        result["elapsedSeconds"] = round(time.monotonic() - started, 3)
+        result["frameId"] = request.frame_id
+        logger.info("[VESPA_FRAME] frame=%s event=completed objects=%s seconds=%s",
+                    request.frame_id, len(result["labels"]), result["elapsedSeconds"])
+        return result

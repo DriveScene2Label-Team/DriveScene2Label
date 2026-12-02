@@ -1,0 +1,41 @@
+package com.example.demo.nuscenes.service;
+
+import com.example.demo.nuscenes.client.AiErrors;
+import com.example.demo.nuscenes.client.AutoLabelClient;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClientException;
+
+@Component
+@ConditionalOnProperty(name="auto-label.worker.enabled",havingValue="true",matchIfMissing=true)
+public class CatalogFrameLabelWorker {
+    private static final Logger log = LoggerFactory.getLogger(CatalogFrameLabelWorker.class);
+    private final CatalogFrameLabels jobs;
+    private final AutoLabelClient ai;
+    public CatalogFrameLabelWorker(CatalogFrameLabels jobs, AutoLabelClient ai) { this.jobs=jobs; this.ai=ai; }
+
+    @Scheduled(fixedDelayString="${auto-label.poll-delay-ms:5000}",scheduler="autoLabelScheduler")
+    public boolean tick() {
+        var next=jobs.claim();
+        if(next.isEmpty()) return false;
+        var work=next.get();
+        log.info("[VESPA_FRAME] frame={} event=started lidar={}",work.frameId(),work.lidarPath()!=null);
+        try {
+            var result=ai.runFrame(work);
+            if (result==null || result.path("frameId").asLong(-1)!=work.frameId()
+                    || result.path("width").asInt(-1)!=work.width() || result.path("height").asInt(-1)!=work.height()
+                    || !result.path("useLidar").isBoolean() || result.path("useLidar").asBoolean()!=(work.lidarPath()!=null)
+                    || !result.path("labels").isArray()) throw new IllegalArgumentException("Unexpected frame result");
+            jobs.finish(work,"COMPLETED",result,null);
+            log.info("[VESPA_FRAME] frame={} event=completed labels={}",work.frameId(),result.path("labels").size());
+        } catch (RestClientException | IllegalArgumentException e) {
+            String code=e instanceof RestClientException ? AiErrors.code(e) : "RESULT_VALIDATION_FAILED";
+            jobs.finish(work,"GPU_BUSY".equals(code) ? "PENDING" : "FAILED",null,code);
+            log.warn("[VESPA_FRAME] frame={} event={} code={}",work.frameId(),"GPU_BUSY".equals(code)?"deferred":"failed",code);
+        }
+        return true;
+    }
+}

@@ -32,8 +32,9 @@ export function DatasetUpload({disabled, spring = false}: {disabled: boolean; sp
     setBusy(true);setError('');setCompleted(null);setDataset(null);setProcessing(false);setJob(null);setTransfer(null);setElapsed(0);
     try {
       if (spring) {
-        setDataset(await uploadChunks(file,setTransfer,() => setProcessing(true)));
-        await client.invalidateQueries({queryKey:['datasets']});
+        const registered = await uploadChunks(file,setTransfer,() => setProcessing(true));
+        await client.invalidateQueries({queryKey:['datasets'],refetchType:'all'});
+        setDataset(registered);
       } else {
         setCompleted(await uploadCatalog(file,setTransfer,setJob));
         await Promise.all([client.invalidateQueries({queryKey:['data-catalog']}),client.invalidateQueries({queryKey:['datasets']})]);

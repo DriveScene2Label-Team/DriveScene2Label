@@ -1,0 +1,30 @@
+package com.example.demo.nuscenes.api;
+
+import com.example.demo.nuscenes.service.CatalogFrameLabels;
+import com.example.demo.nuscenes.service.UploadUsage;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/api/datasets/{dataset}/camera-frames/{frame}/label")
+public class CatalogFrameLabelController {
+    private final CatalogFrameLabels labels;
+    private final boolean enabled;
+    private final UploadUsage accounts;
+    public CatalogFrameLabelController(CatalogFrameLabels labels, UploadUsage accounts, @Value("${auto-label.worker.enabled:true}") boolean enabled) {
+        this.labels=labels;
+        this.accounts=accounts;
+        this.enabled=enabled;
+    }
+    @GetMapping public CatalogFrameLabels.State state(@PathVariable long dataset, @PathVariable long frame,HttpServletRequest request) {
+        return labels.state(dataset,frame,accounts.owner(request));
+    }
+    @PostMapping @ResponseStatus(HttpStatus.ACCEPTED)
+    public CatalogFrameLabels.State enqueue(@PathVariable long dataset, @PathVariable long frame,HttpServletRequest request) {
+        if(!enabled) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"라벨링 워커가 꺼져 있습니다.");
+        return labels.enqueue(dataset,frame,accounts.owner(request));
+    }
+}

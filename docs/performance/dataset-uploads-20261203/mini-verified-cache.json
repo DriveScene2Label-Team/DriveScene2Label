@@ -1,0 +1,13 @@
+{
+  "scope": "local_precomputed_clip",
+  "archive": "v1.0-mini.tgz",
+  "dataset_id": 6,
+  "model": "ViT-L-14-quickgelu/openai",
+  "preprocess": "lr-square-crop-mean",
+  "dimension": 768,
+  "verified_photo_sha256_count": 2424,
+  "metadata_checksum": "e0d7d33d6673140aaab8f6752cd8fc9aba78c98d6bc9b03ec5df028d963c71ce",
+  "sorted_path_and_hash_digest": "dd2bb8d85c82fc0c9d24e7e258a120c77d32ff36e876d0f91c7955f747e9a561",
+  "inserted_from_verified_cache": 2419,
+  "wall_seconds_including_wait_for_upload": 144.843
+}

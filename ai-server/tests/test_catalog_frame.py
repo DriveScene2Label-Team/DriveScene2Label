@@ -1,0 +1,32 @@
+from pathlib import Path
+from types import SimpleNamespace
+from uuid import uuid4
+import json
+import pytest
+
+from services.catalog_frame import CatalogFrameRequest, asset, label_frame
+from services.vespa_service import VespaError
+
+
+def test_frame_accepts_only_an_asset_below_its_upload(tmp_path):
+    (tmp_path / "frame.png").touch()
+    assert asset(tmp_path, "frame.png", ".png") == str(tmp_path / "frame.png")
+    for invalid in ("../other.png", str(tmp_path / "frame.png"), "frame.npz"):
+        with pytest.raises(VespaError):
+            asset(tmp_path, invalid, ".png")
+
+
+@pytest.mark.parametrize("use_lidar", [False, True])
+def test_frame_runs_only_registered_sensors_and_preserves_empty_results(tmp_path, monkeypatch, use_lidar):
+    (tmp_path / "image.png").touch()
+    (tmp_path / "scan.npz").touch()
+    body = CatalogFrameRequest(dataset_key=uuid4(), frame_id=17, image_path="image.png",
+                               lidar_path="scan.npz" if use_lidar else None)
+    service = SimpleNamespace(executor="local", uploaded_datasets=SimpleNamespace(ensure=lambda key: tmp_path),
+                              python=Path("python"), repo=tmp_path)
+    def run(args, **kwargs):
+        assert ("--lidar" in args) == use_lidar
+        Path(args[args.index("--output") + 1]).write_text(json.dumps({"labels": [],"useLidar": use_lidar}))
+    monkeypatch.setattr("services.catalog_frame.subprocess.run", run)
+    result = label_frame(service, body)
+    assert result["frameId"] == 17 and result["labels"] == [] and result["useLidar"] == use_lidar

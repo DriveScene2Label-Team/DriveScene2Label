@@ -33,7 +33,7 @@ it('uploads a camera ZIP to Spring and opens the registered scenes', async () =>
   expect(uploadCatalog).not.toHaveBeenCalled();
   await act(async () => finish({ datasetId:17, sceneCount:1 }));
   expect(screen.getByRole('link',{name:'등록된 씬 열기'})).toHaveAttribute('href','/scenes?dataset=17');
-  expect(invalidate).toHaveBeenCalledWith({queryKey:['datasets']});
+  expect(invalidate).toHaveBeenCalledWith({queryKey:['datasets'],refetchType:'all'});
 });
 
 it('routes automatically detected datasets to their catalog and invalidates both lists',async () => {

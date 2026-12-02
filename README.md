@@ -60,7 +60,7 @@ flowchart TD
 | A2D2-front-8-noGT.zip | 전방 카메라 + LiDAR | 없음 | 8 | [Audi A2D2](https://a2d2-dataset.github.io/) |
 | v1.0-mini.tgz | 카메라 6대 + LiDAR + 레이더 | 객체 주석 18,538개 | 2,424 | [nuScenes](https://www.nuscenes.org/nuscenes) |
 
-표의 2,544장은 여섯 압축 파일 안에서 직접 센 인덱싱 대상이다. [원본별 크기·SHA-256·씬별 프레임](docs/performance/dataset-uploads-20261203/input-inventory.jsonl)
+표의 2,544장은 여섯 압축 파일 안에서 직접 센 인덱싱 대상이다. 서울 GPU 실험에서 2,486장을 새로 계산하고, 동일 사진 58장의 벡터를 재사용해 6개 인덱스를 만들었다. [실험별 화면 URL·처리 시간·검색 결과](docs/performance/dataset-uploads-20261203/README.md) · [원본별 크기·SHA-256·씬별 프레임](docs/performance/dataset-uploads-20261203/input-inventory.jsonl)
 
 CamVid와 KITTI 업로드가 전송 후 형식 검사에서 실패하던 문제는 원본 폴더별 등록기로 고쳤다. A2D2에서는 시퀀스·채널·프레임 번호로 PNG, 카메라 메타데이터, LiDAR NPZ, 선택적 GT JSON을 연결한다. 프레임 화면에서는 원본 파일과 CLIP 텍스트 검색 결과를 열 수 있다. [등록기](src/main/java/com/example/demo/nuscenes/service/CameraCatalogImport.java) · [프레임 조회·검색](src/main/java/com/example/demo/nuscenes/api/CameraCatalogController.java) · [프레임 화면](frontend/src/pages/CameraFramesPage.tsx)
 

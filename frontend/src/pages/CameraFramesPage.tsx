@@ -5,6 +5,7 @@ import { getJson } from '@/api/http';
 import { registeredLibraryQuery } from '@/features/scenes/registeredLibrary';
 import { SearchIndexStatus } from '@/features/scenes/SearchIndexStatus';
 import { PageState } from '@/features/workspace/WorkspaceToolbar';
+import { CatalogFramePrediction } from '@/features/labeling/CatalogFramePrediction';
 import '@/styles/datasetCatalog.css';
 
 interface Frame { id: number; imagePath: string; split: string; width: number; height: number; hasMask: boolean; hasBoxes:boolean }
@@ -22,7 +23,7 @@ export default function CameraFramesPage() {
   const frames = useQuery({queryKey:['camera-frames',id,offset,search], enabled:!!entry,
     queryFn:({signal}) => getJson<Frame[]>(search ? base+'/search?q='+encodeURIComponent(search) : base+'?offset='+offset,signal)});
   if (library.isError || frames.isError) return <PageState title="프레임을 불러오지 못했어요" actions={<Link to="/datasets">데이터셋 목록</Link>} />;
-  if (library.isSuccess && !entry) return <Navigate replace to="/datasets" />;
+  if (library.isSuccess && !library.isFetching && !entry) return <Navigate replace to="/datasets" />;
   if (!entry || !frames.data) return <PageState loading />;
   const current = frames.data.find(f => f.id === selected);
   function page(next: number) { setSelected(null); setOffset(next); }
@@ -43,7 +44,8 @@ export default function CameraFramesPage() {
       <a href={base+'/'+current.id+(current.hasMask?'/mask':'/calibration')} target="_blank" rel="noreferrer">{current.hasMask?'원본 마스크':entry.sensorKind==='lidar'?'카메라 메타데이터':'보정값'} 열기</a>
       {entry.sensorKind==='lidar' && <> · <a href={base+'/'+current.id+'/lidar'}>LiDAR NPZ 받기</a></>}
       {current.hasBoxes && <> · <a href={base+'/'+current.id+'/boxes'} target="_blank" rel="noreferrer">GT 박스 원본 열기</a></>}
-      <button className="btn" onClick={()=>setSelected(null)}>닫기</button></section>}
+      <button className="btn" onClick={()=>setSelected(null)}>닫기</button>
+      <CatalogFramePrediction key={current.id} base={base} frame={current.id} lidar={entry.sensorKind==='lidar'} /></section>}
     <div className="camera-frame-grid">{frames.data.map(frame=><button className="card" key={frame.id} onClick={()=>setSelected(frame.id)}>
       <img loading="lazy" src={base+'/'+frame.id+'/image'} alt="" /><strong>{frame.imagePath.split('/').pop()}</strong>
       <span>{frame.split} · {frame.width} × {frame.height}</span></button>)}</div>

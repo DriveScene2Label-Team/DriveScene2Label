@@ -41,7 +41,7 @@ function RouteServices() {
     window.addEventListener('storage',removed);
     return ()=>window.removeEventListener('storage',removed);
   },[client]);
-  if(springUploads && ids.length && ids.some(id=>removing.includes(id) || (library.data && !library.data.some(row=>row.id===id)))) return <Navigate replace to="/datasets" />;
+  if(springUploads && ids.length && ids.some(id=>removing.includes(id) || (library.data && !library.isFetching && !library.data.some(row=>row.id===id)))) return <Navigate replace to="/datasets" />;
   if(springUploads && ids.length && library.isPending) return loading;
   // The camera catalog has its own API/cache namespace, independent of nuScenes jobs.
   return <>{!pathname.startsWith('/camera-datasets') && !pathname.startsWith('/datasets') && <InstanceWatcher />}<Outlet /></>;

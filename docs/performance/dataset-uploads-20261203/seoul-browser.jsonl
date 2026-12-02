@@ -1,0 +1,10 @@
+{"checked_utc": "2026-12-02T18:08:15.932763+00:00", "event": "upload_verified_in_browser", "archive": "CamVid-train-4-masks.zip", "dataset_id": 8, "source_bytes": 851322, "url": "/datasets/8/frames"}
+{"checked_utc": "2026-12-02T18:08:15.932763+00:00", "event": "upload_verified_in_browser", "archive": "A2D2-front-8-GT.zip", "dataset_id": 9, "source_bytes": 34910584, "url": "/datasets/9/frames"}
+{"checked_utc": "2026-12-02T18:08:15.932763+00:00", "event": "upload_verified_in_browser", "archive": "A2D2-front-8-noGT.zip", "dataset_id": 10, "source_bytes": 34803655, "url": "/datasets/10/frames"}
+{"checked_utc": "2026-12-02T18:08:15.932763+00:00", "event": "upload_verified_in_browser", "archive": "KITTI-training-50-GT.zip", "dataset_id": 11, "source_bytes": 41766287, "url": "/datasets/11/frames"}
+{"checked_utc": "2026-12-02T18:08:15.932763+00:00", "event": "upload_verified_in_browser", "archive": "KITTI-training-50-noGT.zip", "dataset_id": 12, "source_bytes": 41690411, "url": "/datasets/12/frames"}
+{"checked_utc": "2026-12-02T18:08:15.932763+00:00", "event": "upload_verified_in_browser", "archive": "v1.0-mini.tgz", "dataset_id": 13, "source_bytes": 4168148189, "url": "/scenes?dataset=13"}
+{"checked_utc": "2026-12-02T18:08:15.932763+00:00", "event": "catalog_verified_in_browser", "datasets": 6, "frames": 524, "files": 31520, "displayed_gb": 4.322, "displayed_reserved_mb": 83.457}
+{"checked_utc": "2026-12-02T18:08:15.932763+00:00", "event": "index_verified_in_browser", "dataset_id": 8, "indexed": 4, "total": 4, "query": "street with buildings", "first": "0001TP_006750.png"}
+{"checked_utc": "2026-12-02T18:08:15.932763+00:00", "event": "index_verified_in_browser", "dataset_id": 13, "indexed": 2424, "total": 2424, "scene_url": "/scenes/26?dataset=13&view=split"}
+{"checked_utc": "2026-12-02T18:08:15.932763+00:00", "event": "native_label_button_missing", "dataset_id": 8, "observed": "GT mask available; no prediction action in initial deployment"}
