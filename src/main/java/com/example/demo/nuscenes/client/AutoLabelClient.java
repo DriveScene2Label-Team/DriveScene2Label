@@ -11,14 +11,16 @@ import org.springframework.web.client.RestClient;
 @Component
 public class AutoLabelClient {
  private final RestClient client;
- public AutoLabelClient(@Value("${ai-server.base-url}") String url,@Value("${ai-server.connect-timeout:5s}") Duration connect,
+ private final com.example.demo.nuscenes.repository.AutoLabelRepository jobs;
+ public AutoLabelClient(com.example.demo.nuscenes.repository.AutoLabelRepository jobs,@Value("${ai-server.base-url}") String url,@Value("${ai-server.connect-timeout:5s}") Duration connect,
    @Value("${auto-label.read-timeout:7300s}") Duration read) {
+  this.jobs=jobs;
   var factory=new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(connect).build()); factory.setReadTimeout(read);
   client=RestClient.builder().baseUrl(url).requestFactory(factory).build();
  }
  public AiResponse run(Work job) {
   return client.post().uri("/auto-label").contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON)
-   .body(new AiRequest(job.sceneName(),Integer.parseInt(job.mappingName().replace("class","")),job.id(),job.executionToken(),job.datasetKey(),job.datasetVersion(),job.sourceArtifactPath(),references(job.referenceFrames())))
+   .body(new AiRequest(job.sceneName(),Integer.parseInt(job.mappingName().replace("class","")),job.id(),job.executionToken(),job.datasetKey(),job.datasetVersion(),job.sourceArtifactPath(),references(job.referenceFrames()),jobs.selectedSamples(job.id())))
    .retrieve().body(AiResponse.class);
  }
  public tools.jackson.databind.JsonNode runFrame(CatalogFrameLabels.Work frame) {

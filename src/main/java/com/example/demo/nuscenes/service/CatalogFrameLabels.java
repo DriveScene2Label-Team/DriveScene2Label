@@ -17,6 +17,28 @@ public class CatalogFrameLabels {
     public record Work(long frameId, UUID token, String datasetKey, String imagePath, String lidarPath,
                        int width, int height, String maskPath, String boxesPath, String calibrationPath) {}
     public record SceneState(int total, int completed, int pending, int running, int failed) {}
+    public record PhotoStatus(long frameId,String status) {}
+    private static final String PHOTO_SCOPE = """
+        FROM camera_catalog_frame f JOIN dataset d ON d.id=f.dataset_id
+        JOIN dataset_upload_session u ON u.id::text=d.root_relative_path AND u.owner_id=:owner
+        LEFT JOIN catalog_frame_label j ON j.frame_id=f.id
+        WHERE d.id=:d AND f.id IN (:frames) AND f.lidar_path IS NULL AND d.deletion_requested_at IS NULL
+        """;
+    public java.util.List<PhotoStatus> photoStatus(long dataset,java.util.List<Long> frames,String owner) {
+        var rows=db.sql("SELECT f.id AS frame_id, COALESCE(j.status,'IDLE') AS status "+PHOTO_SCOPE+" ORDER BY f.id")
+            .param("d",dataset).param("owner",owner).param("frames",frames).query(PhotoStatus.class).list();
+        if(rows.size()!=frames.stream().distinct().count()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Photo selection unavailable");
+        return rows;
+    }
+
+    @Transactional
+    public java.util.List<PhotoStatus> enqueuePhotos(long dataset,java.util.List<Long> frames,String owner) {
+        db.sql("INSERT INTO catalog_frame_label(frame_id,status) SELECT f.id,'PENDING' "+PHOTO_SCOPE+" ORDER BY f.id "+QUEUE_CONFLICT)
+            .param("d",dataset).param("owner",owner).param("frames",frames).update();
+        var states=photoStatus(dataset,frames,owner);
+        log.info("[VESPA_PHOTOS] dataset={} selected={}",dataset,states.size());
+        return states;
+    }
     private static final String OWNED_SCENE = """
         FROM camera_catalog_scene s JOIN dataset d ON d.id=s.dataset_id
         JOIN dataset_upload_session u ON u.id::text=d.root_relative_path AND u.owner_id=:owner

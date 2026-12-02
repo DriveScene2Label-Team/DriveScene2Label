@@ -25,6 +25,7 @@ export interface UiContext {
 }
 
 export interface JobSnapshot extends UiContext {
+  sampleTokens?: string[];
   classMode: ClassMode;
   idempotencyKey: string;
   requestedAt: number;
@@ -58,11 +59,11 @@ export function sameContext(ctx: UiContext, scope: string): boolean {
   return ctx.instanceId === scope && pane.datasetId === ctx.datasetId && pane.sceneId === ctx.sceneId && pane.generation === ctx.generation;
 }
 
-export function newJobSnapshot(ctx: UiContext, classMode: ClassMode): JobSnapshot {
-  return { ...ctx, classMode, idempotencyKey: newIdempotencyKey(), requestedAt: Date.now() };
+export function newJobSnapshot(ctx: UiContext, classMode: ClassMode, sampleTokens?: string[]): JobSnapshot {
+  return { ...ctx, classMode, sampleTokens: sampleTokens?.slice(), idempotencyKey: newIdempotencyKey(), requestedAt: Date.now() };
 }
 
-export const intentOf = (s: JobSnapshot): RunIntent => ({ key: s.idempotencyKey, body: { sceneToken: s.sceneToken, datasetId: s.datasetId, classMode: s.classMode } });
+export const intentOf = (s: JobSnapshot): RunIntent => ({ key: s.idempotencyKey, body: { sceneToken: s.sceneToken, datasetId: s.datasetId, classMode: s.classMode, ...(s.sampleTokens && {sampleTokens: s.sampleTokens}) } });
 
 const setJob = (key: string, v: Pending<JobSnapshot> | null) =>
   useSubmissions.setState((st) => {

@@ -143,6 +143,8 @@ class VespaService:
                                  if self.executor == "local" else
                                  "Configure the VESPA SSH target, remote VESPA path, SSH key and nuScenes metadata first.")
             expected = self._targets(request.scene_name)
+            if request.selected_sample_tokens is not None and not set(request.selected_sample_tokens) <= expected:
+                raise VespaError(422, "INVALID_SAMPLE_SELECTION", "Selected frames must belong to the scene.")
             run_id = uuid4()
             logger.info("[VESPA] job=%s scene=%s run=%s executor=%s started", request.job_id, request.scene_name, run_id, self.executor)
             run_dir = self.output_root / str(run_id)
@@ -363,10 +365,14 @@ class VespaService:
             payload = json.loads(path.read_text())
             if payload["mapping_name"] != mapping or set(payload["results"]) != expected:
                 raise ValueError("Mapping/sample coverage mismatch")
+            if request.selected_sample_tokens is not None:
+                payload["results"] = {token: payload["results"][token] for token in request.selected_sample_tokens}
+                path = self.output_root / str(run_id) / "selected-labels.json"
+                path.write_text(json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False), encoding="utf-8")
             response = AutoLabelResponse(run_id=run_id, scene_name=request.scene_name,
                 class_mode=request.class_mode, job_id=request.job_id, execution_token=request.execution_token,
                 mapping_name=payload["mapping_name"], split=payload["split"], meta=payload["meta"], results=payload["results"],
-                artifact_path=str(path.relative_to(self.output_root)),
+                artifact_path=path.relative_to(self.output_root).as_posix(),
                 result_checksum=hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest())
             for token, boxes in response.results.items():
                 for box in boxes:

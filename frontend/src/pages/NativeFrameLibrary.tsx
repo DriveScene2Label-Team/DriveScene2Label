@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
 import { AppMark } from '@/components/AppMark';
 import { Icon } from '@/components/Icon';
-import { describeError, getJson } from '@/api/http';
+import { describeError, getJson, postJson } from '@/api/http';
 import { type NativeScene, PAGE_SIZE } from '@/features/scenes/catalogFrames';
 import { sensorLabel, type RegisteredDataset } from '@/features/scenes/registeredLibrary';
 import { SearchIndexStatus } from '@/features/scenes/SearchIndexStatus';
@@ -20,6 +20,20 @@ export default function NativeFrameLibrary({entry}: {entry: RegisteredDataset}) 
   const query = useQuery({queryKey:['native-scenes', entry.id, offset, search],queryFn:({signal})=>
     getJson<NativeScene[]>(base+'/scenes?'+new URLSearchParams({offset:String(offset),q:search}),signal)});
   const lidar = entry.sensorKind === 'lidar';
+  const [checked,setChecked] = useState<number[]>([]);
+  const [submitted,setSubmitted] = useState<number[]>([]);
+  type PhotoStatus = {frameId:number; status:string};
+  const batch = useMutation({
+    mutationFn:(frameIds:number[])=>postJson<PhotoStatus[]>(base+'/labels/batch',{frameIds}),
+    onSuccess:(_,frameIds)=>setSubmitted([...frameIds]),
+  });
+  const progress=useQuery({
+    queryKey:['photo-label-status',entry.id,submitted,batch.submittedAt],
+    queryFn:()=>postJson<PhotoStatus[]>(base+'/labels/batch/status',{frameIds:submitted}),
+    enabled:submitted.length>0,
+    refetchInterval:q=>q.state.status==='error' || q.state.data?.some(f=>['PENDING','RUNNING'].includes(f.status)) ? 3000 : false,
+  });
+  const latest = progress.data ?? batch.data;
   const scenes = query.data ?? [];
   const count = scenes[0]?.total ?? 0;
   const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
@@ -48,6 +62,16 @@ export default function NativeFrameLibrary({entry}: {entry: RegisteredDataset}) 
         <SearchIndexStatus datasetId={entry.id} catalog/>
       </section>
       <section aria-label={lidar ? '씬 목록' : '사진 목록'}>
+        {!lidar && <div className="photo-selection">
+          <div><strong>사진 {checked.length}장 선택</strong>
+            <button className="btn plain sm" disabled={!checked.length || batch.isPending} onClick={()=>setChecked([])}>선택 해제</button>
+            <button className="btn primary sm" disabled={!checked.length || batch.isPending} onClick={()=>batch.mutate(checked)}>
+              {batch.isPending ? '접수 중…' : '선택한 사진 3D 라벨 생성'}</button></div>
+          {latest && <p role="status">최근 요청 {latest.length}장 · 완료 {latest.filter(v=>v.status==='COMPLETED').length} ·
+            대기 {latest.filter(v=>v.status==='PENDING').length} · 실행 중 {latest.filter(v=>v.status==='RUNNING').length} ·
+            실패 {latest.filter(v=>v.status==='FAILED').length}</p>}
+          {(batch.isError || progress.isError) && <p role="alert">{describeError(batch.error ?? progress.error)}</p>}
+        </div>}
         <div className="lib-bar"><h2>{search ? '검색 결과' : lidar ? '모든 씬' : '모든 사진'} <span className="count">{count}</span></h2>
           {search && <button className="btn plain sm" onClick={()=>submit('')}>{lidar ? '모든 씬 보기' : '모든 사진 보기'}</button>}</div>
         {query.isPending ? <p role="status">씬을 불러오는 중…</p> : query.isError ? <div role="alert">{describeError(query.error)} <button className="btn" onClick={()=>void query.refetch()}>다시 시도</button></div> :
@@ -57,6 +81,9 @@ export default function NativeFrameLibrary({entry}: {entry: RegisteredDataset}) 
             const path = '/datasets/'+entry.id+'/frames?'+selection;
             const name = scene.name;
             return <article className="card label-entry" key={scene.id}>
+              {!lidar && <label className="photo-check"><input type="checkbox" aria-label={name+' 선택'} checked={checked.includes(scene.id)}
+                disabled={batch.isPending || (!checked.includes(scene.id) && checked.length>=1000)}
+                onChange={()=>setChecked(ids=>ids.includes(scene.id) ? ids.filter(id=>id!==scene.id) : [...ids,scene.id])}/> 선택</label>}
               <Link className="card-hit" to={path} aria-label={name+' 열기'}>
                 <span className="card-thumb"><img loading="lazy" src={base+'/'+scene.id+'/image'} alt=""/></span>
                 <span className="card-body"><strong className="card-name">{name}</strong>

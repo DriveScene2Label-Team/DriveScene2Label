@@ -32,7 +32,7 @@ public class AutoLabelService {
   for(var reference:request.references().entrySet()) {
    if(reference.getKey()==null || !reference.getKey().matches("0|[1-9][0-9]{0,8}") || !repo.hasReference(sourceJob,reference.getKey(),reference.getValue())) throw bad("Reference track/frame is not in the source result");
   }
-  return create(new CreateRequest(source.sceneToken(),source.datasetId(),source.classMode()),key,sourceJob,request.references());
+  return create(new CreateRequest(source.sceneToken(),source.datasetId(),source.classMode(),repo.selectedSamples(sourceJob)),key,sourceJob,request.references());
  }
  private Created create(CreateRequest request,String key,Long sourceJob,Map<String,String> references) {
   if(!Set.of(1,3,8).contains(request.classMode()) || (request.datasetId()!=null && request.datasetId()<=0)) throw bad("Invalid classMode/datasetId");
@@ -60,15 +60,21 @@ public class AutoLabelService {
   enqueue(target,request,"camera-ingest-8:"+target.token(),null,Map.of());
  }
  private Created enqueue(AutoLabelRepository.Target target,CreateRequest request,String requestKey,Long sourceJob,Map<String,String> references) {
+   var config=new HashMap<String,Object>();
+   config.put("dataset_version",target.version());
+   config.put("config_name","configs/vlm/p_final.yaml");
+   if(request.sampleTokens()!=null) config.put("selected_samples",request.sampleTokens());
    var inserted=repo.insert(target,requestKey,request.classMode(),json.writeValueAsString(classes(request.classMode())),modelVersion,
-      json.writeValueAsString(Map.of("dataset_version",target.version(),"config_name","configs/vlm/p_final.yaml")),sourceJob,json.writeValueAsString(references));
+      json.writeValueAsString(config),sourceJob,json.writeValueAsString(references));
    if(inserted.isEmpty()) return replay(repo.existing(target.datasetId(),requestKey),target,request,sourceJob,references);
    long job=inserted.get();
-   if(repo.attachSceneSamples(job,target)==0) throw bad("Scene has no samples");
+   int attached=repo.attachSceneSamples(job,target,request.sampleTokens());
+   if(attached==0 || (request.sampleTokens()!=null && attached!=request.sampleTokens().size())) throw bad("Selected frames must belong to the scene");
    return new Created(job,"PENDING");
  }
  private Created replay(AutoLabelRepository.Existing old,AutoLabelRepository.Target target,CreateRequest request,Long sourceJob,Map<String,String> references) {
   if(!old.sceneToken().equals(target.token()) || !old.mappingName().equals(request.classMode()+"class") || !Objects.equals(old.sourceJobId(),sourceJob)
+    || !Objects.equals(request.sampleTokens(),repo.selectedSamples(old.id()))
     || !json.readTree(old.referenceFrames()).equals(json.valueToTree(references))) throw new ResponseStatusException(HttpStatus.CONFLICT,"Idempotency key refers to another request");
   return new Created(old.id(),repo.status(old.id()).orElseThrow().status());
  }

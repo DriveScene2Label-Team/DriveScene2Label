@@ -52,6 +52,16 @@ class AutoLabelTests {
   } catch(Exception e) { throw new IllegalStateException(e); }
  }
  static Box withName(Box b,String name) { return new Box(b.sampleToken(),b.translation(),b.size(),b.rotation(),b.velocity(),name,b.detectionScore(),b.attributeName()); }
+ @Test void selectedScopeIsValidatedAndBoundToTheRequestKey() {
+  var partial=new CreateRequest("scene-token",dataset,8,List.of("sample-a"));
+  long id=jobs.create(partial,"selection").jobId();
+  assertThat(jobs.create(partial,"selection").jobId()).isEqualTo(id);
+  assertThatThrownBy(()->jobs.create(new CreateRequest("scene-token",dataset,8),"selection")).hasMessageContaining("409");
+  assertThatThrownBy(()->jobs.create(new CreateRequest("scene-token",dataset,8,List.of("sample-a","unknown")),"invalid")).hasMessageContaining("400");
+  MODE.set("bad"); // Fixture returns only sample-a.
+  new AutoLabelWorker(jobs,client).runNextJob();
+  assertThat(jobs.results(id).sampleTokens()).containsExactly("sample-a");
+ }
  @Test void busyGpuReturnsJobToQueueAndLaterCompletes() throws Exception {
   long job=create("gpu-busy-retry");
   MODE.set("gpu-busy");

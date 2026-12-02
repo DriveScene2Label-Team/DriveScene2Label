@@ -12,6 +12,7 @@ class AutoLabelRequest(BaseModel):
     dataset_key: str | None = Field(default=None, pattern=r"^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
     dataset_version: Literal["v1.0-mini", "v1.0-trainval"] | None = None
     source_artifact_path: str | None = None
+    selected_sample_tokens: list[str] | None = Field(default=None, min_length=1, max_length=1000)
     references: dict[str, str] = Field(default_factory=dict, max_length=1000)
 
     @model_validator(mode="after")

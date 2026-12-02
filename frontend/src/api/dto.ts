@@ -166,6 +166,7 @@ export type JobStatusValue = 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';
 export type ClassMode = 1 | 3 | 8;
 
 export interface CreateJobRequestDto {
+  sampleTokens?: string[];
   sceneToken: string;
   datasetId: number;
   classMode: ClassMode;

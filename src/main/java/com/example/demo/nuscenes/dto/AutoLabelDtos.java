@@ -5,7 +5,13 @@ import java.time.OffsetDateTime;
 import jakarta.validation.constraints.*;
 public final class AutoLabelDtos {
  private AutoLabelDtos() {}
- public record CreateRequest(@NotBlank String sceneToken, Long datasetId, @NotNull Integer classMode) {}
+ public record CreateRequest(@NotBlank String sceneToken, Long datasetId, @NotNull Integer classMode,
+   @Size(min=1,max=1000) List<@NotBlank String> sampleTokens) {
+  public CreateRequest(String sceneToken,Long datasetId,Integer classMode) { this(sceneToken,datasetId,classMode,null); }
+  public CreateRequest {
+   if(sampleTokens!=null) sampleTokens=sampleTokens.stream().distinct().sorted(Comparator.nullsFirst(String::compareTo)).toList();
+  }
+ }
  public record Created(long jobId,String status) {}
  public record PostprocessRequest(@NotEmpty @Size(max=1000) Map<@Pattern(regexp="0|[1-9][0-9]{0,8}") String,@NotBlank String> references) {}
  /** sceneToken is requested_targets[0]; sceneId/sceneName are null if that scene row no longer resolves. classMode is parsed from mappingName. modelVersion names the run (commit + patch/post-process suffixes such as +ds2l-p1-p2). */
@@ -24,7 +30,9 @@ public final class AutoLabelDtos {
  public record AiRequest(@JsonProperty("scene_name") String sceneName,@JsonProperty("class_mode") int classMode,
    @JsonProperty("job_id") long jobId,@JsonProperty("execution_token") UUID executionToken,
    @JsonProperty("dataset_key") String datasetKey,@JsonProperty("dataset_version") String datasetVersion,
-   @JsonProperty("source_artifact_path") String sourceArtifactPath,Map<String,String> references) {}
+   @JsonProperty("source_artifact_path") String sourceArtifactPath,Map<String,String> references,
+   @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+   @JsonProperty("selected_sample_tokens") List<String> selectedSampleTokens) {}
  public record Box(@JsonProperty("sample_token") String sampleToken,List<Double> translation,List<Double> size,List<Double> rotation,List<Double> velocity,
    @JsonProperty("detection_name") String detectionName,@JsonProperty("detection_score") Double detectionScore,@JsonProperty("attribute_name") String attributeName,
    @JsonProperty("track_id") Integer trackId) {
