@@ -32,11 +32,17 @@ function LegacyLabelRoute() {
   return params.has('id') || params.has('job') ? <LabelEditorPage /> : <Navigate to="/uploads" replace />;
 }
 
+function SceneEntry() {
+  const [params] = useSearchParams();
+  if (springUploads && !params.has('dataset') && !params.has('q')) return <Navigate replace to="/datasets" />;
+  return <SceneSearchPage />;
+}
+
 const loading = <div className="page-state" role="status"><span className="spinner" aria-hidden="true" /></div>;
 
 const router = createBrowserRouter([{ element: <RouteServices />, errorElement: <RouteErrorPage />, children: [
   { path: '/', element: <Navigate to={springUploads ? '/datasets' : '/scenes'} replace /> },
-  { path: '/scenes', element: <SceneSearchPage /> },
+  { path: '/scenes', element: <SceneEntry /> },
   { path: '/scenes/:sceneId', element: <Suspense fallback={loading}><SceneWorkspacePage /></Suspense> },
   { path: '/compare', element: <Suspense fallback={loading}><SceneComparePage /></Suspense> },
   { path: '/uploads', element: <Suspense fallback={loading}><DatasetUploadPage /></Suspense> },

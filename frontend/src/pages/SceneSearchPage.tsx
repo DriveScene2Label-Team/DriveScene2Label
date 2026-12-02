@@ -1,25 +1,24 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { describeError } from '@/api/http';
 import { datasetsQuery, scenesQuery, searchQuery } from '@/api/queries';
 import { capabilityMessage, stateLabel } from '@/api/system';
 import { compareUrl, parseId, searchUrl } from '@/app/urls';
 import { springUploads } from '@/app/deployment';
-import { registeredLibraryQuery } from '@/features/scenes/registeredLibrary';
-import { SensorPicker } from '@/features/scenes/SensorPicker';
+import { registeredLibraryQuery, sensorLabel } from '@/features/scenes/registeredLibrary';
 import { AppMark } from '@/components/AppMark';
 import { Icon } from '@/components/Icon';
 import { MoreMenu } from '@/components/MoreMenu';
 import { josa } from '@/lib/edits/labelEdits';
 import { SceneCard, type CardData } from '@/features/scenes/SceneCard';
-import { StorageUsage } from '@/features/scenes/StorageManagement';
 import { SearchIndexStatus } from '@/features/scenes/SearchIndexStatus';
 import { DataOriginBadge } from '@/features/system/DataOriginBadge';
 import { useSystemStatus } from '@/features/system/useSystemStatus';
 import { announce, toast } from '@/stores/toast';
 
 const EXAMPLES = ['rainy night road', 'pedestrians crossing at intersection', 'construction zone with trucks', 'parking lot'];
+const DatasetCatalogPage = lazy(() => import('./DatasetCatalogPage'));
 type SortKey = 'score' | 'name' | 'frames';
 
 interface Pick { datasetId: number; sceneId: number; name: string; sample: string | null }
@@ -41,6 +40,7 @@ export function SceneSearchPage() {
   const datasets = useQuery(datasetsQuery());
   const dataset = datasets.data?.find((d) => d.id === datasetParam);
   const library = useQuery({...registeredLibraryQuery(), enabled: springUploads});
+  const selectedEntry = library.data?.find(entry => entry.id === datasetParam);
   // No dataset in the URL: use the first dataset the server lists (never a hard-coded id).
   useEffect(() => {
     if (datasetParam == null && datasets.data?.[0]) setSp((p) => { p.set('dataset', String(datasets.data[0]!.id)); return p; }, { replace: true });
@@ -169,10 +169,15 @@ export function SceneSearchPage() {
     results = <>{bar('모든 씬', rows.length)}{grid(rows)}</>;
   }
 
+  if (springUploads && sp.get('choose') === 'dataset') {
+    return <Suspense fallback={<div className="page-state" role="status">데이터셋 목록 불러오는 중</div>}>
+      <DatasetCatalogPage returnTo={dataset ? searchUrl(dataset.id, q) : undefined} />
+    </Suspense>;
+  }
   return (
     <div className="app app--lib">
       <header className="toolbar">
-        <div className="tb-left"><AppMark to={searchUrl(datasetId)} /></div>
+        <div className="tb-left"><AppMark to={springUploads ? '/datasets' : searchUrl(datasetId)} /></div>
         <div />
         <div className="tb-right">
           <Link className="btn plain" to="/datasets">데이터 목록</Link>
@@ -186,12 +191,11 @@ export function SceneSearchPage() {
       <main className="library" id="main">
         <div className={picking ? 'lib is-picking' : 'lib'}>
           <section className="lib-hero">
-            {springUploads && <StorageUsage />}
-            {springUploads && (library.data
-              ? <SensorPicker entries={library.data} selected={datasetId} onDeleteSelected={() => { setPicked([]); navigate('/datasets', {replace:true}); }} />
-              : <Link className="btn" to="/datasets">데이터 목록 열기</Link>)}
             <div className="lib-eyebrow">
-              {springUploads ? null
+              {springUploads ? <>
+                {selectedEntry && <strong>{selectedEntry.name} · {sensorLabel[selectedEntry.sensorKind]}</strong>}
+                <button type="button" className="btn sm" onClick={() => setSp(p => { p.set('choose', 'dataset'); return p; })}>데이터셋 변경</button>
+              </>
                 : datasets.isPending ? <span>데이터셋 불러오는 중</span> : datasets.data && datasets.data.length > 0 && (
                 <select className="popup popup--sm" aria-label="데이터셋" value={datasetId ?? ''} onChange={(e) => navigate(searchUrl(Number(e.currentTarget.value)))}>
                   {datasetId == null && <option value="">데이터셋 선택</option>}

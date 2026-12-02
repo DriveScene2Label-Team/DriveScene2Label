@@ -8,6 +8,10 @@ export interface RegisteredDataset {
   sensorKind: SensorKind;
   sceneCount: number;
   frameCount: number;
+  fileCount: number;
+  hasCamera: boolean;
+  hasRadar: boolean;
+  convertedInput: boolean;
   hasLabels: boolean;
   sizeBytes: number | null;
   canDelete: boolean;

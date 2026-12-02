@@ -10,7 +10,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class DatasetLibraryController {
     public record Entry(long id, String name, String version, String sensorKind, long sceneCount,
-                        long frameCount, boolean hasLabels, Long sizeBytes, boolean canDelete) {}
+                        long frameCount, long fileCount, boolean hasCamera, boolean hasRadar,
+                        boolean convertedInput, boolean hasLabels, Long sizeBytes, boolean canDelete) {}
 
     private final JdbcClient jdbc;
     private final UploadUsage accounts;
@@ -31,6 +32,10 @@ public class DatasetLibraryController {
                      WHEN EXISTS(SELECT 1 FROM sensor WHERE dataset_id=d.id AND modality='camera') THEN 'camera'
                      ELSE 'unknown' END) AS sensor_kind,
                    stats.scenes AS scene_count, stats.frames AS frame_count,
+                   (SELECT count(*) FROM sample_data WHERE dataset_id=d.id) AS file_count,
+                   EXISTS(SELECT 1 FROM sensor WHERE dataset_id=d.id AND modality='camera') AS has_camera,
+                   EXISTS(SELECT 1 FROM sensor WHERE dataset_id=d.id AND modality='radar') AS has_radar,
+                   d.input_sensor_kind IS NOT NULL AS converted_input,
                    EXISTS(SELECT 1 FROM gt_annotation WHERE dataset_id=d.id) AS has_labels,
                    u.size_bytes, d.storage_key='uploads' AND :owner<>'internal'
                        AND (u.owner_id IS NULL OR u.owner_id=:owner) AS can_delete
