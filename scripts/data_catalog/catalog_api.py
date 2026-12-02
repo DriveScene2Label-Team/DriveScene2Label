@@ -17,13 +17,16 @@ def datasets():
           (SELECT count(*) FROM data_catalog_asset a WHERE a.dataset_id=d.id) AS file_count,
           (SELECT sum(size_bytes)::bigint FROM data_catalog_archive a WHERE a.dataset_id=d.id) AS total_bytes,
           (SELECT count(*) FROM data_catalog_annotation a WHERE a.dataset_id=d.id) AS annotation_count,
-          (SELECT id FROM data_catalog_asset a WHERE a.dataset_id=d.id AND kind='camera' ORDER BY id LIMIT 1) AS thumbnail_asset
+          (SELECT a.id FROM data_catalog_frame f JOIN data_catalog_asset a ON a.frame_id=f.id AND a.kind='camera'
+           LEFT JOIN data_catalog_sequence s ON s.id=f.sequence_id
+           WHERE f.dataset_id=d.id ORDER BY s.source_id,f.source_id,a.id LIMIT 1) AS thumbnail_asset
           FROM data_catalog_dataset d ORDER BY d.id''').fetchall()
         result=[]
         for row in registered:
             ident=row.pop('id');thumb=row.pop('thumbnail_asset')
             result.append({**row,'id':f'catalog-{ident}','backend':'catalog','thumbnail_url':f'/api/data-catalog/assets/{thumb}' if thumb else None,'browse_url':None})
         for row in conn.execute('''SELECT d.id,d.dataset_key,d.dataset_type,d.source_split,d.selection_description,d.source_url,d.archive_bytes,d.created_at,
+          (SELECT min(f.source_frame_id) FROM camera_frame f WHERE f.dataset_id=d.id) AS first_frame,
           (SELECT count(*) FROM camera_frame f WHERE f.dataset_id=d.id) AS frame_count,
           (SELECT count(*) FROM camera_asset a JOIN camera_frame f ON f.id=a.frame_id WHERE f.dataset_id=d.id) AS file_count,
           (SELECT count(*) FROM camera_annotation_gt a JOIN camera_frame f ON f.id=a.frame_id WHERE f.dataset_id=d.id AND annotation_kind='BOX_3D') AS annotation_count
@@ -33,9 +36,15 @@ def datasets():
                 'source_url':row['source_url'],'license':'CC BY-NC-SA 3.0','license_url':row['source_url'],
                 'modalities':['camera'],'label_types':['BOX_3D','IGNORE_2D'],'status':'READY','created_at':row['created_at'],
                 'frame_count':row['frame_count'],'sequence_count':None,'file_count':row['file_count'],'total_bytes':row['archive_bytes'],
-                'annotation_count':row['annotation_count'],'thumbnail_url':'/api/camera-catalog/images/000049.png',
+                'annotation_count':row['annotation_count'],'thumbnail_url':f'/api/camera-catalog/images/{row["first_frame"]}.png' if row['first_frame'] is not None else None,
                 'browse_url':'/camera-datasets/kitti/frames'})
         for row in conn.execute('''SELECT d.*,
+          (SELECT sd.id FROM (SELECT token FROM scene WHERE dataset_id=d.id ORDER BY name,id LIMIT 1) first_scene
+           JOIN sample sm ON sm.dataset_id=d.id AND sm.scene_token=first_scene.token
+           JOIN sample_data sd ON sd.dataset_id=d.id AND sd.sample_token=sm.token AND sd.is_key_frame
+           JOIN calibrated_sensor cs ON cs.dataset_id=d.id AND cs.token=sd.calibrated_sensor_token
+           JOIN sensor sn ON sn.dataset_id=d.id AND sn.token=cs.sensor_token AND sn.modality='camera'
+           ORDER BY sm.timestamp_us,sm.id,(sn.channel='CAM_FRONT') DESC,sn.channel,sd.id LIMIT 1) AS thumbnail_id,
           (SELECT count(*) FROM scene s WHERE s.dataset_id=d.id) AS sequence_count,
           (SELECT count(*) FROM sample s WHERE s.dataset_id=d.id) AS frame_count,
           (SELECT count(*) FROM sample_data s WHERE s.dataset_id=d.id) AS file_count,
@@ -48,7 +57,7 @@ def datasets():
                 'source_url':'https://www.nuscenes.org/','license':'nuScenes dataset terms','license_url':'https://www.nuscenes.org/terms-of-use',
                 'modalities':row['modalities'] or [],'label_types':['BOX_3D'],'status':'READY','created_at':None,
                 'frame_count':row['frame_count'],'sequence_count':row['sequence_count'],'file_count':row['file_count'],
-                'total_bytes':row['total_bytes'],'annotation_count':row['annotation_count'],'thumbnail_url':None,
+                'total_bytes':row['total_bytes'],'annotation_count':row['annotation_count'],'thumbnail_url':f'/api/sensor-files/{row["thumbnail_id"]}/content' if row['thumbnail_id'] else None,
                 'browse_url':f'/scenes?dataset={row["id"]}'})
     return sorted(result,key=lambda d:d['family'])
 
