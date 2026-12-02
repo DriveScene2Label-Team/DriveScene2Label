@@ -124,13 +124,17 @@ export function SceneCard({ data, picking, picked, onPick }: Props) {
     </>
   );
   return (
-    <article className={picked ? 'card is-picked' : 'card'} ref={ref} data-scene-id={sceneId}>
+    <article className={picking ? (picked ? 'card is-picked' : 'card') : 'card label-entry'} ref={ref} data-scene-id={sceneId}>
       {picking ? (
         <button type="button" className="card-hit" aria-pressed={picked} aria-label={label} onClick={onPick}>{inner}</button>
       ) : (
         <Link className="card-hit" to={href} tabIndex={0} aria-label={`${name} 열기. ${hit ? `${matchSpeech(hit)}. ` : ''}${description}`}>{inner}</Link>
       )}
-      {!picking && springUploads && <DeleteDataButton datasetId={datasetId} sceneId={sceneId} name={name} />}
+      {!picking && <div className="label-entry-actions">
+        <Link className="btn primary sm" to={href+'#labels'} aria-label={name+' 라벨 생성'}>라벨 생성</Link>
+        <small>{nbrSamples != null ? nbrSamples+'프레임' : '선택한 씬'}</small>
+        {springUploads && <DeleteDataButton datasetId={datasetId} sceneId={sceneId} name={name} />}
+      </div>}
     </article>
   );
 }

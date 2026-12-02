@@ -1,5 +1,6 @@
 """Native A2D2 labeling using the same converted nuScenes scene and VESPA runner as rig uploads."""
 import copy
+from contextlib import nullcontext
 import hashlib
 import json
 import logging
@@ -11,6 +12,7 @@ import time
 
 from schemas.auto_label import AutoLabelRequest
 from services.gpu_lock import file_lock
+from services.gpu_gate import GPU_GATE
 from services.vespa_service import VespaError
 
 log = logging.getLogger("uvicorn.error").getChild("catalog_scene")
@@ -21,7 +23,7 @@ def native_scene(service, root, image, request):
     from services.catalog_frame_metrics import box_metrics
     import numpy as np
 
-    def project(points):
+    def project(points, vertices=False):
         # Brown-Conrady projection to the original front-center telecamera PNG.
         xy = np.stack((-points[:,1]/points[:,0], -points[:,2]/points[:,0]),axis=1)
         x,y = xy.T
@@ -31,13 +33,16 @@ def native_scene(service, root, image, request):
         K = np.asarray(camera["CamMatrixOriginal"])
         u = K[0,0]*(x*scale+2*p1*x*y+p2*(r+2*x*x))+K[0,2]
         v = K[1,1]*(y*scale+p1*(r+2*y*y)+2*p2*x*y)+K[1,2]
+        if vertices:
+            return np.stack((u, v), axis=1).tolist()
         x1,x2=np.clip([min(u),max(u)],0,width)
         y1,y2=np.clip([min(v),max(v)],0,height)
         return [float(x1),float(y1),float(x2),float(y2)] if x2>x1 and y2>y1 else None
 
-    sequence = image.parents[2].relative_to(root).as_posix()
+    physical = request.lidar_path is not None
+    sequence = (image.parents[2] if physical else image).relative_to(root).as_posix()
     key = hashlib.sha256(sequence.encode()).hexdigest()
-    cache = service.output_root/"native-a2d2-v1"/str(request.dataset_key)/key
+    cache = service.output_root/("native-a2d2-v1" if physical else "native-photo-v1")/str(request.dataset_key)/key
     cache.mkdir(parents=True,exist_ok=True)
     payload_file = cache/"scene.json"
     started = time.monotonic()
@@ -46,20 +51,24 @@ def native_scene(service, root, image, request):
             with tempfile.TemporaryDirectory(dir=cache) as scratch:
                 work = Path(scratch)
                 env = os.environ.get("UNIDEPTH_PYTHON", str(service.python))
-                log.info("[VESPA_NATIVE_SCENE] dataset=%s sequence=%s stage=kiss_icp event=started",request.dataset_key,sequence)
+                module = "ingest.a2d2" if physical else "ingest.single_photo"
+                command = [env, "-m", module, str(root), str(image), str(work)]
+                if not physical and request.calibration_path:
+                    command.extend(["--calibration", str(root / request.calibration_path)])
+                log.info("[VESPA_NATIVE_SCENE] dataset=%s sequence=%s stage=%s event=started",request.dataset_key,sequence,module)
                 try:
-                    subprocess.run([env,"-m","ingest.a2d2",str(root),str(image),str(work)],check=True,timeout=600,
-                                   cwd=Path(__file__).resolve().parents[1])
+                    with (nullcontext() if physical else GPU_GATE.hold("unidepth_photo")):
+                        subprocess.run(command,check=True,timeout=600,cwd=Path(__file__).resolve().parents[1])
                 except (subprocess.SubprocessError, OSError) as error:
-                    raise VespaError(422,"A2D2_CONVERSION_FAILED","Check front-center calibration, paired scans and synchronized keyframes.") from error
+                    raise VespaError(422,"NATIVE_CONVERSION_FAILED",f"{module} failed to prepare this capture.") from error
                 converted = work/"converted"
                 meta = json.loads((work/"source.json").read_text())
                 scoped = copy.copy(service)
                 scoped.data_root, scoped.version = converted,"v1.0-trainval"
                 conversion_seconds = time.monotonic()-started
                 result = scoped.generate(AutoLabelRequest(scene_name="scene-0001",class_mode=8))
-                if not result.meta.get("use_lidar"):
-                    raise ValueError("Expected physical LiDAR output")
+                if result.meta.get("use_lidar") is not physical:
+                    raise ValueError("VESPA sensor mode does not match the source")
                 def table(t):
                     return json.loads((converted/scoped.version/(t+".json")).read_text())
                 poses = {x["token"]:x for x in table("ego_pose")}
@@ -80,6 +89,7 @@ def native_scene(service, root, image, request):
                     "runId":str(result.run_id),"resultChecksum":result.result_checksum,"keyframes":len(samples),
                     "sweeps":meta["sweeps"], "boxes":sum(len(s["boxes"]) for s in samples.values()),
                     "maxGapSeconds":meta["maxGapSeconds"], "poseSource":meta["pose_source"],
+                    "intrinsicsSource":meta.get("intrinsicsSource","A2D2"),"depthPoints":meta.get("depthPoints"),
                     "conversionSeconds":round(conversion_seconds,3),"elapsedSeconds":round(wall,3),"fps":len(samples)/wall}}
                 temp = work/"result.json"
                 temp.write_text(json.dumps(payload,allow_nan=False))
@@ -102,10 +112,12 @@ def native_scene(service, root, image, request):
             rect=project(corners)
             if rect:
                 labels.append(dict(name=b["detection_name"],score=b["detection_score"],box=rect,worldBox=b,
-                                   footprint=corners[[0,2,6,4],:2].tolist()))
-    response=dict(width=width,height=height,labels=labels,useLidar=True,frameId=request.frame_id,
+                                   projectedCorners=project(corners, vertices=True),footprint=corners[[0,2,6,4],:2].tolist()))
+    response=dict(width=width,height=height,labels=labels,useLidar=physical,frameId=request.frame_id,
+                  boxes3d=sample["boxes"] if sample else [],geometryVersion=2,depthSource="LiDAR" if physical else "UniDepth V2",
+                  coordinateFrame="scene" if physical else "camera-local",velocityMeasured=False,
                   elapsedSeconds=round(time.monotonic()-started,3),scene3d=payload["scene3d"],isKeyframe=bool(sample))
-    if request.boxes_path and sample:
+    if physical and request.boxes_path and sample:
         boxes = (root/request.boxes_path).resolve()
         if not boxes.is_relative_to(root) or boxes.suffix!=".json" or boxes.stat().st_size>8*1024**2:
             raise ValueError("Invalid A2D2 GT document")
@@ -118,6 +130,9 @@ def native_scene(service, root, image, request):
                 if rect:
                     truth.append((names[b["class"]],rect))
         response["evaluation"]=box_metrics(truth,labels,set(names.values()))
+    elif request.boxes_path and request.calibration_path and sample:
+        from services.catalog_frame_metrics import kitti_center_metrics
+        response["evaluation"]=kitti_center_metrics(root/request.calibration_path,root/request.boxes_path,sample["boxes"])
     log.info("[VESPA_NATIVE_SCENE] frame=%s run=%s event=completed keyframes=%s seconds=%s",request.frame_id,
              payload["scene3d"]["runId"],payload["scene3d"]["keyframes"],payload["scene3d"]["elapsedSeconds"])
     return response

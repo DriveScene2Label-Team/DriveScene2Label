@@ -29,6 +29,7 @@ public class CatalogFrameLabelWorker {
             if (result==null || result.path("frameId").asLong(-1)!=work.frameId()
                     || result.path("width").asInt(-1)!=work.width() || result.path("height").asInt(-1)!=work.height()
                     || !result.path("useLidar").isBoolean() || result.path("useLidar").asBoolean()!=(work.lidarPath()!=null)
+                    || result.path("geometryVersion").asInt(-1)!=2 || !result.path("boxes3d").isArray()
                     || !result.path("labels").isArray()) throw new IllegalArgumentException("Unexpected frame result");
             if (jobs.finish(work,"COMPLETED",result,null)) {
                 log.info("[VESPA_FRAME] frame={} attempt={} event=completed labels={} worker_ms={} model_seconds={} scene={} gt_metrics={}",

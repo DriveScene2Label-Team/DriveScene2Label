@@ -26,6 +26,8 @@ public class AutoLabelClient {
   body.put("frame_id",frame.frameId());
   body.put("dataset_key",frame.datasetKey());
   body.put("image_path",frame.imagePath());
+  body.put("cuboids",true);
+  if(frame.calibrationPath()!=null) body.put("calibration_path",frame.calibrationPath());
   if(frame.lidarPath()!=null) body.put("lidar_path",frame.lidarPath());
   if(frame.maskPath()!=null) body.put("mask_path",frame.maskPath());
   if(frame.boxesPath()!=null) body.put("boxes_path",frame.boxesPath());

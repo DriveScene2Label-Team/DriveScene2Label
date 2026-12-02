@@ -41,10 +41,11 @@ interface Props {
   sync?: { on: boolean; set: (on: boolean) => void };
   onResetSplit?: () => void;
   onExitCompare?: () => void;
+  onOpenLabels?: () => void;
 }
 
 /** Display bar on top of the sensor card. */
-export function Hud({ paneId, compareTag, sync, onResetSplit, onExitCompare }: Props) {
+export function Hud({ paneId, compareTag, sync, onResetSplit, onExitCompare, onOpenLabels }: Props) {
   const hidden = useWorkspace((s) => s.panes[paneId].hidden.length);
   const showAll = useWorkspace((s) => s.showAllHidden);
   return (
@@ -67,6 +68,7 @@ export function Hud({ paneId, compareTag, sync, onResetSplit, onExitCompare }: P
       )}
       {onResetSplit && <button type="button" className="hud-btn icon" data-action="reset-split" onClick={onResetSplit} aria-label="화면 비율 초기화" title="화면 비율 초기화"><Icon name="reset" /></button>}
       {onExitCompare && <button type="button" className="hud-btn" onClick={onExitCompare}>비교 닫기</button>}
+      {onOpenLabels && <button type="button" className="btn primary sm" aria-controls="side" onClick={onOpenLabels}>라벨 생성</button>}
     </div>
   );
 }

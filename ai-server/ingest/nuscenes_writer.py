@@ -149,7 +149,7 @@ def write_scene(out_root, version, records, manifest):
             ego_pose.append(_pose_row(pose_token, r.timestamp_us, r.ego_pose @ lidar_from_ego))
             sample_data.append({"token": t, "sample_token": sample_tokens[i], "ego_pose_token": pose_token,
                                 "calibrated_sensor_token": tok("calib", c), "timestamp": int(r.timestamp_us),
-                                "fileformat": "jpg", "is_key_frame": True, "height": int(r.height),
+                                "fileformat": Path(r.jpg_relpath).suffix.lower().lstrip("."), "is_key_frame": True, "height": int(r.height),
                                 "width": int(r.width), "filename": r.jpg_relpath,
                                 "prev": tokens[i - 1] if i else "", "next": tokens[i + 1] if i + 1 < len(recs) else ""})
 
