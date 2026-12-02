@@ -1,4 +1,5 @@
 """Consume camera.depth and camera.convert on one GPU. Run with python -m ingest.camera_worker."""
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import json
@@ -95,24 +96,41 @@ def process_job(job_id, queue, session=None):
 
 def wait_while_connected(connection, future):
     # The pika connection belongs to this thread. GPU and file locks can take minutes.
+    def wake_connection(_):
+        try:
+            connection.add_callback_threadsafe(lambda: None)
+        except pika.exceptions.ConnectionWrongStateError:
+            pass
+
+    future.add_done_callback(wake_connection)
     while not future.done():
         connection.process_data_events(time_limit=0.5)
     return future.result()
 
 
-def receive(channel, queue):
-    method, _, body = channel.basic_get(queue=queue, auto_ack=False)
-    if method is None:
-        return None
-    try:
-        job_id = body.decode("ascii")
-        if not (job_dir(job_id) / "status.json").is_file():
-            raise ValueError("unknown camera job")
-    except (ValueError, UnicodeError):
-        log.warning("Discarding invalid or unknown camera job from %s", queue)
-        channel.basic_reject(delivery_tag=method.delivery_tag, requeue=False)
-        return None
-    return job_id, method.delivery_tag
+class CameraInbox:
+    """Each subscription holds at most one unacknowledged delivery."""
+
+    def __init__(self, channel):
+        self.ready = {CONVERT_QUEUE: deque(), DEPTH_QUEUE: deque()}
+        channel.basic_qos(prefetch_count=1)
+        for queue in self.ready:
+            channel.basic_consume(queue, self.delivered, auto_ack=False)
+
+    def delivered(self, channel, method, properties, body):
+        queue = method.routing_key
+        try:
+            job_id = body.decode("ascii")
+            if not (job_dir(job_id) / "status.json").is_file():
+                raise ValueError("unknown camera job")
+        except (ValueError, UnicodeError):
+            log.warning("Discarding invalid or unknown camera job from %s", queue)
+            channel.basic_reject(delivery_tag=method.delivery_tag, requeue=False)
+            return
+        self.ready[queue].append((job_id, method.delivery_tag))
+
+    def take(self, queue):
+        return self.ready[queue].popleft() if self.ready[queue] else None
 
 
 def finish_delivery(connection, channel, pool, queue, delivery, handler, session=None):
@@ -130,7 +148,7 @@ def depth_batch():
         yield session
 
 
-def consume_depth_batch(connection, channel, pool, first, limit, stopping):
+def consume_depth_batch(connection, channel, pool, first, limit, stopping, inbox):
     batch = depth_batch()
     acquire = pool.submit(batch.__enter__)
     try:
@@ -140,7 +158,8 @@ def consume_depth_batch(connection, channel, pool, first, limit, stopping):
             if index:
                 if stopping.is_set():
                     break
-                delivery = receive(channel, DEPTH_QUEUE)
+                connection.process_data_events(time_limit=0)
+                delivery = inbox.take(DEPTH_QUEUE)
                 if delivery is None:
                     break
             finish_delivery(connection, channel, pool, DEPTH_QUEUE, delivery, process_job, session)
@@ -161,18 +180,24 @@ def convert_with_device_lock(job_id, queue, session):
 def consume(connection, depth_batch_size, stopping):
     channel = connection.channel()
     declare(channel)
-    channel.basic_qos(prefetch_count=1)
+    inbox = CameraInbox(channel)
+    prefer = CONVERT_QUEUE
     with ThreadPoolExecutor(max_workers=1) as pool:
         while connection.is_open and not stopping.is_set():
-            delivery = receive(channel, CONVERT_QUEUE)
-            if delivery is not None:
-                finish_delivery(connection, channel, pool, CONVERT_QUEUE, delivery, convert_with_device_lock)
-                continue
-            delivery = receive(channel, DEPTH_QUEUE)
-            if delivery is not None:
-                consume_depth_batch(connection, channel, pool, delivery, depth_batch_size, stopping)
-            else:
-                connection.sleep(0.5)
+            # A delivery wakes this call immediately. The timeout only bounds shutdown latency.
+            connection.process_data_events(time_limit=0 if any(inbox.ready.values()) else 0.5)
+            other = DEPTH_QUEUE if prefer == CONVERT_QUEUE else CONVERT_QUEUE
+            for queue in (prefer, other):
+                delivery = inbox.take(queue)
+                if delivery is None:
+                    continue
+                if queue == CONVERT_QUEUE:
+                    finish_delivery(connection, channel, pool, queue, delivery, convert_with_device_lock)
+                    prefer = DEPTH_QUEUE
+                else:
+                    consume_depth_batch(connection, channel, pool, delivery, depth_batch_size, stopping, inbox)
+                    prefer = CONVERT_QUEUE
+                break
 
 
 def main():

@@ -20,22 +20,24 @@ public class UploadCleanupWorker {
   this.jdbc=jdbc; this.storage=storage; this.recordings=recordings;
  }
  @Transactional(rollbackFor=Exception.class)
- @Scheduled(fixedDelayString="${uploads.cleanup-interval-ms:30000}")
- public void purgeRecording() throws IOException {
+ @Scheduled(fixedDelayString="${uploads.cleanup-interval-ms:30000}",scheduler="cleanupScheduler")
+ public boolean purgeRecording() throws IOException {
   var path=jdbc.sql("SELECT relative_path FROM recording_archive_cleanup ORDER BY relative_path LIMIT 1 FOR UPDATE SKIP LOCKED")
       .query(String.class).optional();
   if(path.isPresent()) {
    recordings.purge(path.get());
    jdbc.sql("DELETE FROM recording_archive_cleanup WHERE relative_path=:path").param("path",path.get()).update();
   }
+  return path.isPresent();
  }
  @Transactional(rollbackFor=Exception.class)
- @Scheduled(fixedDelayString="${uploads.cleanup-interval-ms:30000}")
- public void purge() throws IOException {
+ @Scheduled(fixedDelayString="${uploads.cleanup-interval-ms:30000}",scheduler="cleanupScheduler")
+ public boolean purge() throws IOException {
   var pending=jdbc.sql("SELECT upload_id FROM upload_archive_cleanup ORDER BY upload_id LIMIT 1 FOR UPDATE SKIP LOCKED")
       .query(UUID.class).optional();
-  if(pending.isEmpty()) return;
+  if(pending.isEmpty()) return false;
   storage.purgeUpload(pending.get());
   jdbc.sql("DELETE FROM upload_archive_cleanup WHERE upload_id=:id").param("id",pending.get()).update();
+  return true;
  }
 }

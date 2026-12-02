@@ -16,7 +16,6 @@ public class AutoLabelRepository {
   return jdbc.sql("SELECT s.id,s.dataset_id,s.token,s.name,d.version,d.storage_key FROM scene s JOIN dataset d ON d.id=s.dataset_id WHERE s.dataset_id=:d ORDER BY s.id")
    .param("d",dataset).query(Target.class).list();
  }
- public List<String> sceneSamples(Target t) { return jdbc.sql("SELECT token FROM sample WHERE dataset_id=:d AND scene_token=:t ORDER BY timestamp_us,token").param("d",t.datasetId()).param("t",t.token()).query(String.class).list(); }
  public Optional<Long> insert(Target t,String key,int mode,String classes,String version,String config,Long sourceJob,String references) {
   return jdbc.sql("""
    INSERT INTO auto_label_job(dataset_id,request_key,target_type,requested_targets,model_version,config_name,model_config,mapping_name,class_names,source_job_id,reference_frames)
@@ -28,7 +27,12 @@ public class AutoLabelRepository {
  public Optional<Existing> findExisting(long dataset,String key) { return jdbc.sql("SELECT id,mapping_name,requested_targets->>0 AS scene_token,source_job_id,reference_frames::text FROM auto_label_job WHERE dataset_id=:d AND request_key=:k").param("d",dataset).param("k",key).query(Existing.class).optional(); }
  public boolean hasReference(long job,String track,String sample) { return jdbc.sql("SELECT EXISTS(SELECT 1 FROM predicted_annotation WHERE job_id=:j AND sample_token=:s AND raw_payload->>'track_id'=:t)").param("j",job).param("s",sample).param("t",track).query(Boolean.class).single(); }
  public Existing existing(long dataset,String key) { return findExisting(dataset,key).orElseThrow(); }
- public void target(long job,long dataset,String token) { jdbc.sql("INSERT INTO auto_label_job_sample(job_id,dataset_id,sample_token) VALUES(:j,:d,:t)").param("j",job).param("d",dataset).param("t",token).update(); }
+ public int attachSceneSamples(long job,Target scene) {
+  return jdbc.sql("""
+   INSERT INTO auto_label_job_sample(job_id,dataset_id,sample_token)
+   SELECT :j,dataset_id,token FROM sample WHERE dataset_id=:d AND scene_token=:t
+   """).param("j",job).param("d",scene.datasetId()).param("t",scene.token()).update();
+ }
  public Optional<Work> claim() {
   if(jdbc.sql("SELECT maintenance FROM deployment_control WHERE id=1 FOR UPDATE").query(Boolean.class).single()) return Optional.empty();
   if(jdbc.sql("SELECT EXISTS(SELECT 1 FROM dataset_search_index WHERE status='RUNNING' AND updated_at>now()-interval '10 minutes')").query(Boolean.class).single()) return Optional.empty();

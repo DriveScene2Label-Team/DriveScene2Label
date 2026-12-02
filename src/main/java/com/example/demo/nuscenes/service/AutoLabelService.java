@@ -60,11 +60,11 @@ public class AutoLabelService {
   enqueue(target,request,"camera-ingest-8:"+target.token(),null,Map.of());
  }
  private Created enqueue(AutoLabelRepository.Target target,CreateRequest request,String requestKey,Long sourceJob,Map<String,String> references) {
-   var samples=repo.sceneSamples(target); if(samples.isEmpty()) throw bad("Scene has no samples");
    var inserted=repo.insert(target,requestKey,request.classMode(),json.writeValueAsString(classes(request.classMode())),modelVersion,
       json.writeValueAsString(Map.of("dataset_version",target.version(),"config_name","configs/vlm/p_final.yaml")),sourceJob,json.writeValueAsString(references));
    if(inserted.isEmpty()) return replay(repo.existing(target.datasetId(),requestKey),target,request,sourceJob,references);
-   long job=inserted.get(); for(String token:samples) repo.target(job,target.datasetId(),token);
+   long job=inserted.get();
+   if(repo.attachSceneSamples(job,target)==0) throw bad("Scene has no samples");
    return new Created(job,"PENDING");
  }
  private Created replay(AutoLabelRepository.Existing old,AutoLabelRepository.Target target,CreateRequest request,Long sourceJob,Map<String,String> references) {
