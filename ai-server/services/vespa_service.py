@@ -158,7 +158,8 @@ class VespaService:
                 path = run(request, run_id, run_dir)
             logger.info("[VESPA_STAGE] job=%s run=%s stage=executor event=completed wall_seconds=%.3f", request.job_id, run_id, time.perf_counter()-run_at)
             validate_at = time.perf_counter()
-            response = self._build_response(request, run_id, path, expected)
+            coverage = set(request.selected_sample_tokens) if self.executor == "local" and request.selected_sample_tokens else expected
+            response = self._build_response(request, run_id, path, coverage)
             logger.info("[VESPA_STAGE] job=%s run=%s stage=result_validation event=completed wall_seconds=%.3f", request.job_id, run_id, time.perf_counter()-validate_at)
             return response
         finally:
@@ -173,6 +174,10 @@ class VespaService:
                        "--output-root", str(run_dir), "--data-root", str(self.data_root), "--dataset-version", self.version]
             if request.job_id is not None:
                 command += ["--job-id", str(request.job_id)]
+            if request.selected_sample_tokens is not None:
+                selection = run_dir / "selected-samples.json"
+                selection.write_text(json.dumps(request.selected_sample_tokens))
+                command += ["--selected-samples", str(selection)]
             if os.environ.get("VESPA_RIGID_ENABLED", "true").lower() == "true":
                 command += ["--rigid"]
             if request.source_artifact_path:
