@@ -80,6 +80,7 @@ class DatasetUploadTests {
    mvc.perform(get("/api/datasets/library")).andExpect(status().isOk())
     .andExpect(jsonPath("$[?(@.id == "+done.datasetId()+")].name").value(org.hamcrest.Matchers.hasItem(filename)))
     .andExpect(jsonPath("$[?(@.id == "+done.datasetId()+")].hasCamera").value(org.hamcrest.Matchers.hasItem(true)))
+    .andExpect(jsonPath("$[?(@.id == "+done.datasetId()+")].thumbnailUrl").value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.matchesPattern("/api/sensor-files/[0-9]+/content"))))
     .andExpect(jsonPath("$[?(@.id == "+done.datasetId()+")].fileCount").value(org.hamcrest.Matchers.hasItem(
       jdbc.sql("SELECT count(*) FROM sample_data WHERE dataset_id=:id").param("id",done.datasetId()).query(Integer.class).single())));
    mvc.perform(get("/api/dataset-uploads/{id}/original",done.datasetId())).andExpect(status().isOk())
@@ -148,6 +149,9 @@ class DatasetUploadTests {
   var data=uploads.upload(new MockMultipartFile("file","camvid.zip","application/zip",zip),upload.toString());
   frameOwners.finishDirect(upload,data.datasetId());
   long frame=jdbc.sql("SELECT id FROM camera_catalog_frame WHERE dataset_id=:d").param("d",data.datasetId()).query(Long.class).single();
+  mvc.perform(get("/api/datasets/library")).andExpect(status().isOk())
+      .andExpect(jsonPath("$[?(@.id == "+data.datasetId()+")].thumbnailUrl").value(
+          org.hamcrest.Matchers.hasItem("/api/datasets/"+data.datasetId()+"/camera-frames/"+frame+"/image")));
   assertThatThrownBy(()->frameLabels.enqueue(data.datasetId(),frame,"other"))
       .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
   assertThat(frameLabels.enqueue(data.datasetId(),frame,"test-owner").status()).isEqualTo("PENDING");
