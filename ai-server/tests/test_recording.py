@@ -58,6 +58,18 @@ def read_back(path):
     return reader.recordings(), counts, timelines, rows
 
 
+def test_export_file_delivery(service, client):
+    token = "59845c38-dba5-4bc3-9a8e-9b57ea68b126"
+    folder = service.output_root / f"1-{token}"
+    folder.mkdir(parents=True)
+    (folder / "scene-0061.rrd").write_bytes(b"RRF2test")
+    url = f"/recordings/files/1/{token}/scene-0061"
+    response = client.get(url, headers={"Range": "bytes=0-3"})
+    assert response.status_code == 206 and response.content == b"RRF2"
+    assert client.get(url.replace("scene-0061", "request.json")).status_code == 404
+    assert client.get(url.replace("/1/", "/2/")).status_code == 404
+
+
 def column(rows, entity, name, index):
     for batch in rows[entity]:
         if name in batch.schema.names and "sample" in batch.schema.names:

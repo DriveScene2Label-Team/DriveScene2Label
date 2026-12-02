@@ -6,9 +6,7 @@ import com.example.demo.nuscenes.dto.RecordingDtos.*;
 import com.example.demo.nuscenes.repository.*;
 import com.example.demo.nuscenes.storage.RecordingFiles;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.*;
-import java.security.MessageDigest;
 import java.util.*;
 import java.util.stream.Collectors;
 import tools.jackson.databind.ObjectMapper;
@@ -68,6 +66,7 @@ public class RecordingService {
   * FAILED(RECORDING_FILE_MISSING) so the reuse index frees it. An unreadable root (e.g. volume not mounted) is not loss.
   */
  boolean fileLost(long id) {
+  if(files.remote()) return false; // An empty local cache after a rollout is expected.
   var row=repo.content(id).orElse(null);
   if(row==null || !"READY".equals(row.status()) || row.relativePath()==null) return false;
   Path root=files.root();
@@ -97,8 +96,9 @@ public class RecordingService {
  public Path content(long id) {
   var row=repo.content(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Recording not found"));
   if(!"READY".equals(row.status())) throw new ResponseStatusException(HttpStatus.CONFLICT,"Recording is not ready");
-  try { return files.resolve(row.relativePath()); }
-  catch(IOException e) {
+  try { return files.read(row.relativePath(),row.sizeBytes(),row.checksum()); }
+  catch(IOException | software.amazon.awssdk.core.exception.SdkException e) {
+   if(files.remote()) throw new CodedError(HttpStatus.SERVICE_UNAVAILABLE,"RECORDING_STORAGE_UNAVAILABLE","Could not retrieve the recording from storage");
    if(fileLost(id)) throw new CodedError(HttpStatus.NOT_FOUND,"RECORDING_FILE_MISSING","Recording file is missing; create the recording again");
    Path root=files.root();
    if(!Files.isDirectory(root) || !Files.isReadable(root)) throw new CodedError(HttpStatus.SERVICE_UNAVAILABLE,"RECORDING_STORAGE_UNAVAILABLE","Recording storage is not readable right now");
@@ -161,13 +161,16 @@ public class RecordingService {
    mapping.add(new SampleMap(i,q.sampleToken(),q.timestampUs(),a.lidarPoints(),q.gt().stream().map(AiGt::id).toList(),q.predictions().stream().map(AiPrediction::id).toList()));
   }
   Path file;
-  try { file=files.resolve(path); } catch(IOException e) { throw new Invalid("RECORDING_FILE_MISSING","Recording file is missing or outside the recording root"); }
-  try { if(Files.size(file)!=r.sizeBytes() || !sha256(file).equals(r.checksum())) throw new Invalid("Recording file size/checksum does not match"); }
+  try { file=files.exported(req,path,r.sizeBytes(),r.checksum()); } catch(IOException e) { throw new Invalid("RECORDING_FILE_MISSING","Recording file is missing or invalid: "+e.getMessage()); }
+  try { if(!files.remote() && (Files.size(file)!=r.sizeBytes() || !RecordingFiles.sha256(file).equals(r.checksum()))) throw new Invalid("Recording file size/checksum does not match"); }
   catch(IOException e) { throw new Invalid("Recording file cannot be read"); }
   var e=r.entities();
   String metadata=json.writeValueAsString(new Metadata(r.applicationId(),r.rerunRecordingId(),r.timeline(),r.timeTimeline(),
    new Entities(e.lidar(),e.ego(),e.gt(),w.jobId()==null?null:e.prediction(),w.compareJobId()==null?null:e.comparison()),mapping));
-  if(repo.ready(w,path,r.sizeBytes(),r.checksum(),r.sdkVersion(),metadata)!=1) throw new IllegalStateException("Recording is no longer running with this execution");
+  if(repo.ready(w,path,r.sizeBytes(),r.checksum(),r.sdkVersion(),metadata)!=1) {
+   if(files.remote() && repo.content(w.id()).filter(row->path.equals(row.relativePath())).isEmpty()) repo.enqueueCleanup(path);
+   throw new IllegalStateException("Recording is no longer running with this execution");
+  }
  }
  public void fail(Work w,String code,String reason) { repo.fail(w,code,reason.length()>300?reason.substring(0,300):reason); }
 
@@ -183,11 +186,4 @@ public class RecordingService {
   return new AiPrediction(p.id(),p.detectionName(),List.of(p.centerX(),p.centerY(),p.centerZ()),List.of(p.sizeW(),p.sizeL(),p.sizeH()),List.of(p.rotationW(),p.rotationX(),p.rotationY(),p.rotationZ()));
  }
  private static boolean blank(String s) { return s==null || s.isBlank(); }
- private static String sha256(Path file) throws IOException {
-  try(InputStream in=Files.newInputStream(file)) {
-   var digest=MessageDigest.getInstance("SHA-256"); byte[] buffer=new byte[1<<16];
-   for(int n;(n=in.read(buffer))>0;) digest.update(buffer,0,n);
-   return HexFormat.of().formatHex(digest.digest());
-  } catch(java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
- }
 }

@@ -19,6 +19,15 @@ public class RecordingClient {
  public AiResponse export(AiRequest request) {
   return client.post().uri("/recordings").contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON).body(request).retrieve().body(AiResponse.class);
  }
+ public void download(AiRequest request, java.nio.file.Path target, long expected) {
+  client.get().uri("/recordings/files/{id}/{token}/{scene}",request.recordingId(),request.executionToken(),request.sceneName())
+   .exchange((sent, input) -> {
+    if(!input.getStatusCode().is2xxSuccessful() || input.getHeaders().getContentLength()!=expected)
+     throw new java.io.IOException("Recording download did not match the export");
+    try(var out=java.nio.file.Files.newOutputStream(target)) { input.getBody().transferTo(out); }
+    return null;
+   });
+ }
  public byte[] blueprint(AiBlueprintRequest request) {
   return client.post().uri("/recordings/blueprints").contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_OCTET_STREAM)
    .body(request).retrieve().body(byte[].class);

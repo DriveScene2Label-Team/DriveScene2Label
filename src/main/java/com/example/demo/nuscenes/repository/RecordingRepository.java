@@ -6,7 +6,10 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class RecordingRepository {
  public record Live(long id,String status) {}
- public record Content(String status,String relativePath) {}
+ public record Content(String status,String relativePath,Long sizeBytes,String checksum) {}
+ public void enqueueCleanup(String path) {
+  jdbc.sql("INSERT INTO recording_archive_cleanup(relative_path) VALUES (:path) ON CONFLICT DO NOTHING").param("path",path).update();
+ }
  private static final String VIEW="""
   SELECT r.id AS recording_id,r.dataset_id,s.id AS scene_id,r.scene_token,s.name AS scene_name,r.job_id,r.compare_job_id,r.status,r.sdk_version,r.export_version,
    CAST(r.metadata AS text) AS metadata,r.size_bytes,r.failure_reason,r.error_code,r.created_at,r.started_at,r.completed_at
@@ -32,7 +35,7 @@ public class RecordingRepository {
  }
  public Optional<Row> find(long id) { return jdbc.sql(VIEW+" WHERE r.id=:id").param("id",id).query(Row.class).optional(); }
  public List<Row> byScene(long dataset,String scene) { return jdbc.sql(VIEW+" WHERE r.dataset_id=:d AND r.scene_token=:s ORDER BY r.created_at DESC,r.id DESC").param("d",dataset).param("s",scene).query(Row.class).list(); }
- public Optional<Content> content(long id) { return jdbc.sql("SELECT status,relative_path FROM scene_recording WHERE id=:id").param("id",id).query(Content.class).optional(); }
+ public Optional<Content> content(long id) { return jdbc.sql("SELECT status,relative_path,size_bytes,checksum FROM scene_recording WHERE id=:id").param("id",id).query(Content.class).optional(); }
  /** Call inside a transaction: row lock is held until commit. */
  public Optional<Work> claim() {
   if(jdbc.sql("SELECT maintenance FROM deployment_control WHERE id=1 FOR SHARE").query(Boolean.class).single()) return Optional.empty();

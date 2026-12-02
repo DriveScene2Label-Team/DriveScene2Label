@@ -315,7 +315,8 @@ class InfrastructureContractTests(unittest.TestCase):
         ecs_env = {item["Name"]: item["Value"] for item in ecs["Environment"]}
         self.assertEqual(ecs_env["AUTO_LABEL_WORKER_ENABLED"], {"Ref": "WorkerEnabled"})
         self.assertEqual(BUILDERS["app"]()["Parameters"]["WorkerEnabled"]["Default"], "false")
-        self.assertEqual(ecs_env["RECORDING_WORKER_ENABLED"], "false")
+        self.assertEqual(ecs_env["RECORDING_WORKER_ENABLED"], {"Ref": "WorkerEnabled"})
+        self.assertEqual(ecs_env["RECORDING_REMOTE_STORAGE"], "true")
 
     def test_camera_clients_use_the_private_endpoint_and_reference_the_token(self):
         foundation = {"DataBucket": "bucket", "AppSecret": "db", "OperationsSecret": "ops", "CameraSecret": "camera-secret-arn"}
