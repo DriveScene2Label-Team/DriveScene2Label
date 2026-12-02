@@ -35,7 +35,7 @@ export async function uploadChunks(file: File, progress: (value: Transfer) => vo
     try { session = (await requestJson<Session>(`/api/dataset-uploads/sessions/${previous}`)).data; }
     catch (error) { if (!isApiError(error) || error.status !== 404) throw error; }
   }
-  if (!session) {
+  if (!session || (session.status === 'FAILED' && session.receivedBytes < session.sizeBytes)) {
     session = (await requestJson<Session>('/api/dataset-uploads/sessions', { method: 'POST', body: { filename: file.name, sizeBytes: file.size } })).data;
     try { localStorage.setItem(storageKey, session.id); } catch { /* In-memory retries still work. */ }
   }

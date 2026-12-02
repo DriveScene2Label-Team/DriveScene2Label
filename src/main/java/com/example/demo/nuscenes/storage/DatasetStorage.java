@@ -21,6 +21,18 @@ public class DatasetStorage {
   this.archives=archives;this.maxExpanded=maxExpanded;
  }
  public Path uploads() { return uploads; }
+ public synchronized void purgeUpload(UUID upload) throws IOException {
+  String key=upload.toString();
+  for(var format:DatasetArchive.Format.values()) {
+   archives.remove(key,format);
+   Files.deleteIfExists(uploads.resolve("archives").resolve(key+format.extension));
+  }
+  Path cached=uploads.resolve("datasets").resolve(key);
+  if(Files.exists(cached)) try(var paths=Files.walk(cached)) {
+   for(Path path:paths.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
+  }
+  Files.deleteIfExists(uploads.resolve("incoming").resolve(key+".zip"));
+ }
  public DatasetFiles files(String storage,String root) throws IOException {
   if("nuscenes".equals(storage) && ".".equals(root)) return original;
   if("uploads".equals(storage)) {

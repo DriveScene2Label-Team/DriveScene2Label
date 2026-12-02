@@ -61,6 +61,38 @@ def test_unsafe_or_oversize_input_never_queued(client, monkeypatch):
     assert client.get(path, headers={"Authorization": "Bearer other"}).status_code == 401
 
 
+def test_lidar_zip_goes_straight_to_conversion_and_keeps_measured_points(client):
+    import cv2
+    import numpy as np
+    from ingest.camera_queue import CONVERT_QUEUE
+    from ingest.camera_worker import process_job
+
+    job = str(uuid4())
+    rig = {"cameras": {"CAM_FRONT": {"K": [[32,0,16],[0,32,12],[0,0,1]], "width": 32,
+           "height": 24, "translation": [0,0,1.5], "rotation": [0.5,-0.5,0.5,-0.5]}},
+           "lidar": {"channel": "LIDAR_TOP"}, "lidar_height_m": 1.5}
+    stamps = [1_000_000 + i * 500_000 for i in range(8)]
+    cloud = np.array([[3,0,0,0.4,1], [6,1,-1,0.8,2]], dtype="<f4")
+    image = cv2.imencode(".jpg", np.zeros((24,32,3), np.uint8))[1].tobytes()
+    source = io.BytesIO()
+    with zipfile.ZipFile(source,"w") as archive:
+        archive.writestr("rig.json", json.dumps(rig))
+        archive.writestr("poses.json", json.dumps([{"timestamp_us": t, "rotation": [1,0,0,0],
+                         "translation": [i,0,0]} for i,t in enumerate(stamps)]))
+        for t in stamps:
+            archive.writestr(f"images/CAM_FRONT/{t}.jpg", image)
+            archive.writestr(f"lidar/{t}.bin", cloud.tobytes())
+    queued = client.put("/jobs/" + job, content=source.getvalue())
+    assert queued.status_code == 202
+    assert queued.json()["stage"] == "convert"
+    process_job(job, CONVERT_QUEUE)
+    result = client.get("/jobs/" + job + "/archive")
+    assert result.status_code == 200
+    with zipfile.ZipFile(io.BytesIO(result.content)) as archive:
+        assert json.loads(archive.read("ingest.json"))["input_kind"] == "lidar_camera"
+        assert len([n for n in archive.namelist() if n.endswith(".bin")]) == 8
+
+
 def test_configured_expanded_limit_applies_before_queueing(client, monkeypatch):
     payload = camera_zip()
     with zipfile.ZipFile(io.BytesIO(payload)) as archive:

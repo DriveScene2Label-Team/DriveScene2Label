@@ -79,6 +79,32 @@ class DatasetUploadTests {
     .andExpect(content().bytes(archive));
   }
  }
+ @Test void deletingOnlySelectedSceneThenDatasetReleasesUsedBytes() throws Exception {
+  byte[] archive=zip(fixture());
+  var file=new MockMultipartFile("file","team.zip","application/zip",archive);
+  long id=json.readTree(mvc.perform(multipart("/api/dataset-uploads").file(file)).andExpect(status().isCreated())
+    .andReturn().getResponse().getContentAsString()).path("datasetId").asLong();
+  long other=json.readTree(mvc.perform(multipart("/api/dataset-uploads").file(file)).andExpect(status().isCreated())
+    .andReturn().getResponse().getContentAsString()).path("datasetId").asLong();
+  long scene=jdbc.sql("SELECT id FROM scene WHERE dataset_id=:id").param("id",id).query(Long.class).single();
+  mvc.perform(get("/api/me/storage")).andExpect(jsonPath("$.usedBytes").value(2*archive.length));
+  mvc.perform(delete("/api/datasets/{id}/scenes/{s}",other,scene)).andExpect(status().isNotFound());
+  mvc.perform(delete("/api/datasets/{id}/scenes/{s}",id,scene)).andExpect(status().isNoContent());
+  mvc.perform(get("/api/datasets/{id}/stats",id)).andExpect(jsonPath("$.scenes").value(0)).andExpect(jsonPath("$.gtBoxes").value(0));
+  mvc.perform(delete("/api/datasets/{id}",id)).andExpect(status().isNoContent());
+  mvc.perform(get("/api/me/storage")).andExpect(jsonPath("$.usedBytes").value(archive.length));
+  mvc.perform(get("/api/datasets/{id}/stats",other)).andExpect(jsonPath("$.scenes").value(1));
+ }
+ @Test void uploadReservationsEnforceEachAccountsLimit() {
+  var accounts=new com.example.demo.nuscenes.service.UploadUsage(jdbc,true,100);
+  var one=accounts.reserve("user:one","test.zip",60,false);
+  assertThatThrownBy(()->accounts.reserve("user:one","test.zip",41,false))
+    .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+  accounts.reserve("user:two","test.zip",100,false);
+  assertThat(accounts.usage("user:one").reservedBytes()).isEqualTo(60);
+  assertThatThrownBy(()->accounts.checkSession(one,"user:two"))
+    .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+ }
  @Test void uploadCatalogMediaAndDownloadOriginal() throws Exception {
   byte[] archive=zip(fixture());
   var large=new MockMultipartFile("file","data.zip","application/zip",archive) {

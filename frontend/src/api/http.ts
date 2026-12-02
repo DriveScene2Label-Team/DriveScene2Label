@@ -147,6 +147,8 @@ export function describeError(e: unknown): string {
   if (e.kind === 'aborted') return '요청이 취소되었어요';
   if (e.code && !/^HTTP_\d+$/.test(e.code) && e.code !== 'INVALID_REQUEST') return e.message;
   switch (e.status) {
+    case 403:
+    case 413: return e.message;
     case 400: return `요청을 확인해 주세요 (${e.message})`;
     case 404: return '대상을 찾을 수 없어요';
     case 409: return `지금 처리할 수 없는 요청이에요 (${e.message})`;

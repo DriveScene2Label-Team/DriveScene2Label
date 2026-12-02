@@ -18,10 +18,22 @@ public class DatasetUploadController {
  private final DatasetUploadService uploads;
  private final DatasetStorage storage;
  private final JdbcClient jdbc;
- public DatasetUploadController(DatasetUploadService uploads,DatasetStorage storage,JdbcClient jdbc) { this.uploads=uploads;this.storage=storage;this.jdbc=jdbc; }
+ private final com.example.demo.nuscenes.service.UploadUsage accounts;
+ public DatasetUploadController(DatasetUploadService uploads,DatasetStorage storage,JdbcClient jdbc,com.example.demo.nuscenes.service.UploadUsage accounts) { this.uploads=uploads;this.storage=storage;this.jdbc=jdbc;this.accounts=accounts; }
  @PostMapping(consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
  @ResponseStatus(HttpStatus.CREATED)
- public DatasetUploadService.Uploaded upload(@RequestParam MultipartFile file) throws IOException { return uploads.upload(file); }
+ public DatasetUploadService.Uploaded upload(@RequestParam MultipartFile file,jakarta.servlet.http.HttpServletRequest request) throws IOException {
+  if(file.isEmpty() || !DatasetArchive.supported(file.getOriginalFilename()) || file.getOriginalFilename().length()>255)
+   throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"올바른 압축 파일을 선택해 주세요.");
+  if(file.getSize()>com.example.demo.nuscenes.storage.UploadArchiveStore.MAX_ARCHIVE_BYTES)
+   throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,"압축 파일은 5GB 이하만 지원합니다.");
+  var id=accounts.reserve(accounts.owner(request),file.getOriginalFilename(),file.getSize(),true);
+  try {
+   var result=uploads.upload(file,id.toString());
+   accounts.finishDirect(id,result.datasetId());
+   return result;
+  } catch(IOException|RuntimeException error) { accounts.failDirect(id); throw error; }
+ }
  @GetMapping("/{datasetId}/original")
  public ResponseEntity<FileSystemResource> original(@PathVariable long datasetId) throws IOException {
   String key=jdbc.sql("SELECT root_relative_path FROM dataset WHERE id=:id AND storage_key='uploads'").param("id",datasetId).query(String.class).optional()

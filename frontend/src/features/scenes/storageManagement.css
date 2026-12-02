@@ -1,0 +1,5 @@
+.storage-usage { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: .4rem 1rem; width: min(100%, 26rem); margin: .9rem 0; font-size: .85rem; }
+.storage-usage progress { grid-column: 1 / -1; width: 100%; height: .5rem; accent-color: #277bea; }
+.storage-usage small { grid-column: 1 / -1; }
+.storage-delete { color: #aa3535; }
+.card > .storage-delete { margin: 0 .75rem .75rem; position: relative; }
