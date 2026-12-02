@@ -8,6 +8,21 @@ from types import SimpleNamespace
 from stage_timing import StageTimer, VESPA_STAGES
 
 
+def bound_ground_window(remove_ground, timer):
+    def run(scene, config, out_dir):
+        # Upstream shifts the entire odd-sized window inward at either end.
+        # It therefore needs 2*M+1 real scans even at the first frame.
+        frame_count = len(scene.frames)
+        requested = config["acc_M"]
+        radius = min(requested, max(0, (frame_count - 1) // 2))
+        if radius != requested:
+            timer.emit("lidar_accumulation", "adjusted", frames=frame_count,
+                       requested_radius=requested, effective_radius=radius)
+            config = dict(config, acc_M=radius)
+        return remove_ground(scene, config, out_dir)
+    return run
+
+
 def main():
     p = argparse.ArgumentParser()
     for name in ("repo", "config", "scene", "output-root", "data-root", "dataset-version"):
@@ -37,6 +52,7 @@ def main():
         from src.labeling.submission import _get_annotation_dict
         from src.labeling.prior_info import get_common_object_infos_sam
     # Install before the rigid module imports these functions. Algorithms/arguments stay unchanged.
+    main_pseudo_vlm.remove_ground = bound_ground_window(main_pseudo_vlm.remove_ground, timer)
     timer.instrument(main_pseudo_vlm, VESPA_STAGES)
     import src.image.grounding_sam as grounding_sam
     import src.image.appearance_embedding as appearance_embedding
