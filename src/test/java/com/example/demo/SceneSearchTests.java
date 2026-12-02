@@ -300,7 +300,8 @@ class SceneSearchTests {
  @Test void unavailableAiReturnsServiceUnavailable() throws Exception {
   int unused;
   try(var socket=new java.net.ServerSocket(0)) { unused=socket.getLocalPort(); }
-  var client=new com.example.demo.nuscenes.client.TextEmbeddingClient("http://127.0.0.1:"+unused,java.time.Duration.ofMillis(200),java.time.Duration.ofMillis(200),java.time.Duration.ofMillis(200));
+  var timeout=java.time.Duration.ofMillis(200);
+  var client=new com.example.demo.nuscenes.client.TextEmbeddingClient("http://127.0.0.1:"+unused,timeout,timeout,timeout,timeout);
   assertThatThrownBy(()->client.embed("road")).isInstanceOfSatisfying(org.springframework.web.server.ResponseStatusException.class,e->assertThat(e.getStatusCode().value()).isEqualTo(503));
  }
  @Test void realHttpDtoAndSceneAggregation() throws Exception {

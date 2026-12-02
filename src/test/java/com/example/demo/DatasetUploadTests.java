@@ -74,6 +74,8 @@ class DatasetUploadTests {
    chunks.part(session.id(),0,new ByteArrayInputStream(archive));chunks.complete(session.id());
    chunks.process(chunks.claim().orElseThrow());
    var done=chunks.status(session.id());assertThat(done.status()).isEqualTo("COMPLETED");assertThat(done.sceneCount()).isEqualTo(1);
+   mvc.perform(get("/api/datasets/library")).andExpect(status().isOk())
+    .andExpect(jsonPath("$[?(@.id == "+done.datasetId()+")].name").value(org.hamcrest.Matchers.hasItem(filename)));
    mvc.perform(get("/api/dataset-uploads/{id}/original",done.datasetId())).andExpect(status().isOk())
     .andExpect(header().string("Content-Disposition","attachment; filename=\"dataset-"+done.datasetId()+".tar.gz\""))
     .andExpect(content().bytes(archive));
