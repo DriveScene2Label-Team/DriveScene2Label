@@ -41,6 +41,8 @@ class DatasetUploadTests {
  }
  @Autowired MockMvc mvc;
  @Autowired JdbcClient jdbc;
+ @Autowired com.example.demo.nuscenes.service.CatalogFrameLabels frameLabels;
+ @Autowired com.example.demo.nuscenes.service.UploadUsage frameOwners;
  @Autowired ObjectMapper json;
  @Autowired com.example.demo.nuscenes.service.ChunkedDatasetUploadService chunks;
  @Autowired com.example.demo.nuscenes.service.DatasetUploadService uploads;
@@ -137,6 +139,24 @@ class DatasetUploadTests {
   }
   assertThatThrownBy(()->uploads.upload(new MockMultipartFile("file","bad.zip","application/zip",zip(Map.of("train/a.png",png)))))
     .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+ }
+ @Test void nativePredictionIsScopedToItsUploaderAndOnlyClaimsOneJobPerFrame() throws Exception {
+  var png=new ByteArrayOutputStream();
+  javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(8,6,java.awt.image.BufferedImage.TYPE_BYTE_GRAY),"PNG",png);
+  var zip=zip(Map.of("train/a.png",png.toByteArray(),"trainannot/a.png",png.toByteArray()));
+  var upload=frameOwners.reserve("test-owner","camvid.zip",zip.length,true);
+  var data=uploads.upload(new MockMultipartFile("file","camvid.zip","application/zip",zip),upload.toString());
+  frameOwners.finishDirect(upload,data.datasetId());
+  long frame=jdbc.sql("SELECT id FROM camera_catalog_frame WHERE dataset_id=:d").param("d",data.datasetId()).query(Long.class).single();
+  assertThatThrownBy(()->frameLabels.enqueue(data.datasetId(),frame,"other"))
+      .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+  assertThat(frameLabels.enqueue(data.datasetId(),frame,"test-owner").status()).isEqualTo("PENDING");
+  assertThat(frameLabels.enqueue(data.datasetId(),frame,"test-owner").status()).isEqualTo("PENDING");
+  var work=frameLabels.claim().orElseThrow();
+  assertThat(work.frameId()).isEqualTo(frame);
+  assertThat(frameLabels.claim()).isEmpty();
+  frameLabels.finish(work,"COMPLETED",json.readTree("{\"labels\":[]}"),null);
+  assertThat(frameLabels.enqueue(data.datasetId(),frame,"test-owner").status()).isEqualTo("COMPLETED");
  }
  @Test void reselectingAFileAfterStagingVolumeLossKeepsItsReservation() throws Exception {
   byte[] archive=zip(fixture());

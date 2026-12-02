@@ -1,5 +1,6 @@
 package com.example.demo.nuscenes.client;
 import com.example.demo.nuscenes.dto.AutoLabelDtos.*;
+import com.example.demo.nuscenes.service.CatalogFrameLabels;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,6 +20,17 @@ public class AutoLabelClient {
   return client.post().uri("/auto-label").contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON)
    .body(new AiRequest(job.sceneName(),Integer.parseInt(job.mappingName().replace("class","")),job.id(),job.executionToken(),job.datasetKey(),job.datasetVersion(),job.sourceArtifactPath(),references(job.referenceFrames())))
    .retrieve().body(AiResponse.class);
+ }
+ public tools.jackson.databind.JsonNode runFrame(CatalogFrameLabels.Work frame) {
+  var body=new java.util.HashMap<String,Object>();
+  body.put("frame_id",frame.frameId());
+  body.put("dataset_key",frame.datasetKey());
+  body.put("image_path",frame.imagePath());
+  if(frame.lidarPath()!=null) body.put("lidar_path",frame.lidarPath());
+  if(frame.maskPath()!=null) body.put("mask_path",frame.maskPath());
+  if(frame.boxesPath()!=null) body.put("boxes_path",frame.boxesPath());
+  return client.post().uri("/auto-label/catalog-frame").contentType(MediaType.APPLICATION_JSON)
+      .body(body).retrieve().body(tools.jackson.databind.JsonNode.class);
  }
  private static java.util.Map<String,String> references(String value) {
   var result=new java.util.HashMap<String,String>();

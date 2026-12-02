@@ -1,0 +1,25 @@
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:14Z", "archive": "CamVid-train-4-masks.zip", "event": "transfer_started", "size_bytes": 851322}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:14Z", "archive": "CamVid-train-4-masks.zip", "event": "transfer_finished", "received_bytes": 851322, "wall_seconds": 1.25}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:18Z", "archive": "CamVid-train-4-masks.zip", "event": "registered", "dataset_id": 1, "wall_seconds": 4.312}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:18Z", "archive": "CamVid-train-4-masks.zip", "event": "verified", "dataset_id": 1, "frames": 4, "files": 8, "sensor": "camera", "labels": true, "index_status": "PENDING", "indexed": 0, "index_target": 4}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:19Z", "archive": "KITTI-training-50-GT.zip", "event": "transfer_started", "size_bytes": 41766287}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:21Z", "archive": "KITTI-training-50-GT.zip", "event": "transfer_finished", "received_bytes": 41766287, "wall_seconds": 2.109}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:24Z", "archive": "KITTI-training-50-GT.zip", "event": "registered", "dataset_id": 2, "wall_seconds": 3.641}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:24Z", "archive": "KITTI-training-50-GT.zip", "event": "verified", "dataset_id": 2, "frames": 50, "files": 150, "sensor": "camera", "labels": true, "index_status": "PENDING", "indexed": 0, "index_target": 50}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:25Z", "archive": "KITTI-training-50-noGT.zip", "event": "transfer_started", "size_bytes": 41690411}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:27Z", "archive": "KITTI-training-50-noGT.zip", "event": "transfer_finished", "received_bytes": 41690411, "wall_seconds": 2.328}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:30Z", "archive": "KITTI-training-50-noGT.zip", "event": "registered", "dataset_id": 3, "wall_seconds": 3.0}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:30Z", "archive": "KITTI-training-50-noGT.zip", "event": "verified", "dataset_id": 3, "frames": 50, "files": 100, "sensor": "camera", "labels": false, "index_status": "PENDING", "indexed": 0, "index_target": 50}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:30Z", "archive": "A2D2-front-8-GT.zip", "event": "transfer_started", "size_bytes": 34910584}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:32Z", "archive": "A2D2-front-8-GT.zip", "event": "transfer_finished", "received_bytes": 34910584, "wall_seconds": 1.938}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:34Z", "archive": "A2D2-front-8-GT.zip", "event": "registered", "dataset_id": 4, "wall_seconds": 1.75}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:34Z", "archive": "A2D2-front-8-GT.zip", "event": "verified", "dataset_id": 4, "frames": 8, "files": 32, "sensor": "lidar", "labels": true, "index_status": "PENDING", "indexed": 0, "index_target": 8}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:34Z", "archive": "A2D2-front-8-noGT.zip", "event": "transfer_started", "size_bytes": 34803655}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:35Z", "archive": "A2D2-front-8-noGT.zip", "event": "transfer_finished", "received_bytes": 34803655, "wall_seconds": 1.187}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:36Z", "archive": "A2D2-front-8-noGT.zip", "event": "registered", "dataset_id": 5, "wall_seconds": 1.11}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:36Z", "archive": "A2D2-front-8-noGT.zip", "event": "verified", "dataset_id": 5, "frames": 8, "files": 24, "sensor": "lidar", "labels": false, "index_status": "PENDING", "indexed": 0, "index_target": 8}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:48:36Z", "archive": "v1.0-mini.tgz", "event": "transfer_started", "size_bytes": 4168148189}
+{"scope": "local_spring", "time_utc": "2026-12-02T16:50:09Z", "archive": "v1.0-mini.tgz", "event": "transfer_finished", "received_bytes": 4168148189, "wall_seconds": 92.297}
+{"scope": "local_spring", "time_utc": "2026-12-02T17:04:39Z", "archive": "v1.0-mini.tgz", "event": "registered", "dataset_id": 6, "wall_seconds": 870.328}
+{"scope": "local_spring", "time_utc": "2026-12-02T17:04:40Z", "archive": "v1.0-mini.tgz", "event": "label_target_verified", "scene_id": 1, "scene_name": "scene-0061"}
+{"scope": "local_spring", "time_utc": "2026-12-02T17:04:40Z", "archive": "v1.0-mini.tgz", "event": "verified", "dataset_id": 6, "frames": 404, "files": 31206, "sensor": "lidar", "labels": true, "index_status": "RUNNING", "indexed": 0, "index_target": 2424}

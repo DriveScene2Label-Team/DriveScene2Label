@@ -1,7 +1,12 @@
 from fastapi import APIRouter, Request
 from schemas.auto_label import AutoLabelRequest, AutoLabelResponse
+from services.catalog_frame import CatalogFrameRequest, label_frame
 
 router = APIRouter(prefix="/auto-label", tags=["auto-label"])
+
+@router.post("/catalog-frame")
+def create_catalog_frame_labels(body: CatalogFrameRequest, request: Request):
+    return label_frame(request.app.state.vespa_service, body)
 
 @router.post("", response_model=AutoLabelResponse,
              responses={409: {"description": "Worker busy"}, 503: {"description": "Not configured"},

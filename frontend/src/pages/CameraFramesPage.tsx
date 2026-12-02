@@ -1,54 +1,145 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, Navigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { getJson } from '@/api/http';
-import { registeredLibraryQuery } from '@/features/scenes/registeredLibrary';
+import { Icon } from '@/components/Icon';
+import { registeredLibraryQuery, sensorLabel } from '@/features/scenes/registeredLibrary';
 import { SearchIndexStatus } from '@/features/scenes/SearchIndexStatus';
-import { PageState } from '@/features/workspace/WorkspaceToolbar';
+import { PageState, WorkspaceToolbar } from '@/features/workspace/WorkspaceToolbar';
+import { PredictionControls, useCatalogPrediction } from '@/features/labeling/CatalogFramePrediction';
+import { useLayout } from '@/stores/layout';
+import { GroundPlane, useNativeGroundTruth } from '@/features/labeling/NativeGroundTruth';
 import '@/styles/datasetCatalog.css';
 
-interface Frame { id: number; imagePath: string; split: string; width: number; height: number; hasMask: boolean; hasBoxes:boolean }
+interface Frame { id: number; imagePath: string; split: string; width: number; height: number; hasMask: boolean; hasBoxes: boolean }
+type Tab = '라벨 생성' | '객체' | '프레임';
+const tabs: Tab[] = ['라벨 생성', '객체', '프레임'];
+const fileName = (path: string) => path.split('/').pop() ?? path;
 
 export default function CameraFramesPage() {
-  const { id } = useParams();
-  const [offset, setOffset] = useState(0);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [opacity, setOpacity] = useState(50);
-  const [term,setTerm]=useState('');
-  const [search,setSearch]=useState('');
+  const {id} = useParams();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const search = params.get('q') ?? '';
+  const [term, setTerm] = useState(search);
+  const [tab, setTab] = useState<Tab>('라벨 생성');
+  const [showGt, setShowGt] = useState(true);
+  const [showPred, setShowPred] = useState(true);
+  const [showClass, setShowClass] = useState(true);
+  const [playing, setPlaying] = useState(false);
+  const hidden = useLayout(s => s.inspectorHidden);
+  const setHidden = useLayout(s => s.setInspectorHidden);
   const library = useQuery(registeredLibraryQuery());
   const entry = library.data?.find(d => d.id === Number(id));
   const base = '/api/datasets/' + id + '/camera-frames';
+  const ordinal = Number(params.get('frame'));
+  const requested = Number.isSafeInteger(ordinal) && ordinal > 0 ? ordinal - 1 : 0;
+  const position = Math.min(requested, Math.max(0, (entry?.frameCount ?? 1) - 1));
+  const offset = search ? 0 : Math.floor(position / 50) * 50;
   const frames = useQuery({queryKey:['camera-frames',id,offset,search], enabled:!!entry,
     queryFn:({signal}) => getJson<Frame[]>(search ? base+'/search?q='+encodeURIComponent(search) : base+'?offset='+offset,signal)});
+  const total = search ? (frames.data?.length ?? 0) : (entry?.frameCount ?? 0);
+  const index = Math.min(position, Math.max(0, total - 1));
+  const frame = frames.data?.[index - offset];
+  const path = frame ? base + '/' + frame.id : null;
+  const lidar = entry?.sensorKind === 'lidar';
+  const bev = lidar && params.get('view') !== 'camera';
+  const truth = useNativeGroundTruth(path, !!frame?.hasBoxes, lidar);
+  const job = useCatalogPrediction(path);
+  const result = job.state?.result;
+  function go(next: number) {
+    setPlaying(false);
+    setParams(current => { const p = new URLSearchParams(current); p.set('frame', String(next + 1)); return p; },{replace:true});
+  }
+  function find(q: string) {
+    setPlaying(false);
+    setParams(q ? {q} : {},{replace:true});
+  }
+  useEffect(() => {setTerm(search);}, [search]);
+  useEffect(() => {
+    if (!playing || !frame) return;
+    const timer = window.setTimeout(() => {
+      if (index + 1 >= total) {setPlaying(false); return;}
+      setParams(current => {const p = new URLSearchParams(current); p.set('frame', String(index + 2)); return p;},{replace:true});
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [playing,frame,index,total,setParams]);
+  function inspect(t: Tab) {setTab(t);setHidden(false);}
   if (library.isError || frames.isError) return <PageState title="프레임을 불러오지 못했어요" actions={<Link to="/datasets">데이터셋 목록</Link>} />;
-  if (library.isSuccess && !entry) return <Navigate replace to="/datasets" />;
-  if (!entry || !frames.data) return <PageState loading />;
-  const current = frames.data.find(f => f.id === selected);
-  function page(next: number) { setSelected(null); setOffset(next); }
-  return <main className="camera-frames">
-    <Link to="/datasets">← 데이터셋 목록</Link><h1>{entry.name}</h1>
-    <p>{entry.frameCount}프레임 · {entry.sensorKind==='lidar'?'카메라 + LiDAR':'카메라'} · {entry.version==='camvid-segnet' ? 'GT 분할 마스크' : entry.hasLabels ? 'GT 박스' : '원본 라벨 없음'}</p>
-    <SearchIndexStatus datasetId={entry.id} catalog />
-    <form onSubmit={e=>{e.preventDefault();page(0);setSearch(term.trim());}}>
-      <input aria-label="이미지 검색어" placeholder="예: street with buildings" maxLength={1000} value={term} onChange={e=>setTerm(e.target.value)} />
-      <button className="btn" type="submit">이미지 검색</button>
-      {search && <button className="btn" type="button" onClick={()=>{setTerm('');setSearch('');page(0);}}>전체 프레임</button>}
-    </form>
-    {search && frames.data.length===0 && <p>검색할 이미지가 없습니다. 위에서 인덱싱 상태를 확인해 주세요.</p>}
-    {current && <section aria-label="선택한 프레임"><h2>{current.imagePath.split('/').pop()}</h2>
-      <div className="camera-frame-preview"><img src={base+'/'+current.id+'/image'} alt="카메라 원본" />
-        {current.hasMask && <img src={base+'/'+current.id+'/overlay'} alt="정답 분할 마스크" style={{opacity:opacity/100}} />}</div>
-      {current.hasMask && <label>마스크 불투명도 <input type="range" min={0} max={100} value={opacity} onChange={e=>setOpacity(Number(e.target.value))} /> {opacity}% · </label>}
-      <a href={base+'/'+current.id+(current.hasMask?'/mask':'/calibration')} target="_blank" rel="noreferrer">{current.hasMask?'원본 마스크':entry.sensorKind==='lidar'?'카메라 메타데이터':'보정값'} 열기</a>
-      {entry.sensorKind==='lidar' && <> · <a href={base+'/'+current.id+'/lidar'}>LiDAR NPZ 받기</a></>}
-      {current.hasBoxes && <> · <a href={base+'/'+current.id+'/boxes'} target="_blank" rel="noreferrer">GT 박스 원본 열기</a></>}
-      <button className="btn" onClick={()=>setSelected(null)}>닫기</button></section>}
-    <div className="camera-frame-grid">{frames.data.map(frame=><button className="card" key={frame.id} onClick={()=>setSelected(frame.id)}>
-      <img loading="lazy" src={base+'/'+frame.id+'/image'} alt="" /><strong>{frame.imagePath.split('/').pop()}</strong>
-      <span>{frame.split} · {frame.width} × {frame.height}</span></button>)}</div>
-    {!search && entry.frameCount > 50 && <nav aria-label="프레임 페이지">
-      <button className="btn" disabled={!offset} onClick={()=>page(offset-50)}>이전</button>
-      <button className="btn" disabled={offset+50>=entry.frameCount} onClick={()=>page(offset+50)}>다음</button></nav>}
-  </main>;
+  if (library.isSuccess && !library.isFetching && !entry) return <Navigate replace to="/datasets" />;
+  if (!entry) return <PageState loading />;
+  const name = frame ? fileName(frame.imagePath) : '';
+  return <div className={'app app--ws native-workspace' + (hidden ? ' insp-hidden' : '')} data-mode="cams">
+    <WorkspaceToolbar title={entry.name} sub={entry.frameCount+'프레임 · '+sensorLabel[entry.sensorKind]}
+      mode={bev?'camlidar':'cams'} modes={lidar?[['cams','카메라'],['camlidar','카메라 + 3D']]:[['cams','카메라']]}
+      onMode={mode=>setParams(current=>{const p=new URLSearchParams(current); p.set('view',mode==='camlidar'?'bev':'camera'); return p;},{replace:true})}
+      backLabel="데이터셋 목록으로" onBack={() => navigate('/datasets')}
+      datasetId={entry.id} originBadge={<span className="origin-badge">{sensorLabel[entry.sensorKind]}</span>} workspaceMenu={false}/>
+    <main className="body" id="main">
+      <section className="stage" aria-label="센서 화면">
+        <div className="hud">
+          {(frame?.hasMask || frame?.hasBoxes) && <button className="hud-tog" aria-pressed={showGt} onClick={()=>setShowGt(!showGt)}>GT</button>}
+          <button className="hud-tog" aria-pressed={showPred} onClick={()=>setShowPred(!showPred)}>예측</button>
+          <button className="hud-tog" aria-pressed={showClass} onClick={()=>setShowClass(!showClass)}>클래스 이름</button>
+          <span className="hud-gap"/><button className="hud-btn" onClick={()=>inspect('라벨 생성')}>라벨 생성</button>
+        </div>
+        <div className="viewport native-viewport">
+          {frame && path ? <figure className="native-image">
+            <svg viewBox={'0 0 '+frame.width+' '+frame.height} role="img" aria-label={name+' 카메라 원본과 라벨'}>
+              <image href={path+'/image'} width={frame.width} height={frame.height}/>
+              {showGt && frame.hasMask && <image href={path+'/overlay'} width={frame.width} height={frame.height} opacity={0.45}/>}
+              {showGt && truth.data?.map((b,i)=>b.box && <g key={i} className="dataset-gt-box">
+                <rect x={b.box[0]} y={b.box[1]} width={b.box[2]-b.box[0]} height={b.box[3]-b.box[1]}/>
+                {showClass && <text x={b.box[0]} y={Math.max(16,b.box[1]-3)}>{b.name}</text>}
+              </g>)}
+              {showPred && result?.labels.map((label,i) => <g key={i}>
+                <rect x={label.box[0]} y={label.box[1]} width={label.box[2]-label.box[0]} height={label.box[3]-label.box[1]}
+                  fill="none" stroke="#49a2ff" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+                {showClass && <text x={label.box[0]+2} y={Math.max(16,label.box[1]-3)} fill="white" stroke="#101a2c" strokeWidth={3}
+                  paintOrder="stroke" fontSize={Math.max(15,frame.width / 70)}>{label.name}</text>}
+              </g>)}
+            </svg><figcaption>{name} · {frame.width} × {frame.height}</figcaption>
+          </figure> : <div className="stage-state" role="status">{frames.isPending?'프레임 불러오는 중…':'검색 결과가 없어요'}</div>}
+          {bev && frame && <GroundPlane truth={showGt ? truth.data??[] : []} predicted={showPred ? result?.labels??[] : []} names={showClass}/>}
+        </div>
+        <div className="tl-bar"><div className="tl">
+          <div className="tl-btns">
+            <button className="tl-btn" aria-label="이전 프레임" disabled={index<=0} onClick={()=>go(index-1)}><Icon name="prev"/></button>
+            <button className="tl-btn tl-play" aria-label={playing?'일시정지':'재생'} disabled={total<2} onClick={()=>{if(!playing && index>=total-1)go(0);setPlaying(!playing);}}><Icon name={playing?'pause':'play'}/></button>
+            <button className="tl-btn" aria-label="다음 프레임" disabled={index+1>=total} onClick={()=>go(index+1)}><Icon name="next"/></button>
+          </div>
+          <input className="native-slider" aria-label="프레임 위치" type="range" min={1} max={Math.max(1,total)}
+            value={index+1} disabled={total<2} onChange={e=>go(Number(e.target.value)-1)}/>
+          <span className="mono">{total?index+1:0} / {total}</span>
+        </div></div>
+      </section>
+      <aside className="inspector" hidden={hidden} aria-label="인스펙터">
+        <div className="seg seg--full insp-tabs" role="group" aria-label="인스펙터 탭">
+          {tabs.map(t=><button key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}{t==='객체' && result && <span className="cnt">{result.labels.length}</span>}</button>)}
+        </div>
+        <div className="insp-panel">
+          {tab==='라벨 생성' && frame && <PredictionControls job={job} name={name} lidar={lidar} version={entry.version}/>}
+          {tab==='객체' && frame && <section className="group"><h3 className="group-title">현재 프레임 객체</h3>
+            {result ? <><p>화면에 표시한 예측 {result.labels.length}개</p><ul>{result.labels.map((l,i)=><li key={i}>{l.name}
+              {lidar ? ' · 3D 예측' : ' · '+(l.score*100).toFixed(0)+'점'}</li>)}</ul></>
+              : <p>이 프레임에 저장된 예측이 없어요.</p>}
+            {frame.hasMask && <a className="link" href={path+'/mask'}>원본 GT 마스크 열기</a>}
+            {frame.hasBoxes && <a className="link" href={path+'/boxes'}>원본 GT 박스 열기</a>}
+            {entry.version!=='camvid-segnet' && <a className="link" href={path+'/calibration'}>{lidar?'카메라 메타데이터':'카메라 보정값'} 열기</a>}
+            {lidar && <a className="link" href={path+'/lidar'}>LiDAR 점군 받기</a>}
+          </section>}
+          {tab==='프레임' && <section className="group"><h3 className="group-title">프레임 탐색</h3>
+            <SearchIndexStatus datasetId={entry.id} catalog/>
+            <form className="native-search" onSubmit={e=>{e.preventDefault();find(term.trim());}}>
+              <input className="popup" aria-label="이미지 검색어" value={term} onChange={e=>setTerm(e.target.value)} maxLength={1000} placeholder="장면 설명으로 검색"/>
+              <button className="btn primary">검색</button>
+            </form>
+            {search && <button className="btn plain" onClick={()=>find('')}>전체 프레임</button>}
+            <div className="native-thumbs">{frames.data?.map((f,i)=><button key={f.id} aria-pressed={f.id===frame?.id}
+              onClick={()=>go(offset+i)}><img loading="lazy" alt="" src={base+'/'+f.id+'/image'}/><span>{fileName(f.imagePath)}</span></button>)}</div>
+          </section>}
+        </div>
+      </aside>
+    </main>
+  </div>;
 }

@@ -28,7 +28,7 @@ public class WorkerNotifications {
     public WorkerNotifications(DataSource db, AutoLabelScheduling schedulers,
             ObjectProvider<ChunkedDatasetUploadWorker> uploads, ObjectProvider<UploadCleanupWorker> cleanup,
             ObjectProvider<AutoLabelWorker> labels, ObjectProvider<DatasetSearchIndexWorker> indexes,
-            ObjectProvider<RecordingWorker> recordings) {
+            ObjectProvider<RecordingWorker> recordings, ObjectProvider<CatalogFrameLabelWorker> frameLabels) {
         this.db = db;
         uploads.ifAvailable(w -> register("upload", schedulers.uploadScheduler(), w::tick));
         cleanup.ifAvailable(w -> {
@@ -37,6 +37,7 @@ public class WorkerNotifications {
             register("recording_cleanup", schedulers.cleanupScheduler(), w::purgeRecording);
         });
         labels.ifAvailable(w -> register("label", schedulers.autoLabelScheduler(), w::runNextJob));
+        frameLabels.ifAvailable(w -> register("frame_label", schedulers.autoLabelScheduler(), w::tick));
         indexes.ifAvailable(w -> register("index", schedulers.indexScheduler(), w::tick));
         recordings.ifAvailable(w -> register("recording", schedulers.recordingScheduler(), w::runNextRecording));
     }

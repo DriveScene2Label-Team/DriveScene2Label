@@ -1,0 +1,27 @@
+{
+  "scope": "seoul_gpu",
+  "capabilities": {
+    "clip": "READY",
+    "vespa": "UNAVAILABLE",
+    "recording": "UNAVAILABLE"
+  },
+  "text_embedding": {
+    "model": "ViT-L-14-quickgelu/openai",
+    "actual_dimensions": 768,
+    "norm": 1.0,
+    "request_seconds": 0.179
+  },
+  "provisioned_nuscenes_seed": false,
+  "checked_utc": "2026-12-02T16:49:56.220574+00:00",
+  "queue_snapshot": [
+    "name\tconsumers\tmessages_ready\tmessages_unacknowledged",
+    "camera.convert\t1\t0\t0",
+    "camera.depth\t1\t0\t0"
+  ],
+  "capabilities_scope": "default data root without a seeded dataset",
+  "verified_public_mini_capabilities": {
+    "clip": "READY",
+    "vespa": "CONFIGURED",
+    "recording": "READY"
+  }
+}
