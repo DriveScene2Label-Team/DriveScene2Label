@@ -15,16 +15,17 @@ from threading import Lock
 import boto3
 from boto3.s3.transfer import TransferConfig
 from botocore.config import Config
+from botocore.exceptions import ClientError
 
 MAX_ARCHIVE_BYTES = 5_000_000_000
 logger = logging.getLogger("uvicorn.error").getChild("dataset_cache")
+_restore_lock = Lock()  # CLIP, VESPA and recording share the same published directories.
 
 class UploadedDatasetCache:
     def __init__(self):
         self.root = Path(os.environ.get("UPLOAD_ROOT", "/uploads")).resolve()
         self.bucket = os.environ.get("UPLOAD_S3_BUCKET", "").strip()
         self.max_expanded = int(os.environ.get("UPLOAD_MAX_EXPANDED_BYTES", str(8 * 1024 ** 3)))
-        self.lock = Lock()
         self.client = None
 
     def ensure(self, key):
@@ -39,7 +40,7 @@ class UploadedDatasetCache:
             return target
         if not self.bucket:
             return target  # Local Compose shares the upload volume; configured() reports missing files.
-        with self.lock:
+        with _restore_lock:
             if target.is_dir():
                 logger.info("[CACHE] upload=%s event=hit_after_wait", key)
                 return target
@@ -50,7 +51,10 @@ class UploadedDatasetCache:
             object_key = f"uploads/{key}.zip"
             try:
                 response = self.client.get_object(Bucket=self.bucket, Key=object_key)
-            except self.client.exceptions.NoSuchKey:
+            except ClientError as error:
+                # S3 masks an absent object as 403 for GetObject-only task roles.
+                if error.response["Error"]["Code"] not in {"NoSuchKey", "AccessDenied", "403", "404"}:
+                    raise
                 object_key = f"uploads/{key}.tar.gz"
                 response = self.client.get_object(Bucket=self.bucket, Key=object_key)
             response["Body"].close()

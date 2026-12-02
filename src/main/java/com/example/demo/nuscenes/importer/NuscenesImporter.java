@@ -107,6 +107,15 @@ public class NuscenesImporter {
    if (links.size() == 500) { insertAttributeLinks(links); links.clear(); }
   }
   if (!links.isEmpty()) insertAttributeLinks(links);
+  // Camera-only conversions also contain a virtual LiDAR channel.
+  var manifest = files.root().resolve("ingest.json");
+  if ("uploads".equals(storage) && Files.isRegularFile(manifest) && Files.size(manifest)<=1024*1024) {
+   String kind = mapper.readTree(Files.readAllBytes(files.resolve("ingest.json"))).path("input_kind").asText();
+   if ("camera_only".equals(kind) || "lidar_camera".equals(kind)) {
+    jdbc.update("UPDATE dataset SET input_sensor_kind=:kind WHERE id=:id",
+        Map.of("kind", "camera_only".equals(kind) ? "camera" : "lidar", "id", datasetId));
+   }
+  }
   recordProvenance(datasetId, checksum,dataOrigin);
   log.info("nuScenes import complete: dataset={}, skipped map links outside this subset={}", datasetId, skipped);
   return new ImportResult(datasetId, counts, skipped);

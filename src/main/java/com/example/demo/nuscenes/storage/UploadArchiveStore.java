@@ -13,7 +13,7 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3ClientBuilder;
-import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.core.interceptor.ExecutionInterceptor;
 import software.amazon.awssdk.retries.StandardRetryStrategy;
 
@@ -99,7 +99,9 @@ public class UploadArchiveStore implements AutoCloseable {
    Files.move(staging,target);
    log.info("[CACHE] upload={} stage=s3_download event=completed bytes={} wall_ms={}",key,total,(System.nanoTime()-started)/1_000_000);
    return;
-  } catch(NoSuchKeyException missing) { if(format==DatasetArchive.Format.TGZ) throw missing; }
+  } catch(S3Exception missing) {
+   if(format==DatasetArchive.Format.TGZ || (missing.statusCode()!=403 && missing.statusCode()!=404)) throw missing;
+  }
   } }catch(IOException|RuntimeException error) {
    log.warn("[S3_TRANSFER] stage=archive_fetch key={} result=failed error={}",key,error.getClass().getSimpleName());throw error;
   }finally { Files.deleteIfExists(staging); }

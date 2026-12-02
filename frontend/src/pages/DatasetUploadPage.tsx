@@ -7,7 +7,7 @@ import { springUploads } from '@/app/deployment';
 import { StorageUsage } from '@/features/scenes/StorageManagement';
 
 export default function DatasetUploadPage() {
-  const listPath = springUploads ? '/scenes' : '/datasets';
+  const listPath = '/datasets';
   return <div className="app app--lib">
     <header className="toolbar">
       <div className="tb-left"><AppMark to={listPath} label="DriveScene2Label 데이터 목록" /></div>

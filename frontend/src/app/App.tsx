@@ -35,14 +35,14 @@ function LegacyLabelRoute() {
 const loading = <div className="page-state" role="status"><span className="spinner" aria-hidden="true" /></div>;
 
 const router = createBrowserRouter([{ element: <RouteServices />, errorElement: <RouteErrorPage />, children: [
-  { path: '/', element: <Navigate to="/scenes" replace /> },
+  { path: '/', element: <Navigate to={springUploads ? '/datasets' : '/scenes'} replace /> },
   { path: '/scenes', element: <SceneSearchPage /> },
   { path: '/scenes/:sceneId', element: <Suspense fallback={loading}><SceneWorkspacePage /></Suspense> },
   { path: '/compare', element: <Suspense fallback={loading}><SceneComparePage /></Suspense> },
   { path: '/uploads', element: <Suspense fallback={loading}><DatasetUploadPage /></Suspense> },
   { path: '/labels', element: <Suspense fallback={loading}><LegacyLabelRoute /></Suspense> },
   { path: '/label-files', element: <Suspense fallback={loading}><LabelEditorPage /></Suspense> },
-  { path: '/datasets', element: springUploads ? <Navigate to="/scenes" replace /> : <Suspense fallback={loading}><DatasetCatalogPage /></Suspense> },
+  { path: '/datasets', element: <Suspense fallback={loading}><DatasetCatalogPage /></Suspense> },
   { path: '/datasets/:catalogId', element: springUploads ? <Navigate to="/scenes" replace /> : <Suspense fallback={loading}><DatasetDetailPage /></Suspense> },
   { path: '/camera-datasets', element: <Navigate to="/datasets" replace /> },
   { path: '/camera-datasets/kitti/frames', element: <Suspense fallback={loading}><CameraDatasetPage /></Suspense> },
