@@ -1,0 +1,44 @@
+{
+  "scope": "isolated Seoul L4, one independent camera frame per dataset",
+  "depth": "UniDepth V2",
+  "use_lidar": false,
+  "model": "VESPA 8class",
+  "results": [
+    {
+      "frame_id": 1,
+      "dataset": "CamVid",
+      "projected_boxes": 4,
+      "full_3d_boxes": 4,
+      "runId": "ba5ec9c1-b8e7-4b48-a0c2-cf6248c0ba6b",
+      "resultChecksum": "eaa5e9fd57222faa595261926fda2ebb37a56fcacaa3cc9da6793ccc0b348a1d",
+      "keyframes": 1,
+      "sweeps": 1,
+      "boxes": 4,
+      "maxGapSeconds": 0,
+      "poseSource": "single-frame-local",
+      "intrinsicsSource": "unidepth-estimated",
+      "depthPoints": 31197,
+      "conversionSeconds": 9.581,
+      "elapsedSeconds": 24.823,
+      "fps": 0.04028465045222211
+    },
+    {
+      "frame_id": 21,
+      "dataset": "KITTI GT",
+      "projected_boxes": 4,
+      "full_3d_boxes": 4,
+      "runId": "2e1261f5-fb65-4467-afc2-8b5810b7946b",
+      "resultChecksum": "1fda48c7e20a130cb316110424a783f4690fb66e2acc158ffc20e992f1a725d7",
+      "keyframes": 1,
+      "sweeps": 1,
+      "boxes": 4,
+      "maxGapSeconds": 0,
+      "poseSource": "single-frame-local",
+      "intrinsicsSource": "kitti-P2",
+      "depthPoints": 106862,
+      "conversionSeconds": 9.781,
+      "elapsedSeconds": 24.221,
+      "fps": 0.04128620525048864
+    }
+  ]
+}
