@@ -33,8 +33,9 @@ public class CatalogFrameLabelWorker {
             log.info("[VESPA_FRAME] frame={} event=completed labels={}",work.frameId(),result.path("labels").size());
         } catch (RestClientException | IllegalArgumentException e) {
             String code=e instanceof RestClientException ? AiErrors.code(e) : "RESULT_VALIDATION_FAILED";
-            jobs.finish(work,"GPU_BUSY".equals(code) ? "PENDING" : "FAILED",null,code);
-            log.warn("[VESPA_FRAME] frame={} event={} code={}",work.frameId(),"GPU_BUSY".equals(code)?"deferred":"failed",code);
+            boolean retry = "GPU_BUSY".equals(code) || "VESPA_BUSY".equals(code);
+            jobs.finish(work,retry ? "PENDING" : "FAILED",null,code);
+            log.warn("[VESPA_FRAME] frame={} event={} code={}",work.frameId(),retry?"deferred":"failed",code);
         }
         return true;
     }

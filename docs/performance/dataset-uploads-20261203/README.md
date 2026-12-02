@@ -52,4 +52,12 @@ python scripts/record_experiment_search.py search.jsonl --port 18468 --expected 
 
 서울 GPU에서 먼저 실행한 격리 실험의 scene-0061은 원본의 39개 샘플 토큰과 결과 토큰이 모두 일치했고 3D 박스 1,306개가 생성됐다. [결과 검증과 클래스별 수량](seoul-scene-0061-artifact.json) · [운영 scene-0061](https://ds-1232020f3ead418195dd7bf737644735.ecs.ap-northeast-2.on.aws/scenes/26?dataset=13&view=split)
 
-네이티브 프레임에는 기존 VESPA의 Grounding DINO와 SAM을 사용한다. 선택한 카메라 이미지 한 장에서 객체별 마스크를 구하고 외접 2D 박스를 저장한다. A2D2는 제공된 LiDAR 픽셀 투영 좌표로 마스크 안의 거리 중앙값과 점 개수를 계산한다. 이 프레임 경로에는 차량 궤적과 월드 좌표 3D 박스가 없다. 시간순 센서 ZIP과 nuScenes 씬은 기존 3D VESPA 경로를 사용한다.
+| 평가 대상 | 추론 단계 소요 시간 | 처리 속도 | GT / 정탐 / 오탐 / 미검출 | 정밀도 / 재현율 | 위치·속도 오차 |
+|---|---:|---:|---:|---:|---|
+| 서울 L4 격리 실험 · scene-0061 | 1,321.07초 | 0.0295 프레임/초 | 2,940 / 904 / 381 / 2,036 | 70.35% / 30.75% | 중심 0.419 m · 속도 벡터 0.518 m/s |
+
+첫 모델 단계 시작에서 마지막 단계 종료까지 측정했다. 같은 프레임·클래스에서 BEV 중심 거리 2 m 이내인 쌍을 가까운 순서대로 한 번씩 매칭했다. 반경 50 m 안의 예측 1,285개를 평가했고, GT는 해당 범위에서 실제 LiDAR 점이 한 개 이상인 박스다. 미검출률은 69.25%다. 속도 GT를 계산할 수 있었던 정탐 902개의 GT 평균 속력은 0.788 m/s였다. [클래스별 실측 로그](seoul-scene-0061-gt.json) · [평가 코드](../../../scripts/measure_nuscenes_label_run.py)
+
+네이티브 작업창은 nuScenes와 같은 툴바·타임라인·인스펙터를 쓴다. CamVid와 KITTI Object는 선택한 한 장의 Grounding DINO + SAM 예측을 저장한다. CamVid는 자동차·보행자의 클래스별 픽셀 IoU에서 미분류 픽셀을 제외한다. KITTI는 자동차·보행자·트럭의 2D 박스를 IoU 0.5에서 일대일 매칭한다. A2D2 전방 데이터는 실제 스캔과 촬영 시각으로 KISS-ICP를 실행하고 변환된 씬에서 VESPA 8class를 실행한다. 키프레임의 월드 좌표 박스를 원본 카메라와 평면도에 투영한다. 8개 스캔 간격은 최대 8.434초로, 표본의 차량 궤적 정확도는 별도 검증이 필요하다.
+
+보정값과 연속 촬영 시각을 포함한 카메라 전용 센서 ZIP은 UniDepth V2와 DROID-SLAM으로 변환하고 VESPA에 `acc_M=2`, `use_lidar=false`를 적용한다. CamVid 정지 이미지 4장과 KITTI Object 개별 프레임에는 연속 주행 시각 정보가 없다.

@@ -91,7 +91,7 @@ jobs:
         run: |
           python3 -m venv /tmp/ai-contract-tests
           /tmp/ai-contract-tests/bin/pip install -r ai-server/requirements-contract-test.txt
-          /tmp/ai-contract-tests/bin/python -m pytest -q ai-server/tests/test_uploaded_datasets.py ai-server/tests/test_rigid_cache.py ai-server/tests/test_gpu_health.py ai-server/tests/test_stage_timing.py
+          /tmp/ai-contract-tests/bin/python -m pytest -q ai-server/tests/test_uploaded_datasets.py ai-server/tests/test_rigid_cache.py ai-server/tests/test_gpu_health.py ai-server/tests/test_stage_timing.py ai-server/tests/test_catalog_frame.py
           /tmp/ai-contract-tests/bin/pip install -r scripts/data_catalog/requirements.txt
           /tmp/ai-contract-tests/bin/pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
           /tmp/ai-contract-tests/bin/pip install rerun-sdk==0.38.1

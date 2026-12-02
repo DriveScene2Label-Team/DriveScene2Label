@@ -4,42 +4,14 @@ import json
 import os
 from pathlib import Path
 import sys
-import zipfile
-
-
-def projected_ranges(path, shape):
-    import numpy as np
-    arrays = []
-    with zipfile.ZipFile(path) as archive:
-        for name in ("row.npy", "col.npy", "distance.npy"):
-            entry = archive.getinfo(name)
-            if entry.file_size > 16 * 1024**2:
-                raise ValueError("LiDAR array exceeds the frame size limit")
-            with archive.open(entry) as stream:
-                version = np.lib.format.read_magic(stream)
-                if version not in ((1, 0), (2, 0)):
-                    raise ValueError("Unsupported LiDAR array version")
-                reader = np.lib.format.read_array_header_1_0 if version == (1, 0) else np.lib.format.read_array_header_2_0
-                dimensions, _, dtype = reader(stream)
-                if (len(dimensions) != 1 or dimensions[0] < 0 or dtype.kind not in "iuf"
-                        or dimensions[0] * dtype.itemsize != entry.file_size - stream.tell()):
-                    raise ValueError("Invalid projected LiDAR array")
-                arrays.append(np.frombuffer(stream.read(), dtype=dtype))
-    row, col, distance = arrays
-    if row.ndim != 1 or row.shape != col.shape or row.shape != distance.shape:
-        raise ValueError("Invalid A2D2 projected point arrays")
-    # A2D2's supplied pixel coordinates refer to the original, distorted image.
-    row, col = np.floor(row + 0.5), np.floor(col + 0.5)
-    valid = ((row >= 0) & (row < shape[0]) & (col >= 0) & (col < shape[1])
-             & np.isfinite(distance) & (distance > 0))
-    return row[valid].astype(int), col[valid].astype(int), distance[valid]
+import time
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("repo", "image", "output"):
         parser.add_argument("--" + key, type=Path, required=True)
-    parser.add_argument("--lidar", type=Path)
+    parser.add_argument("--gt", type=Path)
     args = parser.parse_args()
 
     import cv2
@@ -63,11 +35,15 @@ def main():
         if image.format != "PNG" or image.width * image.height > 16_000_000:
             raise ValueError("Unsupported native frame")
         bgr = cv2.cvtColor(np.asarray(image.convert("RGB")), cv2.COLOR_RGB2BGR)
-    ranges = projected_ranges(args.lidar, bgr.shape) if args.lidar else None
+    started = time.monotonic()
     with torch.inference_mode():
         detector = grounding_sam._VlmDetectorSingleton.get_model_instance(config["detector"])
         sam, processor = grounding_sam._SamSegmentatorSingleton.get_model_instance(config["segmentator"])
+        torch.cuda.synchronize()
+        ready = time.monotonic()
         masks = grounding_sam._predict_image(bgr, detector, sam, processor, config)
+    torch.cuda.synchronize()
+    inferred = time.monotonic()
     labels = []
     for prediction in masks:
         mask = np.asarray(prediction.mask, dtype=bool)
@@ -77,14 +53,12 @@ def main():
         label = {"name": prediction.label, "score": float(prediction.score),
                  "box": [int(cols.min()), int(rows.min()), int(cols.max()) + 1, int(rows.max()) + 1],
                  "maskPixels": int(rows.size)}
-        if ranges is not None:
-            row, col, distance = ranges
-            selected = distance[mask[row, col]]
-            label.update(lidarPoints=int(selected.size),
-                         medianRangeM=round(float(np.median(selected)), 3) if selected.size else None)
         labels.append(label)
     result = {"width": bgr.shape[1], "height": bgr.shape[0], "labels": labels,
-              "useLidar": ranges is not None, "detector": config["detector"], "segmentator": config["segmentator"]}
+              "useLidar": False, "modelLoadSeconds":ready-started, "inferenceSeconds":inferred-ready, "detector": config["detector"], "segmentator": config["segmentator"]}
+    if args.gt:
+        from catalog_frame_metrics import score_frame
+        result["evaluation"] = score_frame(args.gt,labels,masks,bgr.shape[:2])
     args.output.write_text(json.dumps(result, allow_nan=False), encoding="utf-8")
 
 

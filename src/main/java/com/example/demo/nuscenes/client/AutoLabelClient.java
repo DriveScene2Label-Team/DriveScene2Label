@@ -27,6 +27,8 @@ public class AutoLabelClient {
   body.put("dataset_key",frame.datasetKey());
   body.put("image_path",frame.imagePath());
   if(frame.lidarPath()!=null) body.put("lidar_path",frame.lidarPath());
+  if(frame.maskPath()!=null) body.put("mask_path",frame.maskPath());
+  if(frame.boxesPath()!=null) body.put("boxes_path",frame.boxesPath());
   return client.post().uri("/auto-label/catalog-frame").contentType(MediaType.APPLICATION_JSON)
       .body(body).retrieve().body(tools.jackson.databind.JsonNode.class);
  }

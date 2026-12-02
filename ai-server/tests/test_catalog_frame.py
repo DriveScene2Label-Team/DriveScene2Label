@@ -2,8 +2,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
 import json
+import sys
 import pytest
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from services.catalog_frame import CatalogFrameRequest, asset, label_frame
 from services.vespa_service import VespaError
 
@@ -24,6 +26,11 @@ def test_frame_runs_only_registered_sensors_and_preserves_empty_results(tmp_path
                                lidar_path="scan.npz" if use_lidar else None)
     service = SimpleNamespace(executor="local", uploaded_datasets=SimpleNamespace(ensure=lambda key: tmp_path),
                               python=Path("python"), repo=tmp_path)
+    if use_lidar:
+        def scene(service, root, image, request):
+            assert root == tmp_path and image.name == "image.png" and request.lidar_path == "scan.npz"
+            return {"frameId":17,"labels":[],"useLidar":True}
+        monkeypatch.setattr("services.catalog_frame.native_scene",scene)
     def run(args, **kwargs):
         assert ("--lidar" in args) == use_lidar
         Path(args[args.index("--output") + 1]).write_text(json.dumps({"labels": [],"useLidar": use_lidar}))

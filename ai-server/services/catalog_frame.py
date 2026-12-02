@@ -8,6 +8,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 from services.gpu_gate import GPU_GATE
+from services.gpu_gate import GpuBusy
+from services.catalog_scene import native_scene
 from services.vespa_service import VespaError
 
 
@@ -16,6 +18,8 @@ class CatalogFrameRequest(BaseModel):
     frame_id: int = Field(gt=0)
     image_path: str = Field(min_length=1, max_length=1024)
     lidar_path: str | None = Field(default=None, max_length=1024)
+    mask_path: str | None = Field(default=None, max_length=1024)
+    boxes_path: str | None = Field(default=None, max_length=1024)
 
 
 def asset(root, relative, suffix):
@@ -29,10 +33,19 @@ def label_frame(service, request):
     if service.executor != "local":
         raise VespaError(503, "VESPA_FRAME_LOCAL_REQUIRED", "Native frames require the local GPU executor")
     root = service.uploaded_datasets.ensure(str(request.dataset_key)).resolve()
-    args = [str(service.python), str(Path(__file__).with_name("catalog_frame_runner.py")),
-            "--repo", str(service.repo), "--image", asset(root, request.image_path, ".png")]
+    image = asset(root, request.image_path, ".png")
     if request.lidar_path is not None:
-        args.extend(["--lidar", asset(root, request.lidar_path, ".npz")])
+        asset(root, request.lidar_path, ".npz")
+        try:
+            return native_scene(service, root, Path(image), request)
+        except TimeoutError as error:
+            raise GpuBusy() from error
+    args = [str(service.python), str(Path(__file__).with_name("catalog_frame_runner.py")),
+            "--repo", str(service.repo), "--image", image]
+    if request.mask_path:
+        args.extend(["--gt",asset(root,request.mask_path,".png")])
+    elif request.boxes_path:
+        args.extend(["--gt",asset(root,request.boxes_path,".txt")])
     logger = logging.getLogger("uvicorn.error").getChild("catalog_frame")
     with GPU_GATE.hold("vespa_frame"), TemporaryDirectory() as folder:
         output = Path(folder) / "result.json"

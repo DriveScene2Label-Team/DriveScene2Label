@@ -14,7 +14,7 @@ import tools.jackson.databind.ObjectMapper;
 public class CatalogFrameLabels {
     public record State(long frameId, String status, String errorCode, JsonNode result) {}
     public record Work(long frameId, UUID token, String datasetKey, String imagePath, String lidarPath,
-                       int width, int height) {}
+                       int width, int height, String maskPath, String boxesPath) {}
     private final JdbcClient db;
     private final ObjectMapper json;
 
@@ -50,15 +50,16 @@ public class CatalogFrameLabels {
     public Optional<Work> claim() {
         return db.sql("""
             WITH next AS (
-              SELECT j.frame_id, d.root_relative_path, f.image_path, f.lidar_path, f.width, f.height
+              SELECT j.frame_id, d.root_relative_path, f.image_path, f.lidar_path, f.width, f.height, f.mask_path, f.boxes_path
               FROM catalog_frame_label j JOIN camera_catalog_frame f ON f.id=j.frame_id JOIN dataset d ON d.id=f.dataset_id
               WHERE d.deletion_requested_at IS NULL AND NOT (SELECT maintenance FROM deployment_control WHERE id=1)
-                AND ((j.status='PENDING' AND j.ready_at<=now()) OR (j.status='RUNNING' AND j.claimed_at<now()-interval '10 minutes'))
+                AND ((j.status='PENDING' AND j.ready_at<=now()) OR (j.status='RUNNING' AND j.claimed_at<now()-
+                     CASE WHEN f.lidar_path IS NULL THEN interval '10 minutes' ELSE interval '3 hours' END))
               ORDER BY j.ready_at,j.frame_id LIMIT 1 FOR UPDATE OF j SKIP LOCKED
             )
             UPDATE catalog_frame_label j SET status='RUNNING',claimed_at=now(),execution_token=:token
             FROM next WHERE j.frame_id=next.frame_id RETURNING j.frame_id,j.execution_token AS token,
-            next.root_relative_path AS dataset_key,next.image_path,next.lidar_path,next.width,next.height
+            next.root_relative_path AS dataset_key,next.image_path,next.lidar_path,next.width,next.height,next.mask_path,next.boxes_path
             """).param("token",UUID.randomUUID()).query(Work.class).optional();
     }
 

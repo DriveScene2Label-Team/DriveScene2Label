@@ -1,0 +1,123 @@
+"""Native A2D2 labeling using the same converted nuScenes scene and VESPA runner as rig uploads."""
+import copy
+import hashlib
+import json
+import logging
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+
+from schemas.auto_label import AutoLabelRequest
+from services.gpu_lock import file_lock
+from services.vespa_service import VespaError
+
+log = logging.getLogger("uvicorn.error").getChild("catalog_scene")
+
+
+def native_scene(service, root, image, request):
+    from ingest.model import pose_matrix, rotation_matrix
+    from services.catalog_frame_metrics import box_metrics
+    import numpy as np
+
+    def project(points):
+        # Brown-Conrady projection to the original front-center telecamera PNG.
+        xy = np.stack((-points[:,1]/points[:,0], -points[:,2]/points[:,0]),axis=1)
+        x,y = xy.T
+        k1,k2,p1,p2,k3 = np.ravel(camera["Distortion"])
+        r = x*x+y*y
+        scale = 1+k1*r+k2*r*r+k3*r*r*r
+        K = np.asarray(camera["CamMatrixOriginal"])
+        u = K[0,0]*(x*scale+2*p1*x*y+p2*(r+2*x*x))+K[0,2]
+        v = K[1,1]*(y*scale+p1*(r+2*y*y)+2*p2*x*y)+K[1,2]
+        x1,x2=np.clip([min(u),max(u)],0,width)
+        y1,y2=np.clip([min(v),max(v)],0,height)
+        return [float(x1),float(y1),float(x2),float(y2)] if x2>x1 and y2>y1 else None
+
+    sequence = image.parents[2].relative_to(root).as_posix()
+    key = hashlib.sha256(sequence.encode()).hexdigest()
+    cache = service.output_root/"native-a2d2-v1"/str(request.dataset_key)/key
+    cache.mkdir(parents=True,exist_ok=True)
+    payload_file = cache/"scene.json"
+    started = time.monotonic()
+    with file_lock(cache/"convert.lock", timeout=5):
+        if not payload_file.is_file():
+            with tempfile.TemporaryDirectory(dir=cache) as scratch:
+                work = Path(scratch)
+                env = os.environ.get("UNIDEPTH_PYTHON", str(service.python))
+                log.info("[VESPA_NATIVE_SCENE] dataset=%s sequence=%s stage=kiss_icp event=started",request.dataset_key,sequence)
+                try:
+                    subprocess.run([env,"-m","ingest.a2d2",str(root),str(image),str(work)],check=True,timeout=600,
+                                   cwd=Path(__file__).resolve().parents[1])
+                except (subprocess.SubprocessError, OSError) as error:
+                    raise VespaError(422,"A2D2_CONVERSION_FAILED","Check front-center calibration, paired scans and synchronized keyframes.") from error
+                converted = work/"converted"
+                meta = json.loads((work/"source.json").read_text())
+                scoped = copy.copy(service)
+                scoped.data_root, scoped.version = converted,"v1.0-trainval"
+                conversion_seconds = time.monotonic()-started
+                result = scoped.generate(AutoLabelRequest(scene_name="scene-0001",class_mode=8))
+                if not result.meta.get("use_lidar"):
+                    raise ValueError("Expected physical LiDAR output")
+                def table(t):
+                    return json.loads((converted/scoped.version/(t+".json")).read_text())
+                poses = {x["token"]:x for x in table("ego_pose")}
+                sensors = {x["token"]:x["channel"] for x in table("sensor")}
+                cal = {x["token"]:x for x in table("calibrated_sensor")}
+                samples = {}
+                for row in table("sample_data"):
+                    extrinsic = cal[row["calibrated_sensor_token"]]
+                    if not row["is_key_frame"] or sensors[extrinsic["sensor_token"]]!="LIDAR_TOP":
+                        continue
+                    pose = poses[row["ego_pose_token"]]
+                    world_scan = pose_matrix(pose["translation"],pose["rotation"]) @ pose_matrix(extrinsic["translation"],extrinsic["rotation"])
+                    samples[meta["sources"][str(row["timestamp"])]] = {
+                        "worldFromScan":world_scan.tolist(),"sampleToken":row["sample_token"],
+                        "boxes":[b.model_dump(mode="json") for b in result.results[row["sample_token"]]]}
+                wall = time.monotonic()-started
+                payload = {"sourceCamera":meta["sourceCamera"],"samples":samples, "scene3d":{
+                    "runId":str(result.run_id),"resultChecksum":result.result_checksum,"keyframes":len(samples),
+                    "sweeps":meta["sweeps"], "boxes":sum(len(s["boxes"]) for s in samples.values()),
+                    "maxGapSeconds":meta["maxGapSeconds"], "poseSource":meta["pose_source"],
+                    "conversionSeconds":round(conversion_seconds,3),"elapsedSeconds":round(wall,3),"fps":len(samples)/wall}}
+                temp = work/"result.json"
+                temp.write_text(json.dumps(payload,allow_nan=False))
+                temp.replace(payload_file)
+        else:
+            payload=json.loads(payload_file.read_text())
+    camera=payload["sourceCamera"]
+    width,height=camera["Resolution"]
+    sample=payload["samples"].get(request.image_path)
+    labels=[]
+    if sample:
+        scan_world=np.linalg.inv(np.array(sample["worldFromScan"]))
+        signs=np.array([[x,y,z] for x in (-1,1) for y in (-1,1) for z in (-1,1)])
+        for b in sample["boxes"]:
+            w,l,h=b["size"]
+            corners=(signs*np.array([l,w,h])/2) @ rotation_matrix(b["rotation"]).T + b["translation"]
+            corners=corners @ scan_world[:3,:3].T+scan_world[:3,3]
+            if min(corners[:,0])<=0.05:
+                continue
+            rect=project(corners)
+            if rect:
+                labels.append(dict(name=b["detection_name"],score=b["detection_score"],box=rect,worldBox=b,
+                                   footprint=corners[[0,2,6,4],:2].tolist()))
+    response=dict(width=width,height=height,labels=labels,useLidar=True,frameId=request.frame_id,
+                  elapsedSeconds=round(time.monotonic()-started,3),scene3d=payload["scene3d"],isKeyframe=bool(sample))
+    if request.boxes_path and sample:
+        boxes = (root/request.boxes_path).resolve()
+        if not boxes.is_relative_to(root) or boxes.suffix!=".json" or boxes.stat().st_size>8*1024**2:
+            raise ValueError("Invalid A2D2 GT document")
+        truth=[]
+        names={"Car":"car","Pedestrian":"pedestrian","Truck":"truck","Bus":"bus","Bicycle":"bicycle"}
+        for b in json.loads(boxes.read_text()).values():
+            corners=np.array(b["3d_points"],float)
+            if b["class"] in names and corners.shape==(8,3) and min(corners[:,0])>0.05:
+                rect=project(corners)
+                if rect:
+                    truth.append((names[b["class"]],rect))
+        response["evaluation"]=box_metrics(truth,labels,set(names.values()))
+    log.info("[VESPA_NATIVE_SCENE] frame=%s run=%s event=completed keyframes=%s seconds=%s",request.frame_id,
+             payload["scene3d"]["runId"],payload["scene3d"]["keyframes"],payload["scene3d"]["elapsedSeconds"])
+    return response
