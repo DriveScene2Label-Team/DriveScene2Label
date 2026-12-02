@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
+import { registeredLibraryQuery, type RegisteredDataset } from './registeredLibrary';
 import { describeError, getJson, requestJson } from '@/api/http';
 import { toast } from '@/stores/toast';
 import './storageManagement.css';
@@ -24,15 +25,24 @@ export function StorageUsage() {
 }
 
 type DeleteProps = {datasetId: number; sceneId?: number; name: string; onDeleted?: () => void};
+export function useRemovingDatasets() {
+  return useMutationState({filters:{mutationKey:['remove-dataset'],status:'pending'},
+    select:mutation=>Number(mutation.options.mutationKey?.[1])});
+}
 export function DeleteDataButton({datasetId, sceneId, name, onDeleted}: DeleteProps) {
   const client = useQueryClient();
   const label = sceneId == null ? '데이터 삭제' : '씬 삭제';
   const mutation = useMutation({
-    mutationFn: () => requestJson('/api/datasets/' + datasetId + (sceneId == null ? '' : '/scenes/' + sceneId), {method: 'DELETE'}),
+    mutationKey: sceneId == null ? ['remove-dataset',datasetId] : ['remove-scene',sceneId],
+    mutationFn: () => requestJson('/api/datasets/' + datasetId + (sceneId == null ? '?defer=true' : '/scenes/' + sceneId), {method: 'DELETE'}),
     onSuccess: async () => {
+      if (sceneId == null) {
+        client.setQueryData<RegisteredDataset[]>(registeredLibraryQuery().queryKey, rows=>rows?.filter(d=>d.id!==datasetId));
+        try { localStorage.setItem('ds2l.datasetRemoved',String(datasetId)); } catch { /* Server visibility is authoritative. */ }
+      }
       await client.invalidateQueries();
       onDeleted?.();
-      toast(name + ' 삭제 완료');
+      toast(name + (sceneId == null ? ' 삭제 요청을 접수했어요.' : ' 삭제 완료'));
     },
     onError: (error) => toast(describeError(error)),
   });

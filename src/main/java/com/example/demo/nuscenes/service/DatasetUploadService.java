@@ -23,11 +23,12 @@ public class DatasetUploadService {
  private final UploadArchiveStore archives;
  private final CameraIngestClient cameraWorker;
  private final CameraDatasetRegistration cameraRegistration;
+ private final CameraCatalogImport cameraCatalog;
  private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
  public DatasetUploadService(DatasetStorage storage,NuscenesImporter importer,UploadArchiveStore archives,org.springframework.jdbc.core.simple.JdbcClient jdbc,@Value("${uploads.max-expanded-bytes:8589934592}") long maxExpanded,
-   CameraIngestClient cameraWorker,CameraDatasetRegistration cameraRegistration) {
+   CameraIngestClient cameraWorker,CameraDatasetRegistration cameraRegistration,CameraCatalogImport cameraCatalog) {
   this.storage=storage;this.importer=importer;this.maxExpanded=maxExpanded;this.archives=archives;this.jdbc=jdbc;
-  this.cameraWorker=cameraWorker;this.cameraRegistration=cameraRegistration;
+  this.cameraWorker=cameraWorker;this.cameraRegistration=cameraRegistration;this.cameraCatalog=cameraCatalog;
  }
  public record Uploaded(long datasetId,String version,int sceneCount) {}
  public Uploaded upload(MultipartFile file) throws IOException {
@@ -72,7 +73,17 @@ public class DatasetUploadService {
    }
    var versions=new ArrayList<String>();
    for(String version:List.of("v1.0-mini","v1.0-trainval")) if(Files.isDirectory(root.resolve(version))) versions.add(version);
-   if(versions.size()!=1) throw bad("압축 파일 최상위에 v1.0-mini 또는 v1.0-trainval 폴더와 samples/sweeps 파일을 넣어 주세요.");
+   if(versions.isEmpty() && !rawSensors) {
+    var frames=cameraCatalog.inspect(root);
+    if(!frames.isEmpty()) {
+     String checksum=CameraCatalogImport.checksum(archive);
+     archives.put(key,archive); remoteStored=archives.enabled();
+     var result=cameraCatalog.register(key,checksum,frames);
+     logger.info("Dataset upload id={} stage=COMPLETED format={} datasetId={} frames={}",key,result.version(),result.datasetId(),frames.size());
+     return result;
+    }
+   }
+   if(versions.size()!=1) throw bad("nuScenes 메타데이터 폴더, rig.json과 images, 또는 CamVid train/trainannot 사진·마스크 쌍을 확인해 주세요.");
    logger.info("Dataset upload id={} stage={} event=completed wall_ms={}",key,stage,(System.nanoTime()-stageStarted)/1_000_000);stageStarted=System.nanoTime();
    stage="STORING_ORIGINAL";logger.info("Dataset upload id={} stage={}",key,stage);
    archives.put(key,archive); remoteStored=archives.enabled();

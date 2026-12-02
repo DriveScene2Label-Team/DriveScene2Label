@@ -19,19 +19,21 @@ export interface CatalogCard {
 }
 
 export function registeredCard(d: RegisteredDataset): CatalogCard {
+  const family = d.version === 'camvid-segnet' ? 'CamVid' : d.version === 'kitti-object-camera' ? 'KITTI' : null;
   const title = d.name === d.version + '.tgz' || d.name === d.version + '.tar.gz' || d.name === d.version + '.zip'
     ? 'nuScenes · ' + d.version : d.name.replace(/\.(?:tar\.gz|zip|tgz)$/i, '');
   const tags = [];
   if (d.hasCamera) tags.push('카메라');
   if (d.sensorKind === 'lidar') tags.push('LiDAR');
   if (d.hasRadar) tags.push('레이더');
-  if (d.hasLabels) tags.push('3D 박스');
+  if (d.hasLabels) tags.push(family === 'CamVid' ? '분할 마스크' : '3D 박스');
   else if (d.frameCount > 0) tags.push('원본 라벨 없음');
+  if (family === 'KITTI') tags.push('카메라 보정값');
   const sceneSummary = d.sceneCount ? '씬 ' + d.sceneCount.toLocaleString('ko-KR') + '개' : '등록된 씬 없음';
   return {
-    key: String(d.id), family: d.convertedInput ? '사용자 센서' : 'NUSCENES',
-    title, description: d.name + ' · ' + sceneSummary, tags, sensor: d.sensorKind, frames: d.frameCount,
-    files: d.fileCount, bytes: d.sizeBytes, source: d.version + ' · #' + d.id, href: searchUrl(d.id),
+    key: String(d.id), family: family ?? (d.convertedInput ? '사용자 센서' : 'NUSCENES'),
+    title, description: family ? d.name : d.name + ' · ' + sceneSummary, tags, sensor: d.sensorKind, frames: d.frameCount,
+    files: d.fileCount, bytes: d.sizeBytes, source: d.version + ' · #' + d.id, href: family ? '/datasets/'+d.id+'/frames' : searchUrl(d.id),
     deletion: d.canDelete ? {datasetId: d.id, name: d.name + ' (#' + d.id + ')'} : undefined,
   };
 }

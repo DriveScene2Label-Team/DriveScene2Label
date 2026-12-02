@@ -1,11 +1,34 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
 import DatasetCatalogPage from './DatasetCatalogPage';
 
 vi.mock('@/app/deployment', () => ({springUploads: true}));
 afterEach(() => vi.unstubAllGlobals());
+
+it('hides a confirmed dataset while the deletion request is still in flight', async () => {
+  let finish!: () => void;
+  let present = true;
+  const data = {id:42,name:'확인용.zip',version:'camvid-segnet',sensorKind:'camera',hasCamera:true,hasLabels:true,
+    sceneCount:0,frameCount:4,fileCount:8,sizeBytes:850000,canDelete:true};
+  vi.stubGlobal('confirm',()=>true);
+  vi.stubGlobal('fetch',vi.fn(async (url: string, init?: RequestInit) => {
+    if (init?.method==='DELETE') {
+      expect(url).toBe('/api/datasets/42?defer=true');
+      await new Promise<void>(resolve=>{finish=resolve});
+      present=false;
+      return Response.json({status:'DELETING'},{status:202});
+    }
+    return Response.json(url.endsWith('/library') ? (present?[data]:[]) : {usedBytes:0,reservedBytes:0,limitBytes:20e9});
+  }));
+  render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><DatasetCatalogPage /></QueryClientProvider></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('button',{name:/확인용.*데이터 삭제/}));
+  await waitFor(()=>expect(screen.queryByRole('link',{name:'확인용 데이터 확인'})).toBeNull());
+  expect(present).toBe(true);
+  await act(async()=>finish());
+  expect(await screen.findByText('표시할 데이터셋이 없어요')).toBeTruthy();
+});
 
 it('filters real and virtual LiDAR and keeps an empty upload manageable by name', async () => {
   const records = [

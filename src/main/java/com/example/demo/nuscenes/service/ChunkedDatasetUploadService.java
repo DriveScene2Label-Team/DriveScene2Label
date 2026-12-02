@@ -21,7 +21,8 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class ChunkedDatasetUploadService {
  public static final int CHUNK_BYTES=4_000_000;
- public record Status(UUID id,String status,long sizeBytes,long receivedBytes,int chunkBytes,Long datasetId,Integer sceneCount,String errorMessage,boolean workerEnabled) {}
+ public record Status(UUID id,String status,long sizeBytes,long receivedBytes,int chunkBytes,Long datasetId,Integer sceneCount,String errorMessage,boolean workerEnabled,String version,boolean needsTransfer) {}
+ private record Imported(String version,int scenes) {}
  public record Row(UUID id,String filename,long sizeBytes,long receivedBytes,String status,UUID executionToken,Long datasetId,String errorMessage) {}
  private record Candidate(UUID id,boolean imported) {}
  private static final String CLAIMABLE="(status='QUEUED' OR (status='PROCESSING' AND updated_at<now()-interval '2 minutes'))";
@@ -53,8 +54,23 @@ public class ChunkedDatasetUploadService {
  private Row row(UUID id,boolean locked) { return jdbc.sql("SELECT id,filename,size_bytes,received_bytes,status,execution_token,dataset_id,error_message FROM dataset_upload_session WHERE id=:id"+(locked?" FOR UPDATE":"")).param("id",id).query(Row.class).optional().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"업로드 세션을 찾을 수 없습니다.")); }
  public Status status(UUID id) {
   var r=row(id,false);
-  Integer scenes=r.datasetId()==null?null:jdbc.sql("SELECT count(*)::integer FROM scene WHERE dataset_id=:d").param("d",r.datasetId()).query(Integer.class).single();
-  return new Status(r.id(),r.status(),r.sizeBytes(),r.receivedBytes(),CHUNK_BYTES,r.datasetId(),scenes,r.errorMessage(),enabled);
+  var imported=r.datasetId()==null?null:jdbc.sql("SELECT version,(SELECT count(*)::integer FROM scene WHERE dataset_id=:d) AS scenes FROM dataset WHERE id=:d")
+   .param("d",r.datasetId()).query(Imported.class).optional().orElse(null);
+  return new Status(r.id(),r.status(),r.sizeBytes(),r.receivedBytes(),CHUNK_BYTES,r.datasetId(),imported==null?null:imported.scenes(),r.errorMessage(),enabled,imported==null?null:imported.version(),needsTransfer(r));
+ }
+ private boolean needsTransfer(Row r) {
+  return r.datasetId()==null && r.receivedBytes()>0 && Set.of("RECEIVING","QUEUED","FAILED").contains(r.status()) && !Files.isRegularFile(file(r.id()));
+ }
+ // A reselected local file can refill an interrupted staging volume under the original reservation.
+ public Status resume(UUID id) {
+  tx.executeWithoutResult(transaction->{
+   var r=row(id,true);
+   if(!needsTransfer(r)) return;
+   if(jdbc.sql("SELECT EXISTS(SELECT 1 FROM dataset WHERE storage_key='uploads' AND root_relative_path=:key)").param("key",id.toString()).query(Boolean.class).single()) return;
+   if("FAILED".equals(r.status())) usage.checkRetry(id,r.sizeBytes());
+   jdbc.sql("UPDATE dataset_upload_session SET status='RECEIVING',received_bytes=0,execution_token=NULL,error_message=NULL,updated_at=now() WHERE id=:id").param("id",id).update();
+  });
+  return status(id);
  }
  private Path file(UUID id) { return incoming.resolve(id.toString()+".zip"); }
  public Status part(UUID id,long offset,InputStream input) throws IOException {

@@ -16,9 +16,13 @@ public class UploadCleanupWorker {
  private final JdbcClient jdbc;
  private final DatasetStorage storage;
  private final RecordingFiles recordings;
- public UploadCleanupWorker(JdbcClient jdbc,DatasetStorage storage,RecordingFiles recordings) {
+ private final DatasetDeletion deletion;
+ public UploadCleanupWorker(JdbcClient jdbc,DatasetStorage storage,RecordingFiles recordings,DatasetDeletion deletion) {
+  this.deletion=deletion;
   this.jdbc=jdbc; this.storage=storage; this.recordings=recordings;
  }
+ @Scheduled(fixedDelayString="${uploads.cleanup-interval-ms:30000}",scheduler="cleanupScheduler")
+ public boolean purgeDataset() { return deletion.purgeNext(); }
  @Transactional(rollbackFor=Exception.class)
  @Scheduled(fixedDelayString="${uploads.cleanup-interval-ms:30000}",scheduler="cleanupScheduler")
  public boolean purgeRecording() throws IOException {

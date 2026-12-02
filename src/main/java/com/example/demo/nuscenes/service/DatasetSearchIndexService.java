@@ -41,7 +41,7 @@ public class DatasetSearchIndexService {
    SELECT COALESCE(i.status,'NOT_STARTED') AS status,i.error_message,c.total,c.indexed
    FROM dataset d LEFT JOIN dataset_search_index i ON i.dataset_id=d.id
    CROSS JOIN (SELECT count(*) AS total,count(e.sample_data_token) AS indexed
-   """+CAMERA_FROM+") c WHERE d.id=:d")
+   """+CAMERA_FROM+") c WHERE d.id=:d AND d.deletion_requested_at IS NULL")
    .param("d",dataset).param("m",model).param("p",preprocess).query(Progress.class).optional()
    .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Dataset not found"));
   String state=row.total()==0?"EMPTY":row.total()==row.indexed()?"COMPLETED":row.status();
@@ -66,8 +66,9 @@ public class DatasetSearchIndexService {
    UUID token=UUID.randomUUID();
    return jdbc.sql("""
     UPDATE dataset_search_index SET status='RUNNING',execution_token=:t,updated_at=now(),error_message=NULL
-    WHERE dataset_id=(SELECT dataset_id FROM dataset_search_index WHERE status='PENDING'
-     OR (status='RUNNING' AND updated_at < now()-interval '10 minutes') ORDER BY updated_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+    WHERE dataset_id=(SELECT i.dataset_id FROM dataset_search_index i JOIN dataset d ON d.id=i.dataset_id
+     WHERE d.deletion_requested_at IS NULL AND (i.status='PENDING' OR (i.status='RUNNING' AND i.updated_at < now()-interval '10 minutes'))
+     ORDER BY i.updated_at LIMIT 1 FOR UPDATE OF i SKIP LOCKED)
     RETURNING dataset_id,execution_token
     """).param("t",token).query(Work.class).optional();
   });

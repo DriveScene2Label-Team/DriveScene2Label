@@ -1,4 +1,6 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
+import { registeredLibraryQuery, type RegisteredDataset } from '@/features/scenes/registeredLibrary';
+import { useRemovingDatasets } from '@/features/scenes/StorageManagement';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation, useSearchParams } from 'react-router';
 import { IconSprite } from '@/components/Icon';
@@ -20,9 +22,27 @@ const CameraDatasetPage = lazy(() => import('@/pages/CameraDatasetPage'));
 const CameraWorkspacePage = lazy(() => import('@/pages/CameraWorkspacePage'));
 const DatasetCatalogPage = lazy(() => import('@/pages/DatasetCatalogPage'));
 const DatasetDetailPage = lazy(() => import('@/pages/DatasetDetailPage'));
+const CameraFramesPage = lazy(() => import('@/pages/CameraFramesPage'));
 
 function RouteServices() {
   const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  const client = useQueryClient();
+  const removing = useRemovingDatasets();
+  const ids = [params.get('dataset'),params.get('datasetA'),params.get('datasetB'),
+    pathname.match(/^\/datasets\/(\d+)\/frames$/)?.[1]].filter(Boolean).map(Number);
+  const library = useQuery({...registeredLibraryQuery(), enabled:springUploads && ids.length>0,refetchOnWindowFocus:true});
+  useEffect(()=>{
+    function removed(event: StorageEvent) {
+      if(event.key !== 'ds2l.datasetRemoved' || !event.newValue) return;
+      client.setQueryData<RegisteredDataset[]>(registeredLibraryQuery().queryKey,rows=>rows?.filter(d=>d.id!==Number(event.newValue)));
+      void client.invalidateQueries({queryKey:['datasets']});
+    }
+    window.addEventListener('storage',removed);
+    return ()=>window.removeEventListener('storage',removed);
+  },[client]);
+  if(springUploads && ids.length && ids.some(id=>removing.includes(id) || (library.data && !library.data.some(row=>row.id===id)))) return <Navigate replace to="/datasets" />;
+  if(springUploads && ids.length && library.isPending) return loading;
   // The camera catalog has its own API/cache namespace, independent of nuScenes jobs.
   return <>{!pathname.startsWith('/camera-datasets') && !pathname.startsWith('/datasets') && <InstanceWatcher />}<Outlet /></>;
 }
@@ -49,6 +69,7 @@ const router = createBrowserRouter([{ element: <RouteServices />, errorElement: 
   { path: '/labels', element: <Suspense fallback={loading}><LegacyLabelRoute /></Suspense> },
   { path: '/label-files', element: <Suspense fallback={loading}><LabelEditorPage /></Suspense> },
   { path: '/datasets', element: <Suspense fallback={loading}><DatasetCatalogPage /></Suspense> },
+  { path: '/datasets/:id/frames', element: <Suspense fallback={loading}><CameraFramesPage /></Suspense> },
   { path: '/datasets/:catalogId', element: springUploads ? <Navigate to="/scenes" replace /> : <Suspense fallback={loading}><DatasetDetailPage /></Suspense> },
   { path: '/camera-datasets', element: <Navigate to="/datasets" replace /> },
   { path: '/camera-datasets/kitti/frames', element: <Suspense fallback={loading}><CameraDatasetPage /></Suspense> },

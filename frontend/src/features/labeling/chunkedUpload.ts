@@ -1,8 +1,8 @@
 import { isApiError, requestJson, toApiError } from '@/api/http';
 
-export type UploadedDataset = { datasetId: number; sceneCount: number };
+export type UploadedDataset = { datasetId: number; sceneCount: number; version?: string };
 export type Transfer = { loaded: number; total: number; bytesPerSecond: number };
-type Session = { id: string; status: string; sizeBytes: number; receivedBytes: number; chunkBytes: number; datasetId: number | null; sceneCount: number | null; errorMessage: string | null; workerEnabled: boolean };
+type Session = { id: string; status: string; sizeBytes: number; receivedBytes: number; chunkBytes: number; datasetId: number | null; sceneCount: number | null; errorMessage: string | null; workerEnabled: boolean; version?: string; needsTransfer?: boolean };
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function sendPart(id: string, offset: number, bytes: Blob, progress: (loaded: number) => void): Promise<void> {
@@ -35,6 +35,7 @@ export async function uploadChunks(file: File, progress: (value: Transfer) => vo
     try { session = (await requestJson<Session>(`/api/dataset-uploads/sessions/${previous}`)).data; }
     catch (error) { if (!isApiError(error) || error.status !== 404) throw error; }
   }
+  if (session?.needsTransfer) session = (await requestJson<Session>(`/api/dataset-uploads/sessions/${session.id}/resume`,{method:'POST'})).data;
   if (!session || (session.status === 'FAILED' && session.receivedBytes < session.sizeBytes)) {
     session = (await requestJson<Session>('/api/dataset-uploads/sessions', { method: 'POST', body: { filename: file.name, sizeBytes: file.size } })).data;
     try { localStorage.setItem(storageKey, session.id); } catch { /* In-memory retries still work. */ }
@@ -68,13 +69,14 @@ export async function uploadChunks(file: File, progress: (value: Transfer) => vo
   transferred();
   if (['RECEIVING', 'FAILED'].includes(session.status)) session = (await requestJson<Session>(`/api/dataset-uploads/sessions/${session.id}/complete`, { method: 'POST' })).data;
   while (session.status === 'QUEUED' || session.status === 'PROCESSING') {
+    if (session.needsTransfer) throw new Error('이 서버에 이전 전송 파일이 없어요. 같은 ZIP을 다시 선택하면 기존 세션으로 재전송합니다.');
     await delay(1500);
     session = (await requestJson<Session>(`/api/dataset-uploads/sessions/${session.id}`)).data;
   }
   if (session.status !== 'COMPLETED' || session.datasetId == null || session.sceneCount == null) throw new Error(session.errorMessage || '서버 등록을 마치지 못했습니다. 같은 파일을 다시 선택해서 재시도해 주세요.');
   try { localStorage.removeItem(storageKey); } catch { /* No source bytes are stored in browser storage. */ }
   completed = true;
-  return { datasetId: session.datasetId, sceneCount: session.sceneCount };
+  return { datasetId: session.datasetId, sceneCount: session.sceneCount, version: session.version };
   } finally {
     const ended = performance.now();
     const metrics = { transferMs: Math.round((transferredAt ?? ended) - measuredStart),

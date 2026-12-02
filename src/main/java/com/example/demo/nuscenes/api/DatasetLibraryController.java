@@ -31,17 +31,20 @@ public class DatasetLibraryController {
                      WHEN EXISTS(SELECT 1 FROM sensor WHERE dataset_id=d.id AND modality='lidar') THEN 'lidar'
                      WHEN EXISTS(SELECT 1 FROM sensor WHERE dataset_id=d.id AND modality='camera') THEN 'camera'
                      ELSE 'unknown' END) AS sensor_kind,
-                   stats.scenes AS scene_count, stats.frames AS frame_count,
-                   (SELECT count(*) FROM sample_data WHERE dataset_id=d.id) AS file_count,
-                   EXISTS(SELECT 1 FROM sensor WHERE dataset_id=d.id AND modality='camera') AS has_camera,
+                   stats.scenes AS scene_count, stats.frames+cv.frames AS frame_count,
+                   (SELECT count(*) FROM sample_data WHERE dataset_id=d.id)+cv.files AS file_count,
+                   cv.frames>0 OR EXISTS(SELECT 1 FROM sensor WHERE dataset_id=d.id AND modality='camera') AS has_camera,
                    EXISTS(SELECT 1 FROM sensor WHERE dataset_id=d.id AND modality='radar') AS has_radar,
-                   d.input_sensor_kind IS NOT NULL AS converted_input,
-                   EXISTS(SELECT 1 FROM gt_annotation WHERE dataset_id=d.id) AS has_labels,
+                   d.input_sensor_kind IS NOT NULL AND cv.frames=0 AS converted_input,
+                   cv.labels>0 OR EXISTS(SELECT 1 FROM gt_annotation WHERE dataset_id=d.id) AS has_labels,
                    u.size_bytes, d.storage_key='uploads' AND :owner<>'internal'
                        AND (u.owner_id IS NULL OR u.owner_id=:owner) AS can_delete
             FROM dataset d LEFT JOIN dataset_upload_session u ON d.storage_key='uploads' AND u.id::text=d.root_relative_path
             CROSS JOIN LATERAL (SELECT count(*) scenes, coalesce(sum(nbr_samples),0) frames
                                 FROM scene WHERE dataset_id=d.id) stats
+            CROSS JOIN LATERAL (SELECT count(*) frames,count(mask_path)+count(boxes_path) labels,
+                count(*)+count(mask_path)+count(calibration_path)+count(boxes_path) files FROM camera_catalog_frame WHERE dataset_id=d.id) cv
+            WHERE d.deletion_requested_at IS NULL
             ORDER BY d.id DESC
             """).param("owner", accounts.owner(request)).query(Entry.class).list();
     }

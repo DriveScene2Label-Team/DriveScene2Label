@@ -32,6 +32,7 @@ public class WorkerNotifications {
         this.db = db;
         uploads.ifAvailable(w -> register("upload", schedulers.uploadScheduler(), w::tick));
         cleanup.ifAvailable(w -> {
+            register("dataset_removal", schedulers.cleanupScheduler(), w::purgeDataset);
             register("upload_cleanup", schedulers.cleanupScheduler(), w::purge);
             register("recording_cleanup", schedulers.cleanupScheduler(), w::purgeRecording);
         });
