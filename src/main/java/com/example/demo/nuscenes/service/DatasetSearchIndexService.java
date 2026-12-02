@@ -18,6 +18,11 @@ public class DatasetSearchIndexService {
  public record Work(long datasetId,UUID executionToken) {}
  private record Progress(String status,String errorMessage,long total,long indexed) {}
  private record Pending(long id,ImageEmbeddingRepository.Source source) {}
+ private static final String CATALOG_FROM="""
+  FROM camera_catalog_frame f JOIN dataset d ON d.id=f.dataset_id
+  LEFT JOIN camera_catalog_embedding e ON e.frame_id=f.id AND e.model_name=:m AND e.preprocess=:p
+  WHERE f.dataset_id=:d
+  """;
  private final JdbcClient jdbc; private final ImageEmbeddingService images; private final TransactionTemplate tx;
  private final String model,preprocess; private final boolean enabled,prefetchEnabled,batchEnabled;
  /** Images per heartbeat/yield check. With embedding.index-batch-enabled this is also one AI batch call (C2);
@@ -38,10 +43,10 @@ public class DatasetSearchIndexService {
  }
  public Status status(long dataset) {
   var row=jdbc.sql("""
-   SELECT COALESCE(i.status,'NOT_STARTED') AS status,i.error_message,c.total,c.indexed
+   SELECT COALESCE(i.status,'NOT_STARTED') AS status,i.error_message,c.total+f.total AS total,c.indexed+f.indexed AS indexed
    FROM dataset d LEFT JOIN dataset_search_index i ON i.dataset_id=d.id
    CROSS JOIN (SELECT count(*) AS total,count(e.sample_data_token) AS indexed
-   """+CAMERA_FROM+") c WHERE d.id=:d AND d.deletion_requested_at IS NULL")
+   """+CAMERA_FROM+") c CROSS JOIN (SELECT count(*) AS total,count(e.frame_id) AS indexed "+CATALOG_FROM+") f WHERE d.id=:d AND d.deletion_requested_at IS NULL")
    .param("d",dataset).param("m",model).param("p",preprocess).query(Progress.class).optional()
    .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Dataset not found"));
   String state=row.total()==0?"EMPTY":row.total()==row.indexed()?"COMPLETED":row.status();
@@ -82,9 +87,11 @@ public class DatasetSearchIndexService {
    // Keep one claim until the index is done instead of releasing it every batch and waiting for the next tick
    // (2026-11-12 measurement: ~1s scheduler delay x 303 batches). Yield the shared GPU to waiting labels.
    List<Long> previous=List.of();
+   boolean catalog=jdbc.sql("SELECT EXISTS(SELECT 1 FROM camera_catalog_frame WHERE dataset_id=:d)")
+     .param("d",work.datasetId()).query(Boolean.class).single();
    while(true) {
     long queryStarted=System.nanoTime();
-    var pending=pending(work.datasetId());
+    var pending=catalog?catalogPending(work.datasetId()):pending(work.datasetId());
     var ids=pending.stream().map(Pending::id).toList();
     org.slf4j.LoggerFactory.getLogger(getClass()).info("[CLIP_INDEX] dataset={} event=batch_loaded source={} ai={} images={} jdbc_ms={}",work.datasetId(),prefetchEnabled?"pending_batch":"per_image",batchEnabled?"batch":"per_image",pending.size(),(System.nanoTime()-queryStarted)/1_000_000);
     if(pending.isEmpty()) { finish(work,"COMPLETED",null); outcome="completed"; return true; }
@@ -100,7 +107,7 @@ public class DatasetSearchIndexService {
      images.embedBatch(ids,prefetched);
      processed+=pending.size();
     } else for(var item:pending) {
-     if(prefetchEnabled) images.embedPending(item.id(),item.source());
+     if(item.source()!=null) images.embedPending(item.id(),item.source());
      else images.embed(item.id(),false);
      processed++;
     }
@@ -128,6 +135,14 @@ public class DatasetSearchIndexService {
   return jdbc.sql("SELECT "+columns+" "+from+" AND e.sample_data_token IS NULL ORDER BY sd.timestamp_us,sd.id LIMIT "+BATCH_SIZE)
    .param("d",dataset).param("m",model).param("p",preprocess).query((rs,n)->new Pending(rs.getLong("id"),prefetchEnabled?
     new ImageEmbeddingRepository.Source(rs.getLong("dataset_id"),rs.getString("token"),rs.getString("relative_path"),rs.getString("modality"),rs.getString("storage_key"),rs.getString("root_relative_path")):null)).list();
+ }
+ private List<Pending> catalogPending(long dataset) {
+  return jdbc.sql("SELECT f.id,f.image_path,d.root_relative_path "+CATALOG_FROM+" AND e.frame_id IS NULL ORDER BY f.id LIMIT "+BATCH_SIZE)
+   .param("d",dataset).param("m",model).param("p",preprocess).query((rs,n)->{
+    long id=rs.getLong("id");
+    var path=rs.getString("image_path");
+    return new Pending(id,new ImageEmbeddingRepository.Source(dataset,null,path,"camera","uploads",rs.getString("root_relative_path"),id));
+   }).list();
  }
  private boolean labelJobWaiting() {
   return jdbc.sql("""

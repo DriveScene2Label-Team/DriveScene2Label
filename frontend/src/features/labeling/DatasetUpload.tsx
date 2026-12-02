@@ -43,7 +43,7 @@ export function DatasetUpload({disabled, spring = false}: {disabled: boolean; sp
   };
   return <section className="dataset-upload" aria-label="원본 데이터 업로드">
     <h2>원본 데이터 업로드</h2>
-    <p className="muted">{spring ? 'nuScenes · 센서 ZIP · CamVid · KITTI 카메라' : 'nuScenes · 카메라 원본 ZIP · KITTI · A2D2 · CamVid'}</p>
+    <p className="muted">nuScenes · 센서 ZIP · CamVid · KITTI · A2D2</p>
     <p className="small">ZIP · TGZ · TAR.GZ · 최대 5GB. 원래 폴더 구조를 유지하면 파일 내용으로 종류를 판별해 데이터셋과 연결합니다.</p>
     <input aria-label="원본 데이터 압축 파일" type="file" accept=".zip,.tgz,.tar.gz,application/zip,application/gzip" disabled={disabled||busy}
       onChange={e => {setFile(e.currentTarget.files?.[0]??null);setError('');setCompleted(null);setDataset(null);}} />
@@ -57,8 +57,8 @@ export function DatasetUpload({disabled, spring = false}: {disabled: boolean; sp
     </div>}
     {error && <p className="notice notice--err" role="alert">{error}</p>}
     {dataset && <div className="upload-complete" role="status">
-      {dataset.version==='camvid-segnet' || dataset.version==='kitti-object-camera' ? <>
-        <p>카메라 데이터셋을 등록했습니다.</p>
+      {['camvid-segnet','kitti-object-camera','a2d2-front'].includes(dataset.version ?? '') ? <>
+        <p>데이터셋을 등록했습니다.</p>
         <Link className="btn primary" to={'/datasets/'+dataset.datasetId+'/frames'}>등록된 프레임 열기</Link>
       </> : <><p>{dataset.sceneCount}개 씬을 등록했습니다.</p>
         <Link className="btn primary" to={searchUrl(dataset.datasetId)}>등록된 씬 열기</Link></>}

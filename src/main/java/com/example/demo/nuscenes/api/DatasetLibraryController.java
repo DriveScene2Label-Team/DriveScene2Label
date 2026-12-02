@@ -43,7 +43,7 @@ public class DatasetLibraryController {
             CROSS JOIN LATERAL (SELECT count(*) scenes, coalesce(sum(nbr_samples),0) frames
                                 FROM scene WHERE dataset_id=d.id) stats
             CROSS JOIN LATERAL (SELECT count(*) frames,count(mask_path)+count(boxes_path) labels,
-                count(*)+count(mask_path)+count(calibration_path)+count(boxes_path) files FROM camera_catalog_frame WHERE dataset_id=d.id) cv
+                count(*)+count(mask_path)+count(calibration_path)+count(boxes_path)+count(lidar_path) files FROM camera_catalog_frame WHERE dataset_id=d.id) cv
             WHERE d.deletion_requested_at IS NULL
             ORDER BY d.id DESC
             """).param("owner", accounts.owner(request)).query(Entry.class).list();

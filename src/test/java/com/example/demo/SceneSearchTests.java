@@ -170,6 +170,31 @@ class SceneSearchTests {
   assertThat(jdbc.sql("SELECT count(*) FROM image_embedding WHERE dataset_id=:d").param("d",d).query(Long.class).single()).isEqualTo(1);
   assertThat(jdbc.sql("SELECT embedding <=> CAST(:v AS vector) FROM image_embedding WHERE dataset_id=:d").param("v",vector(.5)).param("d",d).query(Double.class).single()).isCloseTo(0,within(1e-6));
  }
+ @Test void catalogFramesIndexSearchAndRetryWithOneVectorPerPhoto() throws Exception {
+  long d=dataset("camvid-segnet");
+  String key=java.util.UUID.randomUUID().toString();
+  String path="samples/catalog-frame.png";
+  var photo=storage.uploads().resolve("datasets").resolve(key).resolve(path);
+  java.nio.file.Files.createDirectories(photo.getParent());
+  java.nio.file.Files.writeString(photo,"CLIP test stub");
+  try {
+   jdbc.sql("UPDATE dataset SET storage_key='uploads',root_relative_path=:k WHERE id=:d").param("k",key).param("d",d).update();
+   jdbc.sql("INSERT INTO camera_catalog_frame(dataset_id,split,image_path,mask_path,width,height) VALUES(:d,'train',:p,'trainannot/labels.png',8,6)")
+     .param("d",d).param("p",path).update();
+   RESPONSE.set(aiResponse().replace("clip-text-tokenizer",PREPROCESS));
+   indexes.process(indexes.claim().orElseThrow());
+   assertThat(indexes.status(d).indexedImages()).isEqualTo(1);
+   assertThat(indexes.enqueue(d).status()).isEqualTo("COMPLETED");
+   assertThat(indexes.claim()).isEmpty();
+   RESPONSE.set(aiResponse());
+   mvc.perform(get("/api/datasets/{id}/camera-frames/search",d).param("q","road").param("limit","1"))
+     .andExpect(status().isOk()).andExpect(jsonPath("$[0].imagePath").value(path));
+  } finally {
+   java.nio.file.Files.deleteIfExists(photo);
+   java.nio.file.Files.deleteIfExists(photo.getParent());
+   java.nio.file.Files.deleteIfExists(photo.getParent().getParent());
+  }
+ }
  @Test void uploadedSearchIndexRetriesOnlyMissingKeyframes() throws Exception {
   long d=dataset("uploaded-index"); scene(d,"a","A",1,.8);
   String key=java.util.UUID.randomUUID().toString();
