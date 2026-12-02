@@ -80,13 +80,14 @@ export function useJobState(paneId: PaneId, scene: Scene, samples: SampleRef[]) 
   const lostResponse = !!failedPost && isApiError(failedPost.error) && failedPost.error.transient;
   const currentScope = () => useServer.getState().scope;
 
-  const startNewRun = () => {
+  const startNewRun = (selected?: string[]) => {
+    if (selected && (!selected.length || selected.some(token => !sampleTokens.has(token)))) return;
     if (!vespa.canExecute || posting || (active && ownership?.kind !== 'mismatch')) return;
     if (failedPost) dismissJobSubmission(failedPost.snapshot.idempotencyKey);
     const snapshot = newJobSnapshot({
       instanceId: scope, datasetId: scene.datasetId, datasetChecksum: system.status?.dataset?.metadataChecksum ?? null,
       sceneId: scene.id, sceneToken: scene.token, sceneName: scene.name, paneId, generation: pane.generation,
-    }, pane.classMode);
+    }, pane.classMode, selected);
     void submitJob(snapshot, currentScope);
   };
   const resendSame = () => { if (failedPost) void submitJob(failedPost.snapshot, currentScope); };

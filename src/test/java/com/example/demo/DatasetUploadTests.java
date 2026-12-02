@@ -151,6 +151,12 @@ class DatasetUploadTests {
   frameOwners.finishDirect(upload,data.datasetId());
   long frame=jdbc.sql("SELECT min(id) FROM camera_catalog_frame WHERE dataset_id=:d").param("d",data.datasetId()).query(Long.class).single();
   assertThat(frameLabels.sceneState(data.datasetId(),frame,"test-owner").total()).isOne();
+  assertThatThrownBy(()->frameLabels.enqueuePhotos(data.datasetId(),java.util.List.of(frame,Long.MAX_VALUE),"test-owner"))
+      .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+  assertThat(frameLabels.state(data.datasetId(),frame,"test-owner").status()).isEqualTo("IDLE");
+  assertThatThrownBy(()->frameLabels.enqueuePhotos(data.datasetId(),java.util.List.of(frame),"other"))
+      .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+  assertThat(frameLabels.enqueuePhotos(data.datasetId(),java.util.List.of(frame,frame),"test-owner")).hasSize(1);
   mvc.perform(get("/api/datasets/library")).andExpect(status().isOk())
       .andExpect(jsonPath("$[?(@.id == "+data.datasetId()+")].thumbnailUrl").value(
           org.hamcrest.Matchers.hasItem("/api/datasets/"+data.datasetId()+"/camera-frames/"+frame+"/image")));

@@ -72,7 +72,7 @@ function InspectorBody({ paneId, scene, frames, pred, paneLabel }: { paneId: Pan
       </div>
       <div className="insp-panel" id="side-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === 'objects' && <ObjectsPanel paneId={paneId} scene={scene} frames={frames} pred={pred} rows={rows} />}
-        {tab === 'jobs' && <JobsPanel paneId={paneId} scene={scene} frameCount={frames.samples.length} samples={frames.samples} job={job} paneLabel={paneLabel} />}
+        {tab === 'jobs' && <JobsPanel key={scene.id} paneId={paneId} scene={scene} frameCount={frames.samples.length} samples={frames.samples} job={job} paneLabel={paneLabel} />}
         {tab === 'edits' && <EditsPanel paneId={paneId} scene={scene} samples={frames.samples} />}
       </div>
     </>

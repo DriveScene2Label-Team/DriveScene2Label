@@ -126,6 +126,17 @@ class _ImgEmbedderSingleton:
         monkeypatch.setenv(key,str(value))
     return VespaService()
 
+def test_selected_samples_limit_results_and_artifact(service):
+    import hashlib
+    request=AutoLabelRequest(scene_name='scene-0061', selected_sample_tokens=['sample-empty'])
+    result=service.generate(request)
+    artifact=(service.output_root/result.artifact_path).read_bytes()
+    assert result.results == json.loads(artifact)['results'] == {'sample-empty': []}
+    assert hashlib.sha256(artifact).hexdigest() == result.result_checksum
+    with pytest.raises(VespaError) as error:
+        service.generate(request.model_copy(update={'selected_sample_tokens':['another-scene']}))
+    assert error.value.code == 'INVALID_SAMPLE_SELECTION'
+
 @pytest.mark.parametrize('mode',[1,3,8])
 def test_subprocess_json(service,mode):
     assert service.python==Path(sys.executable).absolute()

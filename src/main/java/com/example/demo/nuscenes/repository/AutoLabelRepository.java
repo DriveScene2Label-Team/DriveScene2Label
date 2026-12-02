@@ -27,11 +27,19 @@ public class AutoLabelRepository {
  public Optional<Existing> findExisting(long dataset,String key) { return jdbc.sql("SELECT id,mapping_name,requested_targets->>0 AS scene_token,source_job_id,reference_frames::text FROM auto_label_job WHERE dataset_id=:d AND request_key=:k").param("d",dataset).param("k",key).query(Existing.class).optional(); }
  public boolean hasReference(long job,String track,String sample) { return jdbc.sql("SELECT EXISTS(SELECT 1 FROM predicted_annotation WHERE job_id=:j AND sample_token=:s AND raw_payload->>'track_id'=:t)").param("j",job).param("s",sample).param("t",track).query(Boolean.class).single(); }
  public Existing existing(long dataset,String key) { return findExisting(dataset,key).orElseThrow(); }
- public int attachSceneSamples(long job,Target scene) {
-  return jdbc.sql("""
+ public List<String> selectedSamples(long job) {
+  boolean selected=jdbc.sql("SELECT model_config->'selected_samples' IS NOT NULL FROM auto_label_job WHERE id=:j")
+    .param("j",job).query(Boolean.class).single();
+  return selected ? samples(job).stream().sorted().toList() : null;
+ }
+ public int attachSceneSamples(long job,Target scene,List<String> selected) {
+  var sql="""
    INSERT INTO auto_label_job_sample(job_id,dataset_id,sample_token)
    SELECT :j,dataset_id,token FROM sample WHERE dataset_id=:d AND scene_token=:t
-   """).param("j",job).param("d",scene.datasetId()).param("t",scene.token()).update();
+   """;
+  var statement=jdbc.sql(sql+(selected==null ? "" : " AND token IN (:tokens)"))
+    .param("j",job).param("d",scene.datasetId()).param("t",scene.token());
+  return (selected==null ? statement : statement.param("tokens",selected)).update();
  }
  public Optional<Work> claim() {
   if(jdbc.sql("SELECT maintenance FROM deployment_control WHERE id=1 FOR UPDATE").query(Boolean.class).single()) return Optional.empty();

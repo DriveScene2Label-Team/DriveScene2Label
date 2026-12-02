@@ -14,6 +14,19 @@ public class CatalogFrameLabelController {
     private final CatalogFrameLabels labels;
     private final boolean enabled;
     private final UploadUsage accounts;
+    public record PhotoSelection(@jakarta.validation.constraints.NotEmpty @jakarta.validation.constraints.Size(max=1000)
+        java.util.List<@jakarta.validation.constraints.NotNull @jakarta.validation.constraints.Positive Long> frameIds) {}
+    @PostMapping("/labels/batch") @ResponseStatus(HttpStatus.ACCEPTED)
+    public java.util.List<CatalogFrameLabels.PhotoStatus> enqueuePhotos(@PathVariable long dataset,
+            @jakarta.validation.Valid @RequestBody PhotoSelection selection,HttpServletRequest request) {
+        if(!enabled) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"라벨링 워커가 꺼져 있습니다.");
+        return labels.enqueuePhotos(dataset,selection.frameIds(),accounts.owner(request));
+    }
+    @PostMapping("/labels/batch/status")
+    public java.util.List<CatalogFrameLabels.PhotoStatus> photoStatus(@PathVariable long dataset,
+            @jakarta.validation.Valid @RequestBody PhotoSelection selection,HttpServletRequest request) {
+        return labels.photoStatus(dataset,selection.frameIds(),accounts.owner(request));
+    }
     public CatalogFrameLabelController(CatalogFrameLabels labels, UploadUsage accounts, @Value("${auto-label.worker.enabled:true}") boolean enabled) {
         this.labels=labels;
         this.accounts=accounts;

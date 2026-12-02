@@ -34,6 +34,8 @@ interface Props {
 export function JobsPanel({ paneId, scene, frameCount, samples, job, paneLabel }: Props) {
   const setClassMode = useWorkspace((s) => s.setClassMode);
   const { pane, vespa, system } = job;
+  const [partial, setPartial] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
   const statusProblem = (vespa.reasonCode ?? '').startsWith('STATUS_') && vespa.reasonCode !== 'STATUS_API_UNSUPPORTED';
   const checking = system.isPending || vespa.reasonCode === 'STATUS_CHECKING' || system.refreshing;
   const fixedByRefresh = !statusProblem && !['SYNTHETIC_DATASET', 'VESPA_WORKER_DISABLED', 'DATASET_MISMATCH', 'EMBEDDINGS_INCOMPLETE'].includes(vespa.reasonCode ?? '');
@@ -66,7 +68,15 @@ export function JobsPanel({ paneId, scene, frameCount, samples, job, paneLabel }
         <h3 className="group-title" id={`job-h-${paneId}`}>라벨 생성</h3>
         <div className="form">
           <div className="form-row"><span className="row-label">대상</span><span className="row-value">{scene.name}{paneLabel && <span className="muted">씬 {paneLabel}</span>}</span></div>
-          <div className="form-row"><span className="row-label">범위</span><span className="row-value">선택한 씬의 {frameCount || scene.nbrSamples}프레임</span></div>
+          <div className="form-row"><label className="row-label" htmlFor={`scope-${paneId}`}>범위</label>
+            <select id={`scope-${paneId}`} className="popup" value={partial ? 'selected' : 'all'} onChange={e=>setPartial(e.target.value==='selected')}>
+              <option value="all">씬 전체 · {frameCount || scene.nbrSamples}프레임</option><option value="selected">프레임 선택</option>
+            </select></div>
+          {partial && <fieldset className="frame-choices"><legend>저장할 프레임 · {selected.length}개 선택</legend>
+            {samples.map((sample,i)=><label key={sample.token}><input type="checkbox" checked={selected.includes(sample.token)}
+              onChange={()=>setSelected(previous=>previous.includes(sample.token) ? previous.filter(t=>t!==sample.token) : [...previous,sample.token])}/> 프레임 {i+1}</label>)}
+          </fieldset>}
+          {partial && <p className="row-help">VESPA가 씬의 연속 프레임을 참조하고, 체크한 프레임의 3D 결과를 저장해요.</p>}
           <div className="form-row">
             <label className="row-label" htmlFor={`cm-${paneId}`}>클래스</label>
             <select id={`cm-${paneId}`} className="popup" value={pane.classMode} onChange={(e) => setClassMode(paneId, Number(e.currentTarget.value) as ClassMode)}>
@@ -90,7 +100,8 @@ export function JobsPanel({ paneId, scene, frameCount, samples, job, paneLabel }
             </span>
           </div>
         )}
-        <button type="button" className="btn primary wide" onClick={job.startNewRun} disabled={job.busy || job.blocked} data-testid={`run-job-${paneId}`}>{label}</button>
+        <button type="button" className="btn primary wide" onClick={()=>job.startNewRun(partial ? selected : undefined)}
+          disabled={job.busy || job.blocked || (partial && !selected.length)} data-testid={`run-job-${paneId}`}>{partial && !job.busy ? `선택한 ${selected.length}프레임 3D 라벨 생성` : label}</button>
         {job.failedPost && (
           <div className="notice notice--err" role="alert">
             <Icon name="warn" />
@@ -111,7 +122,7 @@ export function JobsPanel({ paneId, scene, frameCount, samples, job, paneLabel }
 
       <section className="group" aria-live="polite" aria-labelledby={`st-h-${paneId}`}>
         <h3 className="group-title" id={`st-h-${paneId}`}>진행 상태</h3>
-        <CurrentJob paneId={paneId} job={job} />
+        <CurrentJob paneId={paneId} job={job} onRetry={()=>job.startNewRun(partial ? selected : undefined)} emptySelection={partial && !selected.length} />
         {job.completed && job.ownership?.kind === 'verified' && job.resultsQ.data && (
           <PostprocessPanel key={job.resultsQ.data.jobId} paneId={paneId} scene={scene} samples={samples} results={job.resultsQ.data} disabled={job.busy || job.blocked} />
         )}
@@ -137,7 +148,7 @@ export function JobsPanel({ paneId, scene, frameCount, samples, job, paneLabel }
   );
 }
 
-function CurrentJob({ paneId, job }: { paneId: PaneId; job: JobState }) {
+function CurrentJob({ paneId, job, onRetry, emptySelection }: { paneId: PaneId; job: JobState; onRetry:()=>void; emptySelection:boolean }) {
   const { jobId, status, statusQ, resultsQ, ownership, completed, active, pane, receipt } = job;
   const now = useNow(active ? 1000 : null);
   if (jobId == null) return <p className="muted">아직 실행한 작업이 없어요.</p>;
@@ -186,7 +197,8 @@ function CurrentJob({ paneId, job }: { paneId: PaneId; job: JobState }) {
         <div data-error-code={status.errorCode ?? ''}>
           <p><b>{guide?.title ?? '작업이 실패했어요'}</b> {guide ? guide.action : '원인을 확인한 뒤 새 작업으로 다시 실행해 주세요.'} GT와 이전 결과는 그대로 남아 있어요.</p>
           <p className="err">{status.errorCode ? `${status.errorCode} · ` : ''}{status.errorMessage || '오류 메시지 없음'}</p>
-          <button type="button" className="btn sm weak" onClick={job.startNewRun} disabled={job.posting || job.blocked}>{guide?.environment ? '환경 확인 후 다시 시도' : '다시 시도'}</button>
+          <p className="muted small">위에서 선택한 범위로 새 작업을 시작해요.</p>
+          <button type="button" className="btn sm weak" onClick={onRetry} disabled={job.posting || job.blocked || emptySelection}>{guide?.environment ? '환경 확인 후 다시 시도' : '다시 시도'}</button>
           {job.blocked && <p className="muted small">실행 환경이 준비되지 않아 다시 실행할 수 없어요.</p>}
         </div>
       )}

@@ -912,3 +912,10 @@ a.card-hit:hover { text-decoration: none; }
 .tl-buf .spinner { width: 12px; height: 12px; border-width: 2px; margin-right: 6px; }
 .ed-row .popup option:disabled { color: var(--label-3); }
 @media (max-width: 640px) { .tb-right .origin-badge { display: none; } }
+.frame-choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(6rem,1fr)); gap:.4rem; max-height:14rem; overflow:auto; padding:.75rem; border:1px solid #dce2e9; border-radius:.65rem; }
+.frame-choices label,.photo-check { display:flex; align-items:center; gap:.3rem; cursor:pointer; }
+.photo-selection { margin:1rem 0; }
+.photo-selection > div { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; }
+.photo-selection p { margin:.4rem 0; }
+.label-entry:has(.photo-check) { position:relative; }
+.photo-check { position:absolute; z-index:2; top:.85rem; left:.85rem; padding:.3rem .55rem; border-radius:.45rem; background:white; color:#182431; }
