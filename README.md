@@ -53,14 +53,18 @@ flowchart TD
 
 | 실험 파일 | 센서 | 원본 정답 | CLIP 대상 사진 | 원본 배포처 |
 |---|---|---|---:|---|
-| CamVid-train-4-masks.zip | 카메라 | 분할 마스크 4개 | 4 | [SegNet Tutorial · CamVid](https://github.com/alexgkendall/SegNet-Tutorial/tree/master/CamVid) |
+| CamVid-train-4-masks.zip | 카메라 | 분할 마스크 4개 | 4 | [SegNet Tutorial · CamVid](https://github.com/alexgkendall/SegNet-Tutorial/tree/bb68b64e72cb004b3ed927fee0f5624dd8097498/CamVid) |
 | KITTI-training-50-GT.zip | 카메라 | 객체 라벨 파일 50개 | 50 | [KITTI Object](https://www.cvlibs.net/datasets/kitti/eval_object.php?obj_benchmark=3d) |
 | KITTI-training-50-noGT.zip | 카메라 | 없음 | 50 | [KITTI Object](https://www.cvlibs.net/datasets/kitti/eval_object.php?obj_benchmark=3d) |
 | A2D2-front-8-GT.zip | 전방 카메라 + LiDAR | 3D 박스 파일 8개 | 8 | [Audi A2D2](https://a2d2-dataset.github.io/) |
 | A2D2-front-8-noGT.zip | 전방 카메라 + LiDAR | 없음 | 8 | [Audi A2D2](https://a2d2-dataset.github.io/) |
 | v1.0-mini.tgz | 카메라 6대 + LiDAR + 레이더 | 객체 주석 18,538개 | 2,424 | [nuScenes](https://www.nuscenes.org/nuscenes) |
 
+서울 운영 계정에서 여섯 파일의 업로드와 사진 2,544장의 인덱싱을 확인했다. nuScenes mini는 브라우저 전송·등록에 322.005초, CLIP에 237.911초가 걸렸다. CamVid 첫 사진의 자동차·보행자 평균 IoU는 68.89%였다. A2D2 GT는 실측 LiDAR 8스캔에서 6키프레임에 박스 57개를 만들었으며 첫 사진에서 매칭한 7개 객체의 3D 중심 오차 평균은 1.059 m였다. KITTI의 첫 사진에서는 보행자 GT와 예측 박스 IoU가 85.62%였다. [데이터별 시간·처리량·GT 오차와 원시 로그](docs/performance/dataset-uploads-20261203/README.md#프레임-라벨링과-씬-라벨링) · [짧은 LiDAR 구간 오류 수정](https://github.com/DriveScene2Label-Team/DriveScene2Label/pull/28)
+
 표의 2,544장은 여섯 압축 파일 안에서 직접 센 인덱싱 대상이다. 서울 GPU 실험에서 2,486장을 새로 계산하고, 동일 사진 58장의 벡터를 재사용해 6개 인덱스를 만들었다. [실험별 화면 URL·처리 시간·검색 결과](docs/performance/dataset-uploads-20261203/README.md) · [원본별 크기·SHA-256·씬별 프레임](docs/performance/dataset-uploads-20261203/input-inventory.jsonl)
+
+서울 사이트에서 nuScenes mini의 scene-0061 한 씬을 라벨링한 작업 #6은 L4의 PyTorch 실행에서 22분 8초 동안 39프레임을 처리해 박스 1,306개를 저장했다. 클래스가 같고 중심 거리가 2 m 이내인 박스의 정밀도는 70.35%, 재현율은 30.75%였다. [작업 #6의 프레임별 GT와 속도 오차](docs/performance/dataset-uploads-20261203/seoul-public-scene-0061-gt.json)
 
 CamVid와 KITTI 업로드가 전송 후 형식 검사에서 실패하던 문제는 원본 폴더별 등록기로 고쳤다. A2D2에서는 시퀀스·채널·프레임 번호로 PNG, 카메라 메타데이터, LiDAR NPZ, 선택적 GT JSON을 연결한다. 프레임 화면에서는 원본 파일과 CLIP 텍스트 검색 결과를 열 수 있다. [등록기](src/main/java/com/example/demo/nuscenes/service/CameraCatalogImport.java) · [프레임 조회·검색](src/main/java/com/example/demo/nuscenes/api/CameraCatalogController.java) · [프레임 화면](frontend/src/pages/CameraFramesPage.tsx)
 
@@ -118,7 +122,9 @@ python scripts/benchmark_worker_dispatch.py db
 
 **일반 API는 PyTorch `backbone`을 기본으로 쓴다.** 백본은 사진에서 특징을 추출하는 신경망 앞부분이다. 한 사진의 첫 프롬프트에서 그 결과를 보관하고 나머지 아홉 프롬프트에 전달하니 실제 백본 계산은 60회에서 6회로 줄었다. RTX 5060 Ti에서 예열 후 3회 측정한 2D 검출 중앙값은 **26.879초 → 19.757초**였다. 박스 45개의 클래스·점수·픽셀 좌표·순서가 같았고, 실제 HTTP 요청의 최종 3D 박스 24개도 순서와 형상이 일치했다. [기본 설정](ai-server/services/vespa_runner.py) · [HTTP 검증 결과](docs/evidence/vespa-one-frame-2026-11-30/artifacts/serving-http/summary.json)
 
-**로컬 GPU 러너는 TensorRT 배치 6 + 이미지 특징 공유 + 혼합 FP16을 사용한다.** 여섯 카메라를 한 번에 처리하고, ONNX 그래프를 이미지 공통 부분과 텍스트별 부분으로 나눴다. 선형층·합성곱에는 16비트를 쓰고 좌표 예측 등 민감한 연산에는 32비트를 유지했다. 전처리에서는 여섯 이미지에 패딩이 없을 때 GPU의 유효영역 마스크를 재사용한다. 패딩이 있는 입력은 실제 마스크를 전달한다. 이 마스크는 SAM이 예측하는 물체 윤곽과 용도가 다르다. [그래프 분리와 GPU 마스크](experiments/vespa-frame-opt/tenclass/trt_split.py) · [혼합 정밀도 변환](experiments/vespa-frame-opt/tenclass/mixed_precision.py)
+**로컬 RTX 5060 Ti 실험 러너는 TensorRT 배치 6 + 이미지 특징 공유 + 혼합 FP16을 사용한다.** 여섯 카메라를 한 번에 처리하고, ONNX 그래프를 이미지 공통 부분과 텍스트별 부분으로 나눴다. 선형층·합성곱에는 16비트를 쓰고 좌표 예측 등 민감한 연산에는 32비트를 유지했다. 전처리에서는 여섯 이미지에 패딩이 없을 때 GPU의 유효영역 마스크를 재사용한다. 패딩이 있는 입력은 실제 마스크를 전달한다. 이 마스크는 SAM이 예측하는 물체 윤곽과 용도가 다르다. [그래프 분리와 GPU 마스크](experiments/vespa-frame-opt/tenclass/trt_split.py) · [혼합 정밀도 변환](experiments/vespa-frame-opt/tenclass/mixed_precision.py)
+
+서울 L4 운영 작업 #6은 PyTorch에서 이미지 특징을 재사용하고 SAM을 실행했다. 해당 워커에 UniDepth V2·DROID-SLAM 가중치는 설치돼 있고 TensorRT 엔진은 배포되지 않았다. [실제 추론 프로세스와 설치된 체크포인트](docs/performance/dataset-uploads-20261203/seoul-active-model-backend.json)
 
 | 같은 프레임 · 카메라 6장 · 10종 | 2D 검출 중앙값 | 최종 3D 저장까지 |
 |---|---:|---:|

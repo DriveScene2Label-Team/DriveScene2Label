@@ -1,0 +1,35 @@
+DS2L_STAGE {"at": "2026-12-02T19:05:21.538964+00:00", "job_id": null, "run_id": "b84ca620-3295-4287-ae73-7695602b4593", "scene": "scene-0001", "stage": "runtime_import", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-12-02T19:05:26.911415+00:00", "job_id": null, "run_id": "b84ca620-3295-4287-ae73-7695602b4593", "scene": "scene-0001", "stage": "runtime_import", "event": "completed", "call": 1, "wall_seconds": 5.372291, "cpu_seconds": 5.377259}
+DS2L_STAGE {"at": "2026-12-02T19:05:26.912012+00:00", "job_id": null, "run_id": "b84ca620-3295-4287-ae73-7695602b4593", "scene": "scene-0001", "stage": "grounding_preprocessing", "event": "configured", "mode": "backbone"}
+DS2L_STAGE {"at": "2026-12-02T19:05:26.912126+00:00", "job_id": null, "run_id": "b84ca620-3295-4287-ae73-7695602b4593", "scene": "scene-0001", "stage": "sam_inference_mode", "event": "enabled"}
+DS2L_STAGE {"at": "2026-12-02T19:05:26.921549+00:00", "job_id": null, "run_id": "b84ca620-3295-4287-ae73-7695602b4593", "scene": "scene-0001", "stage": "sensor_setup", "event": "started", "call": 1}
+sensor setup: cameras ['CAM_FRONT'] | pairs []
+DS2L_STAGE {"at": "2026-12-02T19:05:26.922571+00:00", "job_id": null, "run_id": "b84ca620-3295-4287-ae73-7695602b4593", "scene": "scene-0001", "stage": "sensor_setup", "event": "completed", "call": 1, "wall_seconds": 0.000919, "cpu_seconds": 0.000922}
+DS2L_STAGE {"at": "2026-12-02T19:05:26.922671+00:00", "job_id": null, "run_id": "b84ca620-3295-4287-ae73-7695602b4593", "scene": "scene-0001", "stage": "class_prior_preparation", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-12-02T19:05:26.944059+00:00", "job_id": null, "run_id": "b84ca620-3295-4287-ae73-7695602b4593", "scene": "scene-0001", "stage": "class_prior_preparation", "event": "completed", "call": 1, "wall_seconds": 0.021299, "cpu_seconds": 0.021352}
+DS2L_STAGE {"at": "2026-12-02T19:05:26.949548+00:00", "job_id": null, "run_id": "b84ca620-3295-4287-ae73-7695602b4593", "scene": "scene-0001", "stage": "dataset_load", "event": "started", "call": 1}
+DS2L_STAGE {"at": "2026-12-02T19:05:27.033520+00:00", "job_id": null, "run_id": "b84ca620-3295-4287-ae73-7695602b4593", "scene": "scene-0001", "stage": "dataset_load", "event": "completed", "call": 1, "wall_seconds": 0.083861, "cpu_seconds": 0.084102}
+DS2L_STAGE {"at": "2026-12-02T19:05:27.033897+00:00", "job_id": null, "run_id": "b84ca620-3295-4287-ae73-7695602b4593", "scene": "scene-0001", "stage": "ground_removal", "event": "started", "call": 1}
+
+  0%|          | 0/8 [00:00<?, ?it/s]
+  0%|          | 0/8 [00:00<?, ?it/s]
+DS2L_STAGE {"at": "2026-12-02T19:05:27.036515+00:00", "job_id": null, "run_id": "b84ca620-3295-4287-ae73-7695602b4593", "scene": "scene-0001", "stage": "ground_removal", "event": "failed", "call": 1, "wall_seconds": 0.002516, "cpu_seconds": 0.002572, "error_type": "IndexError"}
+Traceback (most recent call last):
+  File "/app/ai-server/services/vespa_runner.py", line 155, in <module>
+    main()
+  File "/app/ai-server/services/vespa_runner.py", line 107, in main
+    annotations, split, tracks = rigid.process_scene_rigid(a.scene, infos, config, {},
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/ai-server/vespa-remote/main_pseudo_vlm_scene_ver2.py", line 43, in process_scene_rigid
+    scene = remove_ground(scene, config['remove_ground'], get_out_dir(config, '01_remove_ground'))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/app/ai-server/services/stage_timing.py", line 45, in measured
+    return function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/vespa/src/pointcloud/remove_ground.py", line 36, in remove_ground
+    lidar_accumulated, frame_chunks = accumulate_past_and_future_lidar(scene, idx, config['acc_M'])
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/vespa/src/pointcloud/accumulate.py", line 39, in accumulate_past_and_future_lidar
+    frame = scene.frames[sweep_idx]
+            ~~~~~~~~~~~~^^^^^^^^^^^
+IndexError: list index out of range

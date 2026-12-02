@@ -69,3 +69,16 @@ export DROID_PYTHON=~/envs/droid/bin/python DROID_SLAM_DIR=$PWD
 | DROID-SLAM commit, torch, CUDA, 라이선스 | `2dfd39f0dcad44012ca7bbb8aa70b55edbfa9c99`, torch 2.10.0+cu128, CUDA 12.8, nvcc 12.8.93, BSD 3-Clause. lietorch의 구형 GPU 빌드 플래그를 제거하고 CUDA 확장 두 개를 sm_120으로 빌드 |
 | 카메라 전용 변환 실측 | 깊이 419장, DROID-SLAM 궤적 224/224장 (버퍼 240) |
 | 상주 워커 실측 | 앞/뒤 카메라 각 1장, 동일 모델 프로세스에서 각각 유효 깊이 1,440,000픽셀. 종료 직전 시스템 GPU 사용량 3,873 MiB → 종료 후 552 MiB |
+
+## 서울 ECS 워커 실측 · 2026-12-03
+
+| 항목 | 실행 환경 |
+|---|---|
+| GPU | NVIDIA L4 · 23,034 MiB · 드라이버 580.178.04 · compute capability 8.9 |
+| VESPA | `acb2b6e8683363795528f049fe0444ef9f3efdb9` · torch 2.14.1+cu130 · CUDA 13.0 |
+| UniDepth V2 | `8d8cfe4c7ee15297099983607febf0d4f32eb3d6` · torch 2.10.0+cu128 · CUDA 12.8 |
+| DROID-SLAM | `2dfd39f0dcad44012ca7bbb8aa70b55edbfa9c99` · torch 2.10.0+cu128 · CUDA 12.8 · BSD 3-Clause |
+| 운영 체크포인트 | UniDepth V2 ViT-L/14 가중치 리비전 `52b349b514bd8b47642f67ac78cb7b5dc5c51dd9` · DROID-SLAM 체크포인트 16,061,701바이트 |
+| VESPA 추론 백엔드 | 서울 작업 #6에서 PyTorch 백본 재사용과 SAM 추론 모드 확인. 서빙 경로의 TensorRT 엔진 0개. [프로세스 점검 기록](../../../docs/performance/dataset-uploads-20261203/seoul-active-model-backend.json) |
+
+세 실행 환경에서 CUDA 사용 가능 여부를 확인했다. UniDepth와 DROID-SLAM 소스 리비전은 이미지 빌드 정의에 고정돼 있다. 런타임 PATH에는 nvcc가 없다. [실행 환경 로그](../../../docs/performance/dataset-uploads-20261203/seoul-gpu-runtime.json) · [이미지 빌드 정의](../../Dockerfile.camera)
