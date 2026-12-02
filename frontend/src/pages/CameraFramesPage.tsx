@@ -59,6 +59,7 @@ export default function CameraFramesPage() {
   const truth = useNativeGroundTruth(path, !!frame?.hasBoxes, lidar);
   const job = useCatalogPrediction(path,scenePath);
   const result = job.state?.result;
+  const cuboids = result?.labels.filter(label => label.projectedCorners?.length === 8) ?? [];
   function go(next: number) {
     setPlaying(false);
     setParams(current => { const p = new URLSearchParams(current); p.set('frame', String(next + 1)); return p; },{replace:true});
@@ -86,6 +87,7 @@ export default function CameraFramesPage() {
   if (library.isError || frames.isError || scene.isError) return <PageState title="프레임을 불러오지 못했어요" actions={<Link to="/datasets">데이터셋 목록</Link>} />;
   if (library.isSuccess && !library.isFetching && !entry) return <Navigate replace to="/datasets" />;
   if (!entry) return <PageState loading />;
+  if (!sceneId && !params.has('frame') && !params.has('q')) return <Navigate replace to={'/scenes?dataset='+entry.id}/>;
   const name = frame ? fileName(frame.imagePath) : '';
   return <div className={'app app--ws native-workspace' + (hidden ? ' insp-hidden' : '')} data-mode="cams">
     <WorkspaceToolbar title={scene.data?.name ?? entry.name} sub={(frameCount ?? 0)+'프레임 · '+sensorLabel[entry.sensorKind]}
@@ -110,20 +112,17 @@ export default function CameraFramesPage() {
                 <rect x={b.box[0]} y={b.box[1]} width={b.box[2]-b.box[0]} height={b.box[3]-b.box[1]}/>
                 {showClass && <text x={b.box[0]} y={Math.max(16,b.box[1]-3)}>{b.name}</text>}
               </g>)}
-              {showPred && result?.labels.map((label,i) => <g key={i}>
-                {label.projectedCorners?.length===8 ?
+              {showPred && cuboids.map((label,i) => <g key={i}>
                   <path d={cuboidEdges.map(([a,b])=>'M'+label.projectedCorners![a]!.join(',')+'L'+label.projectedCorners![b]!.join(',')).join(' ')}
-                    fill="none" stroke="#49a2ff" strokeWidth="2" vectorEffect="non-scaling-stroke"/> :
-                  <rect x={label.box[0]} y={label.box[1]} width={label.box[2]-label.box[0]} height={label.box[3]-label.box[1]}
-                    fill="none" stroke="#49a2ff" strokeWidth="2" strokeDasharray="5 3" vectorEffect="non-scaling-stroke" />}
+                    fill="none" stroke="#49a2ff" strokeWidth="2" vectorEffect="non-scaling-stroke"/>
                 {showClass && <text x={label.box[0]+2} y={Math.max(16,label.box[1]-3)} fill="white" stroke="#101a2c" strokeWidth={3}
                   paintOrder="stroke" fontSize={Math.max(15,frame.width / 70)}>{label.name}</text>}
               </g>)}
             </svg><figcaption>{name} · {frame.width} × {frame.height}</figcaption>
           </figure> : <div className="stage-state" role="status">{frames.isPending?'프레임 불러오는 중…':'검색 결과가 없어요'}</div>}
-          {bev && frame && <GroundPlane truth={showGt ? truth.data??[] : []} predicted={showPred ? result?.labels??[] : []} names={showClass}/>}
+          {bev && frame && <GroundPlane truth={showGt ? truth.data??[] : []} predicted={showPred ? cuboids : []} names={showClass}/>}
         </div>
-        <div className="tl-bar"><div className="tl">
+        {total>1 && <div className="tl-bar"><div className="tl">
           <div className="tl-btns">
             <button className="tl-btn" aria-label="이전 프레임" disabled={index<=0} onClick={()=>go(index-1)}><Icon name="prev"/></button>
             <button className="tl-btn tl-play" aria-label={playing?'일시정지':'재생'} disabled={total<2} onClick={()=>{if(!playing && index>=total-1)go(0);setPlaying(!playing);}}><Icon name={playing?'pause':'play'}/></button>
@@ -132,16 +131,16 @@ export default function CameraFramesPage() {
           <input className="native-slider" aria-label="프레임 위치" type="range" min={1} max={Math.max(1,total)}
             value={index+1} disabled={total<2} onChange={e=>go(Number(e.target.value)-1)}/>
           <span className="mono">{total?index+1:0} / {total}</span>
-        </div></div>
+        </div></div>}
       </section>
       <aside ref={inspector} id="frame-inspector" className="inspector" hidden={hidden} aria-label="인스펙터">
         <div className="seg seg--full insp-tabs" role="group" aria-label="인스펙터 탭">
-          {tabs.map(t=><button key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}{t==='객체' && result && <span className="cnt">{result.labels.length}</span>}</button>)}
+          {tabs.map(t=><button key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}{t==='객체' && result && <span className="cnt">{cuboids.length}</span>}</button>)}
         </div>
         <div className="insp-panel">
           {tab==='라벨 생성' && frame && <PredictionControls job={job} name={scene.data?.name ?? name} lidar={lidar} sceneFrames={scene.data?.frames}/>}
           {tab==='객체' && frame && <section className="group"><h3 className="group-title">현재 프레임 객체</h3>
-            {result ? <><p>화면에 표시한 예측 {result.labels.length}개</p><ul>{result.labels.map((l,i)=><li key={i}>{l.name}
+            {result ? <><p>화면에 표시한 예측 {cuboids.length}개</p><ul>{cuboids.map((l,i)=><li key={i}>{l.name}
               {l.projectedCorners ? ' · 3D 예측' : ' · 기존 카메라 투영'} · {(l.score*100).toFixed(0)}점</li>)}</ul></>
               : <p>이 프레임에 저장된 예측이 없어요.</p>}
             {frame.hasMask && <a className="link" href={path+'/mask'}>원본 GT 마스크 열기</a>}

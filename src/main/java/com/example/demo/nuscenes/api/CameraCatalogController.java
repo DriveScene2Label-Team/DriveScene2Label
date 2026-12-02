@@ -57,9 +57,9 @@ public class CameraCatalogController {
             .param("d",dataset).param("offset",offset).query(NativeScene.class).list();
         var vector=EmbeddingValidator.vector(ai.embed(q.strip()),model,"clip-text-tokenizer");
         return jdbc.sql(select+SCENE_JOIN+"""
-            AND EXISTS (SELECT 1 FROM camera_catalog_frame f JOIN camera_catalog_embedding e ON e.frame_id=f.id
+            AND EXISTS (SELECT 1 FROM camera_catalog_scene_frame f JOIN camera_catalog_embedding e ON e.frame_id=f.id
                 WHERE f.dataset_id=s.dataset_id AND f.scene_key=s.scene_key AND e.model_name=:m AND e.preprocess=:p)
-            ORDER BY (SELECT min(e.embedding <=> CAST(:v AS vector)) FROM camera_catalog_frame f
+            ORDER BY (SELECT min(e.embedding <=> CAST(:v AS vector)) FROM camera_catalog_scene_frame f
                 JOIN camera_catalog_embedding e ON e.frame_id=f.id WHERE f.dataset_id=s.dataset_id AND f.scene_key=s.scene_key
                 AND e.model_name=:m AND e.preprocess=:p),s.id LIMIT 50 OFFSET :offset
             """).param("d",dataset).param("offset",offset).param("v",vector).param("m",model).param("p",preprocess)
@@ -77,7 +77,7 @@ public class CameraCatalogController {
     public List<Frame> sceneFrames(@PathVariable long dataset,@PathVariable long scene,@RequestParam(defaultValue="0") int offset) {
         if (offset<0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         return jdbc.sql("SELECT "+FRAME_COLUMNS+" "+"""
-            FROM camera_catalog_scene s JOIN camera_catalog_frame f ON f.dataset_id=s.dataset_id AND f.scene_key=s.scene_key
+            FROM camera_catalog_scene s JOIN camera_catalog_scene_frame f ON f.dataset_id=s.dataset_id AND f.scene_key=s.scene_key
             JOIN dataset d ON d.id=s.dataset_id WHERE d.id=:d AND s.id=:s AND d.deletion_requested_at IS NULL
             ORDER BY f.id LIMIT 50 OFFSET :offset
             """).param("d",dataset).param("s",scene).param("offset",offset).query(Frame.class).list();

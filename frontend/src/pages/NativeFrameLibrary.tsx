@@ -39,7 +39,7 @@ export default function NativeFrameLibrary({entry}: {entry: RegisteredDataset}) 
         <div className="lib-eyebrow"><strong>{entry.name} · {sensorLabel[entry.sensorKind]}</strong>
           <Link className="btn sm" to="/datasets">데이터셋 변경</Link><span>{entry.frameCount}프레임</span></div>
         <h1 className="lib-title">어떤 주행 장면을 찾고 있나요?</h1>
-        <p className="lib-lead">씬을 열어 프레임을 확인하거나 선택한 씬의 3D 라벨을 생성하세요.</p>
+        <p className="lib-lead">{lidar ? '씬을 선택해 실측 LiDAR로 3D 박스를 생성하세요.' : '사진을 선택해 해당 사진의 3D 박스를 생성하세요.'}</p>
         <form className="searchfield" role="search" onSubmit={e => {e.preventDefault(); submit(term);}}>
           <Icon name="search"/><label className="sr-only" htmlFor="frame-q">장면 설명으로 검색</label>
           <input id="frame-q" type="search" value={term} maxLength={500} placeholder="예: rainy night road, parking lot" onChange={e=>setTerm(e.target.value)}/>
@@ -47,9 +47,9 @@ export default function NativeFrameLibrary({entry}: {entry: RegisteredDataset}) 
         </form>
         <SearchIndexStatus datasetId={entry.id} catalog/>
       </section>
-      <section aria-label="씬 목록">
-        <div className="lib-bar"><h2>{search ? '검색 결과' : '모든 씬'} <span className="count">{count}</span></h2>
-          {search && <button className="btn plain sm" onClick={()=>submit('')}>모든 씬 보기</button>}</div>
+      <section aria-label={lidar ? '씬 목록' : '사진 목록'}>
+        <div className="lib-bar"><h2>{search ? '검색 결과' : lidar ? '모든 씬' : '모든 사진'} <span className="count">{count}</span></h2>
+          {search && <button className="btn plain sm" onClick={()=>submit('')}>{lidar ? '모든 씬 보기' : '모든 사진 보기'}</button>}</div>
         {query.isPending ? <p role="status">씬을 불러오는 중…</p> : query.isError ? <div role="alert">{describeError(query.error)} <button className="btn" onClick={()=>void query.refetch()}>다시 시도</button></div> :
           scenes.length === 0 ? <p className="empty">{search ? '검색 결과가 없어요.' : '등록된 씬이 없어요.'} {page>1 && <button className="btn" onClick={()=>setPage(1)}>첫 페이지</button>}</p> :
           <div className="grid">{scenes.map(scene=>{
@@ -60,9 +60,9 @@ export default function NativeFrameLibrary({entry}: {entry: RegisteredDataset}) 
               <Link className="card-hit" to={path} aria-label={name+' 열기'}>
                 <span className="card-thumb"><img loading="lazy" src={base+'/'+scene.id+'/image'} alt=""/></span>
                 <span className="card-body"><strong className="card-name">{name}</strong>
-                  <span className="card-meta">{scene.frames}프레임 · {sensorLabel[entry.sensorKind]}</span></span>
+                  <span className="card-meta">{lidar ? '주행 씬 · '+scene.frames+'프레임' : '사진 1장'} · {sensorLabel[entry.sensorKind]}</span></span>
               </Link>
-              <div className="label-entry-actions"><Link className="btn primary sm" to={path+'#labels'} aria-label={name+' 라벨 생성'}>라벨 생성</Link>
+              <div className="label-entry-actions"><Link className="btn primary sm" to={path+'#labels'} aria-label={name+' 3D 라벨 생성'}>3D 라벨 생성</Link>
                 <small>{lidar ? '실측 LiDAR' : '카메라 깊이 추정'}</small></div>
             </article>;
           })}</div>}

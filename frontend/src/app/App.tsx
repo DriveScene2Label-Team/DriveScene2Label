@@ -58,6 +58,7 @@ function SceneEntry() {
   const library = useQuery({...registeredLibraryQuery(), enabled: springUploads && params.has('dataset')});
   const entry = library.data?.find(row => row.id === Number(params.get('dataset')));
   if (springUploads && !params.has('dataset') && !params.has('q')) return <Navigate replace to="/datasets" />;
+  if (springUploads && params.has('dataset') && library.isPending) return loading;
   if (springUploads && entry && ['camvid-segnet', 'kitti-object-camera', 'a2d2-front'].includes(entry.version))
     return <Suspense fallback={loading}><NativeFrameLibrary key={entry.id} entry={entry}/></Suspense>;
   return <SceneSearchPage />;

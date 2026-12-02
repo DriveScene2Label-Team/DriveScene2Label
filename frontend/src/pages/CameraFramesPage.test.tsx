@@ -19,7 +19,7 @@ it.each([['camera','kitti-object-camera'],['lidar','a2d2-front']])('opens the fi
     }
     throw Error(url);
   });
-  render(<MemoryRouter initialEntries={['/datasets/12/frames']}><QueryClientProvider client={new QueryClient()}>
+  render(<MemoryRouter initialEntries={['/datasets/12/frames?frame=1']}><QueryClientProvider client={new QueryClient()}>
     <Routes><Route path="/datasets/:id/frames" element={<CameraFramesPage/>}/></Routes>
   </QueryClientProvider></MemoryRouter>);
   expect(await screen.findByRole('img',{name:/11.png 카메라/})).toBeTruthy();
