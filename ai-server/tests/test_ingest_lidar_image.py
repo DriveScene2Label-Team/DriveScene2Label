@@ -89,6 +89,16 @@ def test_resize_scales_K(tmp_path):
     assert np.allclose(project(K, p), (project(c.K, p) + 0.5) * 0.5 - 0.5, atol=1e-6)
 
 
+def test_unicode_sensor_paths(tmp_path):
+    folder = tmp_path / "주행 데이터"
+    folder.mkdir()
+    ok, encoded = cv2.imencode(".png", np.zeros((48,64,3),np.uint8))
+    assert ok
+    (folder / "전방.png").write_bytes(encoded.tobytes())
+    prepare_image(folder / "전방.png", folder / "결과.jpg", cam(64,48,50,32,24))
+    assert cv2.imdecode(np.fromfile(folder / "결과.jpg",dtype=np.uint8),cv2.IMREAD_COLOR).shape == (48,64,3)
+
+
 def test_small_image_untouched(tmp_path):
     cv2.imwrite(str(tmp_path / "s.jpg"), np.zeros((900, 1600, 3), np.uint8))
     c = cam(1600, 900, 1266.0, 816.0, 492.0)

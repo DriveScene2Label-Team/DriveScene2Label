@@ -22,15 +22,21 @@ public class CatalogFrameLabelWorker {
         var next=jobs.claim();
         if(next.isEmpty()) return false;
         var work=next.get();
-        log.info("[VESPA_FRAME] frame={} event=started lidar={}",work.frameId(),work.lidarPath()!=null);
+        long started = System.nanoTime();
+        log.info("[VESPA_FRAME] frame={} attempt={} event=started lidar={}",work.frameId(),work.token(),work.lidarPath()!=null);
         try {
             var result=ai.runFrame(work);
             if (result==null || result.path("frameId").asLong(-1)!=work.frameId()
                     || result.path("width").asInt(-1)!=work.width() || result.path("height").asInt(-1)!=work.height()
                     || !result.path("useLidar").isBoolean() || result.path("useLidar").asBoolean()!=(work.lidarPath()!=null)
                     || !result.path("labels").isArray()) throw new IllegalArgumentException("Unexpected frame result");
-            jobs.finish(work,"COMPLETED",result,null);
-            log.info("[VESPA_FRAME] frame={} event=completed labels={}",work.frameId(),result.path("labels").size());
+            if (jobs.finish(work,"COMPLETED",result,null)) {
+                log.info("[VESPA_FRAME] frame={} attempt={} event=completed labels={} worker_ms={} model_seconds={} scene={} gt_metrics={}",
+                        work.frameId(),work.token(),result.path("labels").size(),(System.nanoTime()-started)/1_000_000,
+                        result.path("elapsedSeconds"),result.get("scene3d"),result.get("evaluation"));
+            } else {
+                log.info("[VESPA_FRAME] frame={} attempt={} event=claim_expired",work.frameId(),work.token());
+            }
         } catch (RestClientException | IllegalArgumentException e) {
             String code=e instanceof RestClientException ? AiErrors.code(e) : "RESULT_VALIDATION_FAILED";
             boolean retry = "GPU_BUSY".equals(code) || "VESPA_BUSY".equals(code);

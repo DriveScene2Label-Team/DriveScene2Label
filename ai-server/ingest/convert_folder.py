@@ -17,7 +17,7 @@ import cv2
 import numpy as np
 
 from .folder import read_folder
-from .image_ops import write_camera_image
+from .image_ops import read_image, write_camera_image, write_image
 from .lidar_io import read_points, write_bin
 from .model import IngestError
 from .nuscenes_writer import DEFAULT_SCENE, DEFAULT_VERSION, LIDAR, CameraRecord, SceneRecords, SweepRecord, write_scene
@@ -31,7 +31,7 @@ MIN_KEYFRAMES = 5   # VESPA accumulates acc_M (5) frames on each side; fewer key
 
 def draw_overlay(image_path, points_ego, cam, K, out_path, max_depth=60.0):
     """Project ego-frame points into the image (no motion compensation) and draw them coloured by depth."""
-    img = cv2.imread(str(image_path))
+    img = read_image(image_path)
     cam_from_ego = np.linalg.inv(cam.ego_from_camera())
     p = points_ego[:, :3] @ cam_from_ego[:3, :3].T + cam_from_ego[:3, 3]
     p = p[(p[:, 2] > 1.0) & (p[:, 2] < max_depth)]
@@ -42,7 +42,7 @@ def draw_overlay(image_path, points_ego, cam, K, out_path, max_depth=60.0):
     for (u, v), c in zip(uv[ok].astype(int), colors[:, 0]):
         cv2.circle(img, (int(u), int(v)), 2, tuple(int(x) for x in c), -1)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    cv2.imwrite(str(out_path), img)
+    write_image(out_path, img)
     return int(ok.sum())
 
 
