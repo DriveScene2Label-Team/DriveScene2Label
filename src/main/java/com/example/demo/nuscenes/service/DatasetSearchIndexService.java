@@ -16,7 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class DatasetSearchIndexService {
  public record Status(long datasetId,String status,long indexedImages,long totalImages,String errorMessage,boolean workerEnabled) {}
  public record Work(long datasetId,UUID executionToken) {}
- private record Row(String status,String errorMessage) {}
+ private record Progress(String status,String errorMessage,long total,long indexed) {}
  private record Pending(long id,ImageEmbeddingRepository.Source source) {}
  private final JdbcClient jdbc; private final ImageEmbeddingService images; private final TransactionTemplate tx;
  private final String model,preprocess; private final boolean enabled,prefetchEnabled,batchEnabled;
@@ -37,13 +37,17 @@ public class DatasetSearchIndexService {
   this.jdbc=jdbc;this.images=images;this.tx=new TransactionTemplate(manager);this.model=model;this.preprocess=preprocess;this.enabled=enabled;this.prefetchEnabled=prefetchEnabled;this.batchEnabled=batchEnabled;
  }
  public Status status(long dataset) {
-  if(!jdbc.sql("SELECT EXISTS(SELECT 1 FROM dataset WHERE id=:d)").param("d",dataset).query(Boolean.class).single()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Dataset not found");
-  var counts=jdbc.sql("SELECT count(*) AS total,count(e.sample_data_token) AS indexed "+CAMERA_FROM).param("d",dataset).param("m",model).param("p",preprocess).query((rs,n)->new long[]{rs.getLong("total"),rs.getLong("indexed")}).single();
-  var row=jdbc.sql("SELECT status,error_message FROM dataset_search_index WHERE dataset_id=:d").param("d",dataset).query(Row.class).optional().orElse(new Row("NOT_STARTED",null));
-  String state=counts[0]==0?"EMPTY":counts[0]==counts[1]?"COMPLETED":row.status();
+  var row=jdbc.sql("""
+   SELECT COALESCE(i.status,'NOT_STARTED') AS status,i.error_message,c.total,c.indexed
+   FROM dataset d LEFT JOIN dataset_search_index i ON i.dataset_id=d.id
+   CROSS JOIN (SELECT count(*) AS total,count(e.sample_data_token) AS indexed
+   """+CAMERA_FROM+") c WHERE d.id=:d")
+   .param("d",dataset).param("m",model).param("p",preprocess).query(Progress.class).optional()
+   .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Dataset not found"));
+  String state=row.total()==0?"EMPTY":row.total()==row.indexed()?"COMPLETED":row.status();
   // A changed model/preprocess needs a new index even if an older index finished.
-  if("COMPLETED".equals(state) && counts[0]!=counts[1]) state="NOT_STARTED";
-  return new Status(dataset,state,counts[1],counts[0],row.errorMessage(),enabled);
+  if("COMPLETED".equals(state) && row.total()!=row.indexed()) state="NOT_STARTED";
+  return new Status(dataset,state,row.indexed(),row.total(),row.errorMessage(),enabled);
  }
  public Status enqueue(long dataset) {
   var current=status(dataset); if(current.totalImages()==0 || "COMPLETED".equals(current.status())) return current;
@@ -58,9 +62,7 @@ public class DatasetSearchIndexService {
  public Optional<Work> claim() {
   return tx.execute(transaction->{
    if(jdbc.sql("SELECT maintenance FROM deployment_control WHERE id=1 FOR UPDATE").query(Boolean.class).single()) return Optional.empty();
-   if(jdbc.sql("SELECT EXISTS(SELECT 1 FROM auto_label_job WHERE status='RUNNING')").query(Boolean.class).single()) return Optional.empty();
-   // Import and upload transactions finish before their new rows become visible here.
-   jdbc.sql("INSERT INTO dataset_search_index(dataset_id,status) SELECT id,'PENDING' FROM dataset WHERE storage_key='uploads' ON CONFLICT DO NOTHING").update();
+   if(labelJobWaiting()) return Optional.empty();
    UUID token=UUID.randomUUID();
    return jdbc.sql("""
     UPDATE dataset_search_index SET status='RUNNING',execution_token=:t,updated_at=now(),error_message=NULL
@@ -70,26 +72,25 @@ public class DatasetSearchIndexService {
     """).param("t",token).query(Work.class).optional();
   });
  }
- public void process(Work work) {
+ public boolean process(Work work) {
   long started=System.nanoTime();
   int processed=0;
   String outcome="failed";
   org.slf4j.LoggerFactory.getLogger(getClass()).info("[CLIP_INDEX] dataset={} event=started",work.datasetId());
   try {
    // Keep one claim until the index is done instead of releasing it every batch and waiting for the next tick
-   // (2026-11-12 measurement: ~1s scheduler delay x 303 batches). VESPA and indexing share one scheduler thread,
-   // so yield only when a label job is actually waiting.
+   // (2026-11-12 measurement: ~1s scheduler delay x 303 batches). Yield the shared GPU to waiting labels.
    List<Long> previous=List.of();
    while(true) {
     long queryStarted=System.nanoTime();
     var pending=pending(work.datasetId());
     var ids=pending.stream().map(Pending::id).toList();
     org.slf4j.LoggerFactory.getLogger(getClass()).info("[CLIP_INDEX] dataset={} event=batch_loaded source={} ai={} images={} jdbc_ms={}",work.datasetId(),prefetchEnabled?"pending_batch":"per_image",batchEnabled?"batch":"per_image",pending.size(),(System.nanoTime()-queryStarted)/1_000_000);
-    if(pending.isEmpty()) { finish(work,"COMPLETED",null); outcome="completed"; return; }
+    if(pending.isEmpty()) { finish(work,"COMPLETED",null); outcome="completed"; return true; }
     // A batch that stored nothing would repeat forever; release it to the normal retry path instead.
-    if(ids.equals(previous)) { finish(work,"PENDING",null); outcome="no_progress"; return; }
+    if(ids.equals(previous)) { finish(work,"PENDING",null); outcome="no_progress"; return false; }
     // One batch takes seconds, far below the 10-minute stale-claim window.
-    if(!heartbeat(work)) { outcome="claim_lost"; return; }
+    if(!heartbeat(work)) { outcome="claim_lost"; return false; }
     if(batchEnabled) {
      // C2 (2026-11-18): one AI call per batch (POST /embedding/images) instead of one per image. 5060 Ti 11-17:
      // a 2-crop forward pass ~40.8 ms and HTTP + JSON ~6.0 ms per image. Uses the C1 prefetched sources when on.
@@ -102,15 +103,16 @@ public class DatasetSearchIndexService {
      else images.embed(item.id(),false);
      processed++;
     }
-    if(labelJobWaiting()) { finish(work,"PENDING",null); outcome="yielded"; return; }
+    if(labelJobWaiting()) { finish(work,"PENDING",null); outcome="yielded"; return false; }
     previous=ids;
    }
   } catch(Exception error) {
    if(error instanceof RestClientException && "GPU_BUSY".equals(AiErrors.code(error))) {
-    finish(work,"PENDING",null); outcome="gpu_busy"; return;
+    finish(work,"PENDING",null); outcome="gpu_busy"; return false;
    }
    org.slf4j.LoggerFactory.getLogger(getClass()).error("Search indexing failed for dataset {}",work.datasetId(),error);
    finish(work,"FAILED","이미지 검색 준비에 실패했습니다. GPU·AI 서버와 원본 파일 상태를 확인한 뒤 다시 시도해 주세요.");
+   return true;
   } finally {
    org.slf4j.LoggerFactory.getLogger(getClass()).info("[CLIP_INDEX] dataset={} event={} images={} wall_ms={}",work.datasetId(),outcome,processed,(System.nanoTime()-started)/1_000_000);
   }
@@ -126,7 +128,13 @@ public class DatasetSearchIndexService {
    .param("d",dataset).param("m",model).param("p",preprocess).query((rs,n)->new Pending(rs.getLong("id"),prefetchEnabled?
     new ImageEmbeddingRepository.Source(rs.getLong("dataset_id"),rs.getString("token"),rs.getString("relative_path"),rs.getString("modality"),rs.getString("storage_key"),rs.getString("root_relative_path")):null)).list();
  }
- private boolean labelJobWaiting() { return jdbc.sql("SELECT EXISTS(SELECT 1 FROM auto_label_job WHERE status IN ('PENDING','RUNNING'))").query(Boolean.class).single(); }
+ private boolean labelJobWaiting() {
+  return jdbc.sql("""
+   SELECT EXISTS(SELECT 1 FROM auto_label_job j WHERE j.status='RUNNING'
+    OR (j.status='PENDING' AND j.target_type='SCENE' AND jsonb_array_length(j.requested_targets)=1
+     AND EXISTS(SELECT 1 FROM scene s WHERE s.dataset_id=j.dataset_id AND s.token=j.requested_targets->>0)))
+   """).query(Boolean.class).single();
+ }
  private boolean heartbeat(Work w) { return jdbc.sql("UPDATE dataset_search_index SET updated_at=now() WHERE dataset_id=:d AND execution_token=:t AND status='RUNNING'").param("d",w.datasetId()).param("t",w.executionToken()).update()==1; }
  private void finish(Work w,String state,String error) { jdbc.sql("UPDATE dataset_search_index SET status=:s,error_message=:e,updated_at=now() WHERE dataset_id=:d AND execution_token=:t AND status='RUNNING'").param("s",state).param("e",error).param("d",w.datasetId()).param("t",w.executionToken()).update(); }
 }

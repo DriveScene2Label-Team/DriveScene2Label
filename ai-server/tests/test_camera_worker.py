@@ -84,10 +84,11 @@ def test_two_deliveries_share_session_and_release_before_conversion(monkeypatch)
 
     monkeypatch.setattr(worker, "depth_batch", batch)
     monkeypatch.setattr(worker, "process_job", process)
-    monkeypatch.setattr(worker, "receive", lambda *_: ("second", 2))
+    inbox = Mock()
+    inbox.take.return_value = ("second", 2)
     monkeypatch.setattr(worker, "publish", lambda _, queue, job: events.append((queue, job)))
     channel.basic_ack.side_effect = lambda delivery_tag: events.append(("ack", delivery_tag))
     with ThreadPoolExecutor(max_workers=1) as pool:
-        worker.consume_depth_batch(connection, channel, pool, ("first", 1), 2, Event())
+        worker.consume_depth_batch(connection, channel, pool, ("first", 1), 2, Event(), inbox)
     assert events == ["start", "first", (CONVERT_QUEUE, "first"), ("ack", 1),
                       "second", (CONVERT_QUEUE, "second"), ("ack", 2), "release"]

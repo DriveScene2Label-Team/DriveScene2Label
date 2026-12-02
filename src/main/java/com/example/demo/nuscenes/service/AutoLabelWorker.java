@@ -17,9 +17,9 @@ public class AutoLabelWorker {
  private final AutoLabelService jobs; private final AutoLabelClient ai;
  public AutoLabelWorker(AutoLabelService jobs,AutoLabelClient ai) { this.jobs=jobs;this.ai=ai; }
  @Scheduled(fixedDelayString="${auto-label.poll-delay-ms:1000}",scheduler="autoLabelScheduler")
- public void runNextJob() {
+ public boolean runNextJob() {
   try {
-   var pending=jobs.claim(); if(pending.isEmpty()) return; var job=pending.get();
+   var pending=jobs.claim(); if(pending.isEmpty()) return false; var job=pending.get();
    try {
     log.info("[VESPA] job={} scene={} started",job.id(),job.sceneName());
     long aiStarted=System.nanoTime();
@@ -36,12 +36,13 @@ public class AutoLabelWorker {
     if("GPU_BUSY".equals(f.code()) || "VESPA_BUSY".equals(f.code())) {
      jobs.defer(job);
      log.info("Auto-label job {} returned to queue code={}",job.id(),f.code());
-     return;
+     return false;
     }
     log.error("Auto-label job {} failed code={} http={}",job.id(),f.code(),AiErrors.httpStatus(e),e);
     jobs.fail(job,f.code(),f.reason());
    }
-  } catch(Exception e) { log.error("Auto-label worker iteration failed",e); }
+   return true;
+  } catch(Exception e) { log.error("Auto-label worker iteration failed",e); return false; }
  }
  public record Failure(String code,String reason) {}
  /** Keeps where it failed: AI route missing, connection, timeout, AI-reported VESPA failure, result validation or storage. */

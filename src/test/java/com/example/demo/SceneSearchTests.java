@@ -209,13 +209,16 @@ class SceneSearchTests {
   }
   RESPONSE.set(aiResponse().replace("clip-text-tokenizer",PREPROCESS));
   try {
-   // A label job waiting in the queue: index one batch, then hand the shared scheduler back.
+   indexes.enqueue(d);
+   var activeIndex=indexes.claim().orElseThrow();
+   // A label arrives after the index claim. Finish one batch, then yield the GPU.
    jdbc.sql("""
     INSERT INTO auto_label_job(dataset_id,request_key,target_type,requested_targets,model_version,config_name,model_config,mapping_name,class_names,status)
     VALUES(:d,'index-yield','SCENE',jsonb_build_array('a'),'v','c','{}','8class','["car"]','PENDING')""").param("d",d).update();
-   indexes.enqueue(d); indexes.process(indexes.claim().orElseThrow());
+   indexes.process(activeIndex);
    assertThat(indexes.status(d).status()).isEqualTo("PENDING");
    assertThat(indexes.status(d).indexedImages()).isEqualTo(com.example.demo.nuscenes.service.DatasetSearchIndexService.BATCH_SIZE);
+   assertThat(indexes.claim()).isEmpty();
    // Without a waiting label job, one claim runs every remaining batch to completion.
    jdbc.sql("DELETE FROM auto_label_job WHERE dataset_id=:d").param("d",d).update();
    indexes.process(indexes.claim().orElseThrow());

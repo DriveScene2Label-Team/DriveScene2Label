@@ -14,9 +14,9 @@ public class RecordingWorker {
  private final RecordingService recordings; private final RecordingClient ai;
  public RecordingWorker(RecordingService recordings,RecordingClient ai) { this.recordings=recordings;this.ai=ai; }
  @Scheduled(fixedDelayString="${recording.poll-delay-ms:1000}",scheduler="recordingScheduler")
- public void runNextRecording() {
+ public boolean runNextRecording() {
   try {
-   var claimed=recordings.claim(); if(claimed.isEmpty()) return; var work=claimed.get();
+   var claimed=recordings.claim(); if(claimed.isEmpty()) return false; var work=claimed.get();
    try {
     log.info("[RERUN] recording={} scene={} job={} started",work.id(),work.sceneToken(),work.jobId());
     long started=System.nanoTime();
@@ -34,7 +34,8 @@ public class RecordingWorker {
     var f=classify(e);
     recordings.fail(work,f.code(),f.reason());
    }
-  } catch(Exception e) { log.error("Recording worker iteration failed",e); }
+   return true;
+  } catch(Exception e) { log.error("Recording worker iteration failed",e); return false; }
  }
  public record Failure(String code,String reason) {}
  static Failure classify(Exception e) {

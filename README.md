@@ -45,6 +45,29 @@ flowchart TD
 
 **비용 기준**은 서울 온디맨드·세전 USD입니다. 전체를 730시간 켜면 기본 구성은 약 **$1,182/월**이고, 그중 GPU 서버 한 대가 **$1.20208/시간**입니다. 2026년 12월 2일 보존량 기준으로 `park` 상태의 예상 비용은 **약 $24/월**입니다. 보관 중에는 30분마다 DB 상태를 확인해 AWS가 다시 켠 DB를 중지하며, `start`를 실행하면 이 중지 동작이 해제됩니다. 실제 백업 용량, 요청량, 짧은 재가동 시간에 따라 청구액은 달라집니다. [시연 기동 워크플로](https://github.com/DriveScene2Label-Team/DriveScene2Label/actions/workflows/aws-environment.yml) · [구성별 비용과 보관 방법](docs/seoul-camera-labeling.md) · [AWS 배포 구성](docs/aws-ecs-cicd.md) · [API 명세](README_API.md)
 
+## 워커 변경 사항과 성능 측정 · 2026-12-03
+
+업로드 검증, 삭제 후 파일 정리, 3D recording, 검색 인덱싱, GPU 라벨링은 각 그룹의 실행 스레드에서 작업을 가져옵니다. PostgreSQL은 작업 트랜잭션이 커밋되면 `LISTEN/NOTIFY`로 해당 그룹을 깨웁니다. 실제 작업은 DB에 남고, 연결이 끊긴 동안 들어온 작업은 재접속 또는 정기 조회 때 다시 가져옵니다. GPU가 한 대인 환경에서는 VESPA와 CLIP이 장치를 공유합니다. 인덱싱 중에 라벨 요청이 오면 현재 배치를 끝낸 뒤 GPU를 양보합니다.
+
+카메라 변환 워커는 RabbitMQ의 깊이·변환 큐를 구독합니다. 큐마다 미확인 메시지를 1개까지 받고 한 번에 한 GPU 단계만 실행합니다. 다음 단계 발행이 브로커에서 확인된 뒤 현재 메시지를 ACK합니다. 재전달되면 기존 작업 ID와 저장된 단계 결과를 확인합니다. 검색 상태 API는 진행률과 작업 상태를 SQL 한 번으로 읽고, 업로드 인덱스 등록은 데이터셋 저장 시 처리합니다.
+
+| 측정 구간 | 이전 p50 → 변경 p50 | 이전 p95 → 변경 p95 | 측정 대상 |
+|---|---:|---:|---|
+| RabbitMQ 발행 시작 → 카메라 변환 핸들러 진입 | 327.55 → 5.27 ms | 464.62 → 14.80 ms | 내구성 큐에 메시지 30개 발행 |
+| 라벨 작업에 39프레임 연결 | 117.01 → 7.48 ms | 240.79 → 23.66 ms | 씬 1개 상당, SQL 40회 → 1회 |
+| 라벨 작업에 404프레임 연결 | 897.70 → 10.15 ms | 1,825.43 → 18.77 ms | 긴 씬을 가정한 부하, SQL 405회 → 1회 |
+
+Windows 로컬 클라이언트와 Docker의 RabbitMQ 4.4.1, PostgreSQL 16.15를 사용했습니다. RabbitMQ 비교 기준은 `aeef3ca`의 실제 워커입니다. 동일한 시드로 발행 간격을 정했고, 유휴 2초 동안 빈 큐 조회는 6회에서 0회로 줄었습니다. GPU 핸들러는 실행 시각만 기록했습니다. SQL은 세션 전용 임시 테이블에서 같은 프레임을 대상으로 두 방식을 교대로 실행했습니다. 워밍업 1회를 제외하고 방식별 30회씩 커밋까지 측정했으며 매회 연결된 행 수도 확인했습니다. 이 수치는 메시지 전달과 DB 저장 구간에 해당합니다. [RabbitMQ 이전 로그](docs/performance/worker-dispatch/rabbit-before.jsonl) · [이후 로그](docs/performance/worker-dispatch/rabbit-after.jsonl) · [SQL 원시 로그](docs/performance/worker-dispatch/frame-sql.jsonl)
+
+재현할 때는 테스트용 브로커와 DB 주소를 각각 `BENCH_AMQP_URL`, `BENCH_DB_DSN`에 지정합니다. 카메라 워커를 임포트할 수 있는 Python 환경에 `pika`, `psycopg[binary]`가 필요합니다. [측정 스크립트](scripts/benchmark_worker_dispatch.py)
+
+```sh
+git worktree add --detach ../ds2l-bench-before aeef3ca
+python scripts/benchmark_worker_dispatch.py rabbit --source ../ds2l-bench-before
+python scripts/benchmark_worker_dispatch.py rabbit
+python scripts/benchmark_worker_dispatch.py db
+```
+
 ## 백엔드와 VESPA 모델 서빙
 
 카메라 6장과 LiDAR 한 스윕이 있는 nuScenes 프레임을 예로 들면, 사용자가 검토하는 것은 최종 **3D 박스**다. Grounding DINO에서 빨라진 시간이 SAM 분할, LiDAR 처리, 저장까지 얼마나 남는지 측정했다. 검색·업로드 쪽에서는 같은 파일을 두 번 전송하거나 같은 문장에 GPU 추론을 반복하는 구간을 따로 측정했다.

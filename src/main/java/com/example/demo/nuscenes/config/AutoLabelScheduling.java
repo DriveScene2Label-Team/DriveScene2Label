@@ -11,6 +11,8 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 @EnableScheduling
 public class AutoLabelScheduling {
  @Bean(destroyMethod="shutdown") public ThreadPoolTaskScheduler autoLabelScheduler() { return scheduler("vespa-worker-"); }
+ @Bean(destroyMethod="shutdown") public ThreadPoolTaskScheduler indexScheduler() { return scheduler("index-worker-"); }
+ @Bean(destroyMethod="shutdown") public ThreadPoolTaskScheduler cleanupScheduler() { return scheduler("cleanup-worker-"); }
  @Bean(destroyMethod="shutdown") public ThreadPoolTaskScheduler recordingScheduler() { return scheduler("recording-worker-"); }
  @Bean(destroyMethod="shutdown") public ThreadPoolTaskScheduler uploadScheduler() { return scheduler("upload-worker-"); }
  @Bean(destroyMethod="shutdown") public ThreadPoolTaskScheduler uploadHeartbeatScheduler() { return scheduler("upload-heartbeat-"); }

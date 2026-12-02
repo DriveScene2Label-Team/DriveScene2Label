@@ -151,7 +151,7 @@ class SystemStatusTests {
   String request=JSON.writeValueAsString(Map.of("datasetId",d,"sceneToken",scene,"classMode",8));
   String url="/api/system/status?datasetId="+d;
   // Neither a stale index-row COMPLETED nor a partially populated vector table may unlock labeling.
-  jdbc.sql("INSERT INTO dataset_search_index(dataset_id,status) VALUES(:d,'COMPLETED')").param("d",d).update();
+  assertThat(jdbc.sql("UPDATE dataset_search_index SET status='COMPLETED' WHERE dataset_id=:d").param("d",d).update()).isEqualTo(1);
   for(int count:List.of(0,1)) {
    if(count==1) jdbc.sql("INSERT INTO image_embedding(dataset_id,sample_data_token,model_name,preprocess,embedding) VALUES(:d,'file-0','ViT-L-14-quickgelu/openai','lr-square-crop-mean',CAST(:v AS vector))")
     .param("d",d).param("v","[1"+",0".repeat(767)+"]").update();
