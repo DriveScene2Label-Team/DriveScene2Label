@@ -1,0 +1,13 @@
+{
+  "dataset_id": 8,
+  "frame_id": 1,
+  "action": "CamVid first label submission during app deployment",
+  "spring_utc": "2026-12-02T18:59:55.734Z",
+  "request_id": "4fb7b0ec-c0c7-44c0-b113-c1528852c47d",
+  "method": "POST",
+  "route": "unmatched",
+  "status": 503,
+  "wall_ms": 3,
+  "release_workflow": 46944334335,
+  "follow_up": "A browser retry after deployment queued frame 1 and completed it."
+}

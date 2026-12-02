@@ -1,0 +1,51 @@
+{"at": "2026-12-02T19:03:48.039000+00:00", "service": "app", "message": "[VESPA_FRAME] dataset=8 frame=1 event=queued status=PENDING"}
+{"at": "2026-12-02T19:03:48.053000+00:00", "service": "app", "message": "[VESPA_FRAME] frame=1 attempt=b64361e3-db2b-4f40-b209-89eb4118a1f8 event=started lidar=false"}
+{"at": "2026-12-02T19:03:48.273000+00:00", "service": "ai", "message": "[VESPA_FRAME] frame=1 event=started lidar=False"}
+{"at": "2026-12-02T19:04:00.407000+00:00", "service": "ai", "message": "[VESPA_FRAME] frame=1 event=completed objects=5 seconds=12.134"}
+{"at": "2026-12-02T19:04:00.496000+00:00", "service": "app", "message": "[VESPA_FRAME] frame=1 attempt=b64361e3-db2b-4f40-b209-89eb4118a1f8 event=completed labels=5 worker_ms=12439 model_seconds=12.134 scene=null gt_metrics={\"metric\":\"semantic_iou_car_pedestrian\",\"classes\":{\"car\":{\"gtPixels\":40851,\"predictedPixels\":19556,\"intersection\":19104,\"union\":41303,\"iou\":0.46253298791855313},\"pedestrian\":{\"gtPixels\":731,\"predictedPixels\":717,\"intersection\":692,\"union\":756,\"iou\":0.9153439153439153}},\"validPixels\":164820,\"meanIoU\":0.6889384516312342}"}
+{"at": "2026-12-02T19:05:20.372000+00:00", "service": "app", "message": "[VESPA_FRAME] dataset=9 frame=5 event=queued status=PENDING"}
+{"at": "2026-12-02T19:05:20.377000+00:00", "service": "app", "message": "[VESPA_FRAME] frame=5 attempt=52610bf7-63bc-4422-93f5-cf3b667b7356 event=started lidar=true"}
+{"at": "2026-12-02T19:05:21.506000+00:00", "service": "ai", "message": "[VESPA] job=None scene=scene-0001 run=b84ca620-3295-4287-ae73-7695602b4593 executor=local started"}
+{"at": "2026-12-02T19:05:28.031000+00:00", "service": "ai", "message": "VESPA run b84ca620-3295-4287-ae73-7695602b4593 exited with 1; see execution.log"}
+{"at": "2026-12-02T19:05:28.049000+00:00", "service": "app", "message": "[VESPA_FRAME] frame=5 event=failed code=VESPA_EXECUTION_FAILED"}
+{"at": "2026-12-02T19:26:37.813000+00:00", "service": "app", "message": "[VESPA_FRAME] dataset=9 frame=5 event=queued status=PENDING"}
+{"at": "2026-12-02T19:26:37.823000+00:00", "service": "app", "message": "[VESPA_FRAME] frame=5 attempt=efff3bc8-e906-4d1b-ab09-87a4acb82d26 event=started lidar=true"}
+{"at": "2026-12-02T19:26:38.862000+00:00", "service": "ai", "message": "[VESPA] job=None scene=scene-0001 run=38d04256-de6c-4c7a-9f3a-e6ed05435cde executor=local started"}
+{"at": "2026-12-02T19:27:34.217000+00:00", "service": "ai", "message": "[VESPA] job=None run=38d04256-de6c-4c7a-9f3a-e6ed05435cde cameras=CAM_FRONT camera_pairs=0"}
+{"at": "2026-12-02T19:27:34.217000+00:00", "service": "ai", "message": "[VESPA_STAGE] job=None run=38d04256-de6c-4c7a-9f3a-e6ed05435cde stage=executor event=completed wall_seconds=55.355"}
+{"at": "2026-12-02T19:27:34.219000+00:00", "service": "ai", "message": "[VESPA] job=None run=38d04256-de6c-4c7a-9f3a-e6ed05435cde completed boxes=57"}
+{"at": "2026-12-02T19:27:34.219000+00:00", "service": "ai", "message": "[VESPA_STAGE] job=None run=38d04256-de6c-4c7a-9f3a-e6ed05435cde stage=result_validation event=completed wall_seconds=0.001"}
+{"at": "2026-12-02T19:27:34.229000+00:00", "service": "ai", "message": "[VESPA_NATIVE_SCENE] frame=5 run=38d04256-de6c-4c7a-9f3a-e6ed05435cde event=completed keyframes=6 seconds=56.374"}
+{"at": "2026-12-02T19:27:34.284000+00:00", "service": "app", "message": "[VESPA_FRAME] frame=5 attempt=efff3bc8-e906-4d1b-ab09-87a4acb82d26 event=completed labels=13 worker_ms=56455 model_seconds=56.382 scene={\"runId\":\"38d04256-de6c-4c7a-9f3a-e6ed05435cde\",\"resultChecksum\":\"8119e873d81f74bed972d33f73333c134bf3084d80b89ef40401f9b17ab37b61\",\"keyframes\":6,\"sweeps\":8,\"boxes\":57,\"maxGapSeconds\":8.433631,\"poseSource\":\"kiss-icp\",\"conversionSeconds\":1.016,\"elapsedSeconds\":56.374,\"fps\":0.10643152715691988} gt_metrics={\"metric\":\"same_class_box_iou_0.5\",\"evaluatedClasses\":[\"bicycle\",\"bus\",\"car\",\"pedestrian\",\"truck\"],\"gt\":9,\"predictions\":12,\"tp\":6,\"fp\":6,\"fn\":3,\"ignoredPredictions\":0,\"precision\":0.5,\"recall\":0.6666666666666666,\"missRate\":0.33333333333333337,\"meanMatchedIoU\":0.6718142936686443}"}
+{"at": "2026-12-02T19:27:50.261000+00:00", "service": "app", "message": "[VESPA_FRAME] dataset=10 frame=13 event=queued status=PENDING"}
+{"at": "2026-12-02T19:27:50.265000+00:00", "service": "app", "message": "[VESPA_FRAME] frame=13 attempt=32794502-65d0-4a1c-986c-86eca2528ee2 event=started lidar=true"}
+{"at": "2026-12-02T19:27:51.296000+00:00", "service": "ai", "message": "[VESPA] job=None scene=scene-0001 run=9f00aa68-b36f-4e55-a2a0-155c533235e9 executor=local started"}
+{"at": "2026-12-02T19:28:45.447000+00:00", "service": "ai", "message": "[VESPA] job=None run=9f00aa68-b36f-4e55-a2a0-155c533235e9 cameras=CAM_FRONT camera_pairs=0"}
+{"at": "2026-12-02T19:28:45.447000+00:00", "service": "ai", "message": "[VESPA_STAGE] job=None run=9f00aa68-b36f-4e55-a2a0-155c533235e9 stage=executor event=completed wall_seconds=54.151"}
+{"at": "2026-12-02T19:28:45.449000+00:00", "service": "ai", "message": "[VESPA] job=None run=9f00aa68-b36f-4e55-a2a0-155c533235e9 completed boxes=57"}
+{"at": "2026-12-02T19:28:45.449000+00:00", "service": "ai", "message": "[VESPA_STAGE] job=None run=9f00aa68-b36f-4e55-a2a0-155c533235e9 stage=result_validation event=completed wall_seconds=0.002"}
+{"at": "2026-12-02T19:28:45.458000+00:00", "service": "ai", "message": "[VESPA_NATIVE_SCENE] frame=13 run=9f00aa68-b36f-4e55-a2a0-155c533235e9 event=completed keyframes=6 seconds=55.171"}
+{"at": "2026-12-02T19:28:45.473000+00:00", "service": "app", "message": "[VESPA_FRAME] frame=13 attempt=32794502-65d0-4a1c-986c-86eca2528ee2 event=completed labels=13 worker_ms=55207 model_seconds=55.178 scene={\"runId\":\"9f00aa68-b36f-4e55-a2a0-155c533235e9\",\"resultChecksum\":\"957c189dc265d3ec4e111d04c164808e35c4f52a7333b22d430b1af1a0b7c934\",\"keyframes\":6,\"sweeps\":8,\"boxes\":57,\"maxGapSeconds\":8.433631,\"poseSource\":\"kiss-icp\",\"conversionSeconds\":1.016,\"elapsedSeconds\":55.171,\"fps\":0.10875353656292369} gt_metrics=null"}
+{"at": "2026-12-02T19:28:56.737000+00:00", "service": "app", "message": "[VESPA_FRAME] dataset=11 frame=21 event=queued status=PENDING"}
+{"at": "2026-12-02T19:28:56.749000+00:00", "service": "app", "message": "[VESPA_FRAME] frame=21 attempt=7f5797ff-9638-45ed-b5af-5a237731f8cc event=started lidar=false"}
+{"at": "2026-12-02T19:28:56.760000+00:00", "service": "ai", "message": "[VESPA_FRAME] frame=21 event=started lidar=False"}
+{"at": "2026-12-02T19:29:07.542000+00:00", "service": "ai", "message": "[VESPA_FRAME] frame=21 event=completed objects=4 seconds=10.782"}
+{"at": "2026-12-02T19:29:07.549000+00:00", "service": "app", "message": "[VESPA_FRAME] frame=21 attempt=7f5797ff-9638-45ed-b5af-5a237731f8cc event=completed labels=4 worker_ms=10799 model_seconds=10.782 scene=null gt_metrics={\"metric\":\"same_class_box_iou_0.5\",\"evaluatedClasses\":[\"car\",\"pedestrian\",\"truck\"],\"gt\":1,\"predictions\":1,\"tp\":1,\"fp\":0,\"fn\":0,\"ignoredPredictions\":0,\"precision\":1.0,\"recall\":1.0,\"missRate\":0.0,\"meanMatchedIoU\":0.8561566508643907}"}
+{"at": "2026-12-02T19:29:38.857000+00:00", "service": "app", "message": "[VESPA_FRAME] dataset=12 frame=71 event=queued status=PENDING"}
+{"at": "2026-12-02T19:29:38.861000+00:00", "service": "app", "message": "[VESPA_FRAME] frame=71 attempt=09897a40-303a-4237-bdf9-fa3f464005ad event=started lidar=false"}
+{"at": "2026-12-02T19:29:38.871000+00:00", "service": "ai", "message": "[VESPA_FRAME] frame=71 event=started lidar=False"}
+{"at": "2026-12-02T19:29:49.553000+00:00", "service": "ai", "message": "[VESPA_FRAME] frame=71 event=completed objects=4 seconds=10.682"}
+{"at": "2026-12-02T19:29:49.559000+00:00", "service": "app", "message": "[VESPA_FRAME] frame=71 attempt=09897a40-303a-4237-bdf9-fa3f464005ad event=completed labels=4 worker_ms=10698 model_seconds=10.682 scene=null gt_metrics=null"}
+{"at": "2026-12-02T19:30:27.156000+00:00", "service": "app", "message": "[VESPA] job=6 status=PENDING accepted"}
+{"at": "2026-12-02T19:30:27.167000+00:00", "service": "app", "message": "[VESPA] job=6 scene=scene-0061 started"}
+{"at": "2026-12-02T19:30:27.182000+00:00", "service": "ai", "message": "[VESPA_STAGE] job=6 scene=scene-0061 stage=dataset_prepare event=started"}
+{"at": "2026-12-02T19:30:27.182000+00:00", "service": "ai", "message": "[VESPA_STAGE] job=6 scene=scene-0061 stage=dataset_prepare event=completed wall_seconds=0.000"}
+{"at": "2026-12-02T19:30:27.183000+00:00", "service": "ai", "message": "[VESPA] job=6 scene=scene-0061 run=f9de70dc-4add-408f-bdab-beefab39b077 executor=local started"}
+{"at": "2026-12-02T19:52:37.162000+00:00", "service": "ai", "message": "[VESPA] job=6 run=f9de70dc-4add-408f-bdab-beefab39b077 cameras=CAM_FRONT_LEFT,CAM_FRONT,CAM_FRONT_RIGHT,CAM_BACK_RIGHT,CAM_BACK,CAM_BACK_LEFT camera_pairs=6"}
+{"at": "2026-12-02T19:52:37.162000+00:00", "service": "ai", "message": "[VESPA_STAGE] job=6 run=f9de70dc-4add-408f-bdab-beefab39b077 stage=executor event=completed wall_seconds=1329.978"}
+{"at": "2026-12-02T19:52:37.185000+00:00", "service": "ai", "message": "[VESPA] job=6 run=f9de70dc-4add-408f-bdab-beefab39b077 completed boxes=1306"}
+{"at": "2026-12-02T19:52:37.185000+00:00", "service": "ai", "message": "[VESPA_STAGE] job=6 run=f9de70dc-4add-408f-bdab-beefab39b077 stage=result_validation event=completed wall_seconds=0.023"}
+{"at": "2026-12-02T19:52:37.365000+00:00", "service": "app", "message": "[VESPA_STAGE] job=6 scene=scene-0061 stage=ai_request event=completed wall_ms=1330197"}
+{"at": "2026-12-02T19:52:37.365000+00:00", "service": "app", "message": "[VESPA_STAGE] job=6 scene=scene-0061 stage=result_storage event=started"}
+{"at": "2026-12-02T19:52:38.381000+00:00", "service": "app", "message": "[VESPA_STAGE] job=6 scene=scene-0061 stage=result_storage event=completed wall_ms=1016"}
+{"at": "2026-12-02T19:52:38.383000+00:00", "service": "app", "message": "[VESPA] job=6 completed boxes=1306"}

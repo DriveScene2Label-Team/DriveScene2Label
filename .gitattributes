@@ -8,3 +8,5 @@ Dockerfile text eol=lf
 src/test/resources/nuscenes/v1.0-mini/*.json text eol=lf
 # VESPA patches carry upstream context lines verbatim (incl. trailing spaces); never rewrite them.
 ai-server/vespa-patches/*.patch -whitespace -text
+# Keep the downloaded prediction artifacts byte-identical across Windows and Linux.
+docs/performance/dataset-uploads-20261203/*-predictions.json -text

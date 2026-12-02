@@ -1,0 +1,61 @@
+{"at": "2026-12-02T17:48:32.480000+00:00", "dataset_id": 8, "message": "[CLIP_INDEX] dataset=8 event=started"}
+{"at": "2026-12-02T17:48:32.485000+00:00", "dataset_id": 8, "message": "[CLIP_INDEX] dataset=8 event=batch_loaded source=per_image ai=per_image images=4 jdbc_ms=3"}
+{"at": "2026-12-02T17:48:33.174000+00:00", "dataset_id": 8, "message": "[CLIP_INDEX] dataset=8 event=batch_loaded source=per_image ai=per_image images=0 jdbc_ms=0"}
+{"at": "2026-12-02T17:48:33.177000+00:00", "dataset_id": 8, "message": "[CLIP_INDEX] dataset=8 event=completed images=4 wall_ms=697"}
+{"at": "2026-12-02T17:49:36.331000+00:00", "dataset_id": 9, "message": "[CLIP_INDEX] dataset=9 event=started"}
+{"at": "2026-12-02T17:49:36.333000+00:00", "dataset_id": 9, "message": "[CLIP_INDEX] dataset=9 event=batch_loaded source=per_image ai=per_image images=8 jdbc_ms=1"}
+{"at": "2026-12-02T17:49:37.965000+00:00", "dataset_id": 9, "message": "[CLIP_INDEX] dataset=9 event=batch_loaded source=per_image ai=per_image images=0 jdbc_ms=0"}
+{"at": "2026-12-02T17:49:37.967000+00:00", "dataset_id": 9, "message": "[CLIP_INDEX] dataset=9 event=completed images=8 wall_ms=1635"}
+{"at": "2026-12-02T17:50:19.901000+00:00", "dataset_id": 10, "message": "[CLIP_INDEX] dataset=10 event=started"}
+{"at": "2026-12-02T17:50:19.903000+00:00", "dataset_id": 10, "message": "[CLIP_INDEX] dataset=10 event=batch_loaded source=per_image ai=per_image images=8 jdbc_ms=0"}
+{"at": "2026-12-02T17:50:21.522000+00:00", "dataset_id": 10, "message": "[CLIP_INDEX] dataset=10 event=batch_loaded source=per_image ai=per_image images=0 jdbc_ms=8"}
+{"at": "2026-12-02T17:50:21.523000+00:00", "dataset_id": 10, "message": "[CLIP_INDEX] dataset=10 event=completed images=8 wall_ms=1621"}
+{"at": "2026-12-02T17:54:30.587000+00:00", "dataset_id": 11, "message": "[CLIP_INDEX] dataset=11 event=started"}
+{"at": "2026-12-02T17:54:30.589000+00:00", "dataset_id": 11, "message": "[CLIP_INDEX] dataset=11 event=batch_loaded source=per_image ai=per_image images=50 jdbc_ms=1"}
+{"at": "2026-12-02T17:54:34.295000+00:00", "dataset_id": 11, "message": "[CLIP_INDEX] dataset=11 event=batch_loaded source=per_image ai=per_image images=0 jdbc_ms=0"}
+{"at": "2026-12-02T17:54:34.296000+00:00", "dataset_id": 11, "message": "[CLIP_INDEX] dataset=11 event=completed images=50 wall_ms=3709"}
+{"at": "2026-12-02T17:55:39.569000+00:00", "dataset_id": 12, "message": "[CLIP_INDEX] dataset=12 event=started"}
+{"at": "2026-12-02T17:55:39.572000+00:00", "dataset_id": 12, "message": "[CLIP_INDEX] dataset=12 event=batch_loaded source=per_image ai=per_image images=50 jdbc_ms=1"}
+{"at": "2026-12-02T17:55:43.275000+00:00", "dataset_id": 12, "message": "[CLIP_INDEX] dataset=12 event=batch_loaded source=per_image ai=per_image images=0 jdbc_ms=1"}
+{"at": "2026-12-02T17:55:43.277000+00:00", "dataset_id": 12, "message": "[CLIP_INDEX] dataset=12 event=completed images=50 wall_ms=3707"}
+{"at": "2026-12-02T18:01:37.634000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=started"}
+{"at": "2026-12-02T18:01:37.770000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=135"}
+{"at": "2026-12-02T18:02:58.784000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=24"}
+{"at": "2026-12-02T18:03:03.326000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=41"}
+{"at": "2026-12-02T18:03:07.729000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=17"}
+{"at": "2026-12-02T18:03:11.891000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=17"}
+{"at": "2026-12-02T18:03:16.056000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=18"}
+{"at": "2026-12-02T18:03:20.200000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=17"}
+{"at": "2026-12-02T18:03:24.316000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=17"}
+{"at": "2026-12-02T18:03:28.449000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=17"}
+{"at": "2026-12-02T18:03:32.708000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=18"}
+{"at": "2026-12-02T18:03:36.808000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=18"}
+{"at": "2026-12-02T18:03:40.963000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=18"}
+{"at": "2026-12-02T18:03:45.131000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=72"}
+{"at": "2026-12-02T18:03:49.313000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=18"}
+{"at": "2026-12-02T18:03:53.421000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=18"}
+{"at": "2026-12-02T18:03:57.651000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=18"}
+{"at": "2026-12-02T18:04:02.784000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=19"}
+{"at": "2026-12-02T18:04:06.931000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=19"}
+{"at": "2026-12-02T18:04:11.063000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=19"}
+{"at": "2026-12-02T18:04:15.246000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=18"}
+{"at": "2026-12-02T18:04:19.381000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=18"}
+{"at": "2026-12-02T18:04:23.630000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=18"}
+{"at": "2026-12-02T18:04:27.845000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=18"}
+{"at": "2026-12-02T18:04:32.025000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=20"}
+{"at": "2026-12-02T18:04:36.164000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=19"}
+{"at": "2026-12-02T18:04:40.351000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=19"}
+{"at": "2026-12-02T18:04:44.706000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=28"}
+{"at": "2026-12-02T18:04:48.941000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=18"}
+{"at": "2026-12-02T18:04:53.121000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=19"}
+{"at": "2026-12-02T18:04:57.318000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=19"}
+{"at": "2026-12-02T18:05:02.188000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=19"}
+{"at": "2026-12-02T18:05:06.393000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=19"}
+{"at": "2026-12-02T18:05:10.699000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=19"}
+{"at": "2026-12-02T18:05:14.930000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=19"}
+{"at": "2026-12-02T18:05:19.221000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=20"}
+{"at": "2026-12-02T18:05:23.406000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=20"}
+{"at": "2026-12-02T18:05:27.621000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=64 jdbc_ms=19"}
+{"at": "2026-12-02T18:05:31.844000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=56 jdbc_ms=20"}
+{"at": "2026-12-02T18:05:35.543000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=batch_loaded source=per_image ai=per_image images=0 jdbc_ms=20"}
+{"at": "2026-12-02T18:05:35.545000+00:00", "dataset_id": 13, "message": "[CLIP_INDEX] dataset=13 event=completed images=2424 wall_ms=237911"}
