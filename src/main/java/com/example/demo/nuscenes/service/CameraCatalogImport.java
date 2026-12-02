@@ -16,7 +16,9 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class CameraCatalogImport {
     private static final Set<String> SPLITS = Set.of("train", "val", "test");
-    public record Frame(String split, String image, String mask, String calibration, String boxes,int width, int height) {}
+    public record Frame(String split, String image, String mask, String calibration, String boxes, String lidar, int width, int height) {}
+    private static final java.util.regex.Pattern A2D2 = java.util.regex.Pattern.compile(
+        "(?:.*/)?(\\d{8}_\\d{6})/camera/(cam_[^/]+)/(\\d+)_camera_([^/]+)_(\\d+)\\.png");
     private final JdbcTemplate jdbc;
     public CameraCatalogImport(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
@@ -24,16 +26,36 @@ public class CameraCatalogImport {
         var images = new ArrayList<Path>();
         var kitti = new ArrayList<Path>();
         var masks = new HashSet<Path>();
+        var a2d2 = new ArrayList<Frame>();
         try (var files = Files.walk(root)) {
             for (var file : files.filter(Files::isRegularFile).sorted().toList()) {
                 if (!file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".png")) continue;
                 String dir = file.getParent().getFileName().toString();
+                var match = A2D2.matcher(relative(root,file));
+                if (match.matches()) {
+                    var sequence = file.getParent().getParent().getParent();
+                    var base = match.group(3);
+                    var suffix = "_" + match.group(4) + "_" + match.group(5);
+                    var lidar = sequence.resolve("lidar").resolve(dir).resolve(base+"_lidar"+suffix+".npz");
+                    var labels = sequence.resolve("label3D").resolve(dir);
+                    var boxes = labels.resolve(base+"_label3D"+suffix+".json");
+                    var metadata = file.resolveSibling(base+"_camera"+suffix+".json");
+                    if (!Files.isRegularFile(lidar) || !Files.isRegularFile(metadata) || (Files.isDirectory(labels) && !Files.isRegularFile(boxes)))
+                        throw invalid("A2D2 프레임과 대응하는 센서 파일을 확인해 주세요: "+file.getFileName());
+                    var size=dimensions(file);
+                    a2d2.add(new Frame(match.group(1),relative(root,file),null,relative(root,metadata),
+                        Files.isRegularFile(boxes)?relative(root,boxes):null,relative(root,lidar),size[0],size[1]));
+                }
                 if (dir.equals("image_2")) kitti.add(file);
                 if (SPLITS.contains(dir)) images.add(file);
                 if (dir.endsWith("annot") && SPLITS.contains(dir.substring(0,dir.length()-5))) masks.add(file);
             }
         }
         var frames = new ArrayList<Frame>();
+        if (!a2d2.isEmpty()) {
+            if (!kitti.isEmpty() || !images.isEmpty() || !masks.isEmpty()) throw invalid("한 번에 한 데이터셋을 올려 주세요.");
+            return a2d2;
+        }
         if (!kitti.isEmpty() && (!images.isEmpty() || !masks.isEmpty())) throw invalid("ZIP 한 개에 CamVid와 KITTI를 함께 넣을 수 없습니다.");
         for (var image : kitti) {
             var split = image.getParent().getParent();
@@ -47,7 +69,7 @@ public class CameraCatalogImport {
             if(Files.isDirectory(labels) && !Files.isRegularFile(boxes)) throw invalid("대응하는 KITTI label_2 파일이 없습니다: " + name);
             int[] dimensions = dimensions(image);
             frames.add(new Frame(split.getFileName().toString(),relative(root,image),null,relative(root,calibration),
-                Files.isRegularFile(boxes)?relative(root,boxes):null,dimensions[0],dimensions[1]));
+                Files.isRegularFile(boxes)?relative(root,boxes):null,null,dimensions[0],dimensions[1]));
         }
         for (var image : images) {
             String split = image.getParent().getFileName().toString();
@@ -63,7 +85,7 @@ public class CameraCatalogImport {
                 raster.getSamples(0,y,row.length,1,0,row);
                 for (int id : row) if (id > 11) throw invalid("지원하는 CamVid 클래스 ID는 0~11입니다.");
             }
-            frames.add(new Frame(split,relative(root,image),relative(root,mask),null,null,dimensions[0],dimensions[1]));
+            frames.add(new Frame(split,relative(root,image),relative(root,mask),null,null,null,dimensions[0],dimensions[1]));
         }
         if (!masks.isEmpty()) throw invalid("대응하는 사진이 없는 CamVid 마스크가 있습니다.");
         return frames;
@@ -97,18 +119,20 @@ public class CameraCatalogImport {
 
     @Transactional
     public DatasetUploadService.Uploaded register(String key,String checksum,List<Frame> frames) {
-        String version=frames.getFirst().mask()==null?"kitti-object-camera":"camvid-segnet";
+        boolean hasLidar=frames.getFirst().lidar()!=null;
+        String version=hasLidar?"a2d2-front":frames.getFirst().mask()==null?"kitti-object-camera":"camvid-segnet";
         long dataset = jdbc.queryForObject("""
             INSERT INTO dataset(name,version,storage_key,root_relative_path,source_checksum,input_sensor_kind)
-            VALUES(?,?,'uploads',?,?,'camera') RETURNING id
-            """,Long.class,"upload-"+key,version,key,checksum);
+            VALUES(?,?,'uploads',?,?,?) RETURNING id
+            """,Long.class,"upload-"+key,version,key,checksum,hasLidar?"lidar":"camera");
         jdbc.batchUpdate("""
-            INSERT INTO camera_catalog_frame(dataset_id,split,image_path,mask_path,calibration_path,boxes_path,width,height)
-            VALUES(?,?,?,?,?,?,?,?)
+            INSERT INTO camera_catalog_frame(dataset_id,split,image_path,mask_path,calibration_path,boxes_path,width,height,lidar_path)
+            VALUES(?,?,?,?,?,?,?,?,?)
             """,frames,128,(ps,frame)->{
                 ps.setLong(1,dataset); ps.setString(2,frame.split()); ps.setString(3,frame.image());
                 ps.setString(4,frame.mask()); ps.setString(5,frame.calibration());
                 ps.setString(6,frame.boxes()); ps.setInt(7,frame.width()); ps.setInt(8,frame.height());
+                ps.setString(9,frame.lidar());
             });
         return new DatasetUploadService.Uploaded(dataset,version,0);
     }

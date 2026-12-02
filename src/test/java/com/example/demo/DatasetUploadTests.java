@@ -132,7 +132,8 @@ class DatasetUploadTests {
    mvc.perform(get(base)).andExpect(jsonPath("$[0].hasMask").value(masks)).andExpect(jsonPath("$[0].hasBoxes").value(!masks));
    mvc.perform(get(base+"/"+frame+"/image")).andExpect(content().bytes(png));
    mvc.perform(get(base+"/"+frame+(masks?"/overlay":"/boxes"))).andExpect(status().isOk());
-   assertThat(jdbc.sql("SELECT count(*) FROM dataset_search_index WHERE dataset_id=:d").param("d",id).query(Integer.class).single()).isZero();
+   mvc.perform(get("/api/datasets/{id}/search-index",id)).andExpect(jsonPath("$.status").value("PENDING"))
+     .andExpect(jsonPath("$.totalImages").value(1)).andExpect(jsonPath("$.indexedImages").value(0));
   }
   assertThatThrownBy(()->uploads.upload(new MockMultipartFile("file","bad.zip","application/zip",zip(Map.of("train/a.png",png)))))
     .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);

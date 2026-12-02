@@ -19,7 +19,7 @@ export interface CatalogCard {
 }
 
 export function registeredCard(d: RegisteredDataset): CatalogCard {
-  const family = d.version === 'camvid-segnet' ? 'CamVid' : d.version === 'kitti-object-camera' ? 'KITTI' : null;
+  const family = ({'camvid-segnet':'CamVid','kitti-object-camera':'KITTI','a2d2-front':'A2D2'} as Record<string,string>)[d.version];
   const title = d.name === d.version + '.tgz' || d.name === d.version + '.tar.gz' || d.name === d.version + '.zip'
     ? 'nuScenes · ' + d.version : d.name.replace(/\.(?:tar\.gz|zip|tgz)$/i, '');
   const tags = [];

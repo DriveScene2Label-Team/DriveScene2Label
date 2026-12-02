@@ -47,6 +47,25 @@ flowchart TD
 
 ## 서울 데이터 업로드와 삭제 · 2026-12-03
 
+### 실험 입력 6개와 데이터 출처
+
+[서울 데이터 목록](https://ds-1232020f3ead418195dd7bf737644735.ecs.ap-northeast-2.on.aws/datasets) · [서울 업로드](https://ds-1232020f3ead418195dd7bf737644735.ecs.ap-northeast-2.on.aws/uploads)
+
+| 실험 파일 | 센서 | 원본 정답 | CLIP 대상 사진 | 원본 배포처 |
+|---|---|---|---:|---|
+| CamVid-train-4-masks.zip | 카메라 | 분할 마스크 4개 | 4 | [SegNet Tutorial · CamVid](https://github.com/alexgkendall/SegNet-Tutorial/tree/master/CamVid) |
+| KITTI-training-50-GT.zip | 카메라 | 객체 라벨 파일 50개 | 50 | [KITTI Object](https://www.cvlibs.net/datasets/kitti/eval_object.php?obj_benchmark=3d) |
+| KITTI-training-50-noGT.zip | 카메라 | 없음 | 50 | [KITTI Object](https://www.cvlibs.net/datasets/kitti/eval_object.php?obj_benchmark=3d) |
+| A2D2-front-8-GT.zip | 전방 카메라 + LiDAR | 3D 박스 파일 8개 | 8 | [Audi A2D2](https://a2d2-dataset.github.io/) |
+| A2D2-front-8-noGT.zip | 전방 카메라 + LiDAR | 없음 | 8 | [Audi A2D2](https://a2d2-dataset.github.io/) |
+| v1.0-mini.tgz | 카메라 6대 + LiDAR + 레이더 | 객체 주석 18,538개 | 2,424 | [nuScenes](https://www.nuscenes.org/nuscenes) |
+
+표의 2,544장은 여섯 압축 파일 안에서 직접 센 인덱싱 대상이다. [원본별 크기·SHA-256·씬별 프레임](docs/performance/dataset-uploads-20261203/input-inventory.jsonl)
+
+CamVid와 KITTI 업로드가 전송 후 형식 검사에서 실패하던 문제는 원본 폴더별 등록기로 고쳤다. A2D2에서는 시퀀스·채널·프레임 번호로 PNG, 카메라 메타데이터, LiDAR NPZ, 선택적 GT JSON을 연결한다. 프레임 화면에서는 원본 파일과 CLIP 텍스트 검색 결과를 열 수 있다. [등록기](src/main/java/com/example/demo/nuscenes/service/CameraCatalogImport.java) · [프레임 조회·검색](src/main/java/com/example/demo/nuscenes/api/CameraCatalogController.java) · [프레임 화면](frontend/src/pages/CameraFramesPage.tsx)
+
+데이터셋 등록 트랜잭션이 커밋되면 검색 워커가 카메라 사진을 읽고 768차원 CLIP 벡터를 저장한다. 마스크와 점군은 인덱싱 대상에서 제외한다. 재시도 때는 같은 프레임·모델·전처리 조합의 누락분만 처리한다. 이번 실험에서 VESPA 라벨링 대상으로 지정한 범위는 nuScenes mini의 `scene-0061` 39프레임이다. [인덱스 워커](src/main/java/com/example/demo/nuscenes/service/DatasetSearchIndexService.java) · [DB 스키마](src/main/resources/db/migration/V21__catalog_clip.sql)
+
 서울의 조각 업로드는 파일 전송, 형식 검사, S3 원본 보관, DB 등록 순서로 진행됩니다. 전송량이 100%여도 데이터셋 등록은 계속될 수 있습니다. 서버 교체로 이전 임시 파일이 사라진 경우 같은 ZIP을 다시 선택하면 기존 세션과 사용량 예약을 유지한 채 전송을 재개합니다.
 
 | 실제 ZIP으로 확인한 입력 | 프레임 | 등록 파일 | 프레임에서 열 수 있는 자료 |
