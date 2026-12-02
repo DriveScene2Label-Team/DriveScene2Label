@@ -94,7 +94,7 @@ export default function DatasetCatalogPage({returnTo}: {returnTo?: string}) {
               {f === 'all' ? '전체' : sensorLabel[f]} <small aria-hidden="true">{counts[f]}</small>
             </button>)}
         </div>
-        <button className="btn catalog-refresh" onClick={() => void query.refetch()} disabled={query.isFetching}><Icon name="reset" />새로고침</button>
+        <button className="btn catalog-refresh" aria-label="새로고침" onClick={() => void query.refetch()} disabled={query.isFetching}><Icon name="reset" /><span>새로고침</span></button>
       </div>
       {query.isPending ? <div className="empty" role="status"><span className="spinner" />데이터 목록 불러오는 중</div> :
         query.isError ? <PageState title="데이터 목록을 불러오지 못했어요" actions={<button className="btn" onClick={() => void query.refetch()}>다시 시도</button>} /> :
