@@ -49,7 +49,7 @@ export default function NativeFrameLibrary({entry}: {entry: RegisteredDataset}) 
       </section>
       <section aria-label={lidar ? '씬 목록' : '사진 목록'}>
         <div className="lib-bar"><h2>{search ? '검색 결과' : lidar ? '모든 씬' : '모든 사진'} <span className="count">{count}</span></h2>
-          {search && <button className="btn plain sm" onClick={()=>submit('')}>모든 씬 보기</button>}</div>
+          {search && <button className="btn plain sm" onClick={()=>submit('')}>{lidar ? '모든 씬 보기' : '모든 사진 보기'}</button>}</div>
         {query.isPending ? <p role="status">씬을 불러오는 중…</p> : query.isError ? <div role="alert">{describeError(query.error)} <button className="btn" onClick={()=>void query.refetch()}>다시 시도</button></div> :
           scenes.length === 0 ? <p className="empty">{search ? '검색 결과가 없어요.' : '등록된 씬이 없어요.'} {page>1 && <button className="btn" onClick={()=>setPage(1)}>첫 페이지</button>}</p> :
           <div className="grid">{scenes.map(scene=>{
@@ -60,7 +60,7 @@ export default function NativeFrameLibrary({entry}: {entry: RegisteredDataset}) 
               <Link className="card-hit" to={path} aria-label={name+' 열기'}>
                 <span className="card-thumb"><img loading="lazy" src={base+'/'+scene.id+'/image'} alt=""/></span>
                 <span className="card-body"><strong className="card-name">{name}</strong>
-                  <span className="card-meta">{scene.frames}프레임 · {sensorLabel[entry.sensorKind]}</span></span>
+                  <span className="card-meta">{lidar ? '주행 씬 · '+scene.frames+'프레임' : '사진 1장'} · {sensorLabel[entry.sensorKind]}</span></span>
               </Link>
               <div className="label-entry-actions"><Link className="btn primary sm" to={path+'#labels'} aria-label={name+' 3D 라벨 생성'}>3D 라벨 생성</Link>
                 <small>{lidar ? '실측 LiDAR' : '카메라 깊이 추정'}</small></div>
