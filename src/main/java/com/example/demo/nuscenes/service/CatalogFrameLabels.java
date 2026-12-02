@@ -33,6 +33,7 @@ public class CatalogFrameLabels {
 
     @Transactional
     public java.util.List<PhotoStatus> enqueuePhotos(long dataset,java.util.List<Long> frames,String owner) {
+        photoStatus(dataset,frames,owner);
         db.sql("INSERT INTO catalog_frame_label(frame_id,status) SELECT f.id,'PENDING' "+PHOTO_SCOPE+" ORDER BY f.id "+QUEUE_CONFLICT)
             .param("d",dataset).param("owner",owner).param("frames",frames).update();
         var states=photoStatus(dataset,frames,owner);
