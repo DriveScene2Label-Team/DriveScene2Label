@@ -44,6 +44,7 @@ class DatasetUploadTests {
  @Autowired ObjectMapper json;
  @Autowired com.example.demo.nuscenes.service.ChunkedDatasetUploadService chunks;
  @Autowired com.example.demo.nuscenes.service.DatasetUploadService uploads;
+ @Autowired com.example.demo.nuscenes.service.DatasetDeletion deletion;
  @AfterAll static void files() throws IOException { cameraServer.stop(0);try(var paths=Files.walk(ROOT)) { for(Path path:paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(path); } }
  byte[] zip(Map<String,byte[]> entries) throws IOException {
   var bytes=new ByteArrayOutputStream();
@@ -99,6 +100,56 @@ class DatasetUploadTests {
   mvc.perform(delete("/api/datasets/{id}",id)).andExpect(status().isNoContent());
   mvc.perform(get("/api/me/storage")).andExpect(jsonPath("$.usedBytes").value(archive.length));
   mvc.perform(get("/api/datasets/{id}/stats",other)).andExpect(jsonPath("$.scenes").value(1));
+ }
+ @Test void deferredRemovalHidesDatasetAndDirectSceneBeforePurge() throws Exception {
+  var file=new MockMultipartFile("file","hide.zip","application/zip",zip(fixture()));
+  long id=json.readTree(mvc.perform(multipart("/api/dataset-uploads").file(file)).andExpect(status().isCreated())
+    .andReturn().getResponse().getContentAsString()).path("datasetId").asLong();
+  long scene=jdbc.sql("SELECT id FROM scene WHERE dataset_id=:id").param("id",id).query(Long.class).single();
+  jdbc.sql("UPDATE dataset_search_index SET status='RUNNING' WHERE dataset_id=:id").param("id",id).update();
+  mvc.perform(delete("/api/datasets/{id}?defer=true",id)).andExpect(status().isAccepted());
+  mvc.perform(delete("/api/datasets/{id}?defer=true",id)).andExpect(status().isAccepted());
+  mvc.perform(get("/api/datasets/library")).andExpect(jsonPath("$[?(@.id == "+id+")]").isEmpty());
+  mvc.perform(get("/api/datasets/{id}/scenes",id)).andExpect(status().isNotFound());
+  mvc.perform(get("/api/scenes/{id}",scene)).andExpect(status().isNotFound());
+  assertThat(deletion.purgeNext()).isFalse();
+  jdbc.sql("UPDATE dataset_search_index SET status='COMPLETED' WHERE dataset_id=:id").param("id",id).update();
+  assertThat(deletion.purgeNext()).isTrue();
+  assertThat(jdbc.sql("SELECT count(*) FROM dataset WHERE id=:id").param("id",id).query(Integer.class).single()).isZero();
+ }
+ @Test void camvidAndKittiRegisterOriginalFilesAndRejectUnpairedMask() throws Exception {
+  var bytes=new ByteArrayOutputStream();
+  var raster=new java.awt.image.BufferedImage(8,6,java.awt.image.BufferedImage.TYPE_BYTE_GRAY);
+  javax.imageio.ImageIO.write(raster,"PNG",bytes);
+  byte[] png=bytes.toByteArray();
+  for(boolean masks:List.of(true,false)) {
+   var archive=masks?Map.of("CamVid/train/a.png",png,"CamVid/trainannot/a.png",png)
+     :Map.of("training/image_2/a.png",png,"training/calib/a.txt","P2: 1".getBytes(),"training/label_2/a.txt","Car".getBytes());
+   var data=uploads.upload(new MockMultipartFile("file","frames.zip","application/zip",zip(archive)));
+   long id=data.datasetId();
+   long frame=jdbc.sql("SELECT id FROM camera_catalog_frame WHERE dataset_id=:d").param("d",id).query(Long.class).single();
+   String base="/api/datasets/"+id+"/camera-frames";
+   mvc.perform(get(base)).andExpect(jsonPath("$[0].hasMask").value(masks)).andExpect(jsonPath("$[0].hasBoxes").value(!masks));
+   mvc.perform(get(base+"/"+frame+"/image")).andExpect(content().bytes(png));
+   mvc.perform(get(base+"/"+frame+(masks?"/overlay":"/boxes"))).andExpect(status().isOk());
+   assertThat(jdbc.sql("SELECT count(*) FROM dataset_search_index WHERE dataset_id=:d").param("d",id).query(Integer.class).single()).isZero();
+  }
+  assertThatThrownBy(()->uploads.upload(new MockMultipartFile("file","bad.zip","application/zip",zip(Map.of("train/a.png",png)))))
+    .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+ }
+ @Test void reselectingAFileAfterStagingVolumeLossKeepsItsReservation() throws Exception {
+  byte[] archive=zip(fixture());
+  var session=chunks.create("resume.zip",archive.length);
+  chunks.part(session.id(),0,new ByteArrayInputStream(archive));
+  chunks.complete(session.id());
+  Files.delete(ROOT.resolve("incoming").resolve(session.id()+".zip"));
+  assertThat(chunks.status(session.id()).needsTransfer()).isTrue();
+  var recovered=chunks.resume(session.id());
+  assertThat(recovered.status()).isEqualTo("RECEIVING");
+  assertThat(recovered.receivedBytes()).isZero();
+  chunks.part(session.id(),0,new ByteArrayInputStream(archive));
+  chunks.complete(session.id());chunks.process(chunks.claim().orElseThrow());
+  assertThat(chunks.status(session.id()).status()).isEqualTo("COMPLETED");
  }
  @Test void uploadReservationsEnforceEachAccountsLimit() {
   var accounts=new com.example.demo.nuscenes.service.UploadUsage(jdbc,true,100);

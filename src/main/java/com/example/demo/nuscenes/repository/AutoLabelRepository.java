@@ -10,7 +10,7 @@ public class AutoLabelRepository {
  private final JdbcClient jdbc;
  public AutoLabelRepository(JdbcClient jdbc) { this.jdbc=jdbc; }
  public List<Target> targets(String token,Long dataset) {
-  return jdbc.sql("SELECT s.id,s.dataset_id,s.token,s.name,d.version,d.storage_key FROM scene s JOIN dataset d ON d.id=s.dataset_id WHERE s.token=:t AND (CAST(:d AS bigint) IS NULL OR s.dataset_id=:d)").param("t",token).param("d",dataset).query(Target.class).list();
+  return jdbc.sql("SELECT s.id,s.dataset_id,s.token,s.name,d.version,d.storage_key FROM scene s JOIN dataset d ON d.id=s.dataset_id WHERE d.deletion_requested_at IS NULL AND s.token=:t AND (CAST(:d AS bigint) IS NULL OR s.dataset_id=:d)").param("t",token).param("d",dataset).query(Target.class).list();
  }
  public List<Target> datasetScenes(long dataset) {
   return jdbc.sql("SELECT s.id,s.dataset_id,s.token,s.name,d.version,d.storage_key FROM scene s JOIN dataset d ON d.id=s.dataset_id WHERE s.dataset_id=:d ORDER BY s.id")

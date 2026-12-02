@@ -43,10 +43,10 @@ public class RecordingRepository {
    .query(Work.class).optional();
   if(pending.isEmpty()) return Optional.empty();
   Work p=pending.get(); UUID token=UUID.randomUUID();
-  jdbc.sql("UPDATE scene_recording SET status='RUNNING',started_at=now(),execution_token=:t WHERE id=:id AND status='PENDING'").param("t",token).param("id",p.id()).update();
+  jdbc.sql("UPDATE scene_recording SET status='RUNNING',started_at=greatest(clock_timestamp(),created_at),execution_token=:t WHERE id=:id AND status='PENDING'").param("t",token).param("id",p.id()).update();
   return Optional.of(new Work(p.id(),p.datasetId(),p.sceneToken(),p.jobId(),p.compareJobId(),p.sdkVersion(),p.exportVersion(),token));
  }
- public Optional<String> sceneName(long dataset,String scene) { return jdbc.sql("SELECT name FROM scene WHERE dataset_id=:d AND token=:s").param("d",dataset).param("s",scene).query(String.class).optional(); }
+ public Optional<String> sceneName(long dataset,String scene) { return jdbc.sql("SELECT s.name FROM scene s JOIN dataset d ON d.id=s.dataset_id WHERE s.dataset_id=:d AND s.token=:s AND d.deletion_requested_at IS NULL").param("d",dataset).param("s",scene).query(String.class).optional(); }
  public List<SceneSample> samples(long dataset,String scene) {
   return jdbc.sql("SELECT token,timestamp_us FROM sample WHERE dataset_id=:d AND scene_token=:s ORDER BY timestamp_us,token").param("d",dataset).param("s",scene).query(SceneSample.class).list();
  }
@@ -74,12 +74,12 @@ public class RecordingRepository {
  }
  public int ready(Work w,String path,long size,String checksum,String sdkVersion,String metadata) {
   return jdbc.sql("""
-   UPDATE scene_recording SET status='READY',completed_at=now(),relative_path=:p,size_bytes=:z,checksum=:c,sdk_version=:v,metadata=CAST(:m AS jsonb)
+   UPDATE scene_recording SET status='READY',completed_at=greatest(clock_timestamp(),started_at,created_at),relative_path=:p,size_bytes=:z,checksum=:c,sdk_version=:v,metadata=CAST(:m AS jsonb)
    WHERE id=:id AND status='RUNNING' AND execution_token=:t
    """).param("p",path).param("z",size).param("c",checksum).param("v",sdkVersion).param("m",metadata).param("id",w.id()).param("t",w.executionToken()).update();
  }
  public int fail(Work w,String code,String reason) {
-  return jdbc.sql("UPDATE scene_recording SET status='FAILED',completed_at=now(),failure_reason=:r,error_code=:c WHERE id=:id AND status='RUNNING' AND execution_token=:t")
+  return jdbc.sql("UPDATE scene_recording SET status='FAILED',completed_at=greatest(clock_timestamp(),started_at,created_at),failure_reason=:r,error_code=:c WHERE id=:id AND status='RUNNING' AND execution_token=:t")
    .param("r",reason).param("c",code).param("id",w.id()).param("t",w.executionToken()).update();
  }
  /** Conditional: only the same READY row/path. Clears READY-only columns as the FAILED state requires. */

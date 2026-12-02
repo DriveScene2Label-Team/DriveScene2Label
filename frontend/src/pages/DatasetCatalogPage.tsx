@@ -10,7 +10,7 @@ import { datasetCatalogQuery } from '@/features/cameraCatalog/datasets';
 import { localCard, matchesCard, registeredCard, type CatalogCard } from '@/features/scenes/catalogCards';
 import { DatasetCardPreview } from '@/features/scenes/DatasetCardPreview';
 import { registeredLibraryQuery, sensorLabel, type SensorKind } from '@/features/scenes/registeredLibrary';
-import { DeleteDataButton, StorageUsage, formatStorageBytes } from '@/features/scenes/StorageManagement';
+import { DeleteDataButton, StorageUsage, formatStorageBytes, useRemovingDatasets } from '@/features/scenes/StorageManagement';
 import { PageState } from '@/features/workspace/WorkspaceToolbar';
 import '@/styles/datasetCatalog.css';
 
@@ -56,7 +56,8 @@ export default function DatasetCatalogPage({returnTo}: {returnTo?: string}) {
     document.title = '데이터셋 - DriveScene2Label';
     return () => { document.title = previous; };
   }, []);
-  const cards = springUploads ? (registered.data ?? []).map(registeredCard) : (catalog.data?.datasets ?? []).map(localCard);
+  const removing = useRemovingDatasets();
+  const cards = springUploads ? (registered.data ?? []).filter(d=>!removing.includes(d.id)).map(registeredCard) : (catalog.data?.datasets ?? []).map(localCard);
   const term = search.trim().toLocaleLowerCase('ko-KR');
   const visible = cards.filter(card => (filter === 'all' || card.sensor === filter) && matchesCard(card, term));
   const counts = {all: cards.length, lidar: 0, camera: 0, unknown: 0};

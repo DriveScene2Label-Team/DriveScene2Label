@@ -21,6 +21,7 @@ public class ChunkedDatasetUploadController {
  private void authorize(UUID id){ accounts.checkSession(id,accounts.owner(request)); }
  @PostMapping @ResponseStatus(HttpStatus.CREATED) public ChunkedDatasetUploadService.Status create(@Valid @RequestBody Create body) throws IOException { return service.create(body.filename(),body.sizeBytes(),accounts.owner(request)); }
  @GetMapping("/{id}") public ChunkedDatasetUploadService.Status status(@PathVariable UUID id) { authorize(id); return service.status(id); }
+ @PostMapping("/{id}/resume") public ChunkedDatasetUploadService.Status resume(@PathVariable UUID id) { authorize(id); return service.resume(id); }
  @PostMapping(value="/{id}/parts",consumes=MediaType.APPLICATION_OCTET_STREAM_VALUE)
  public ChunkedDatasetUploadService.Status part(@PathVariable UUID id,@RequestParam long offset,HttpServletRequest request) throws IOException { authorize(id); return service.part(id,offset,request.getInputStream()); }
  @PostMapping("/{id}/complete") @ResponseStatus(HttpStatus.ACCEPTED)
