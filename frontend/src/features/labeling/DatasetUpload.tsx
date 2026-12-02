@@ -39,11 +39,11 @@ export function DatasetUpload({disabled, spring = false}: {disabled: boolean; sp
         await Promise.all([client.invalidateQueries({queryKey:['data-catalog']}),client.invalidateQueries({queryKey:['datasets']})]);
       }
     } catch(e) {setError(e instanceof Error ? e.message : '데이터 업로드에 실패했습니다.');}
-    finally {setBusy(false);}
+    finally {setBusy(false); if(spring) void client.invalidateQueries({queryKey:['myStorage']});}
   };
   return <section className="dataset-upload" aria-label="원본 데이터 업로드">
     <h2>원본 데이터 업로드</h2>
-    <p className="muted">{spring ? 'nuScenes · 카메라 원본 ZIP' : 'nuScenes · 카메라 원본 ZIP · KITTI · A2D2 · CamVid'}</p>
+    <p className="muted">{spring ? 'nuScenes · LiDAR + 카메라 · 카메라 전용 ZIP' : 'nuScenes · 카메라 원본 ZIP · KITTI · A2D2 · CamVid'}</p>
     <p className="small">ZIP · TGZ · TAR.GZ · 최대 5GB. 원래 폴더 구조를 유지하면 파일 내용으로 종류를 판별해 데이터셋과 연결합니다.</p>
     <input aria-label="원본 데이터 압축 파일" type="file" accept=".zip,.tgz,.tar.gz,application/zip,application/gzip" disabled={disabled||busy}
       onChange={e => {setFile(e.currentTarget.files?.[0]??null);setError('');setCompleted(null);setDataset(null);}} />
@@ -72,14 +72,14 @@ export function DatasetUpload({disabled, spring = false}: {disabled: boolean; sp
     </div>}
     <details className="disclosure"><summary>지원 구조 · 데이터 원본</summary>
       <ul>
-        <li>카메라 전용 ZIP: 최상위 rig.json과 images/채널/시각.jpg. 변환 워커가 설정된 서버에서 nuScenes로 변환한 뒤 8class 라벨링을 예약합니다.</li>
+        <li>센서 ZIP에는 rig.json과 images/채널/시각.jpg를 넣습니다. 실측 점군이 있으면 lidar/도 넣으세요. 서버가 센서 구성에 맞게 변환하고 8종 라벨링을 시작합니다.</li>
         <li><a href="https://www.nuscenes.org/download" target="_blank" rel="noreferrer">nuScenes</a>: 최상위 v1.0-mini 또는 v1.0-trainval 메타데이터, samples/sweeps.</li>
         {!spring && <><li><a href="https://www.cvlibs.net/datasets/kitti/eval_object.php?obj_benchmark=3d" target="_blank" rel="noreferrer">KITTI Object</a>: image_2 + calib. label_2·velodyne는 있으면 함께 연결합니다.</li>
         <li><a href="https://a2d2-dataset.github.io/" target="_blank" rel="noreferrer">A2D2</a>: 시퀀스/camera/cam_*와 대응 lidar·label3D.</li>
         <li><a href="https://github.com/alexgkendall/SegNet-Tutorial" target="_blank" rel="noreferrer">CamVid(SegNet)</a>: train/val/test 이미지와 대응 trainannot/valannot/testannot 클래스 ID 마스크.</li></>}
       </ul>
       <p>한 압축 파일에 한 데이터 종류를 넣어 주세요. 압축 해제 후 최대 8GiB. 일반 JPG·MP4만으로는 종류·라벨 관계를 판별할 수 없습니다.</p>
-      <p>끊긴 전송은 같은 파일을 선택해 재시도하세요. 카메라 전용 ZIP 이외의 업로드는 원본·기존 정답 라벨을 등록합니다.</p>
+      <p>끊긴 전송은 같은 파일을 선택해 재시도하세요. nuScenes 형식의 업로드는 원본·기존 정답 라벨을 등록합니다.</p>
     </details>
   </section>;
 }

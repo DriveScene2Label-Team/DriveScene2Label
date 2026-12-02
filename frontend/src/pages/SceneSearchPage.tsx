@@ -11,6 +11,7 @@ import { Icon } from '@/components/Icon';
 import { MoreMenu } from '@/components/MoreMenu';
 import { josa } from '@/lib/edits/labelEdits';
 import { SceneCard, type CardData } from '@/features/scenes/SceneCard';
+import { DeleteDataButton, StorageUsage } from '@/features/scenes/StorageManagement';
 import { SearchIndexStatus } from '@/features/scenes/SearchIndexStatus';
 import { DataOriginBadge } from '@/features/system/DataOriginBadge';
 import { useSystemStatus } from '@/features/system/useSystemStatus';
@@ -182,6 +183,7 @@ export function SceneSearchPage() {
       <main className="library" id="main">
         <div className={picking ? 'lib is-picking' : 'lib'}>
           <section className="lib-hero">
+            {springUploads && <StorageUsage />}
             <div className="lib-eyebrow">
               {datasets.isPending ? <span>데이터셋 불러오는 중</span> : datasets.data && datasets.data.length > 0 && (
                 <select className="popup popup--sm" aria-label="데이터셋" value={datasetId ?? ''} onChange={(e) => navigate(searchUrl(Number(e.currentTarget.value)))}>
@@ -191,6 +193,7 @@ export function SceneSearchPage() {
               )}
               {scenes.data && <span>씬 {scenes.data.length}개</span>}
               <DataOriginBadge datasetId={datasetId} />
+              {springUploads && dataset && <DeleteDataButton datasetId={dataset.id} name={dataset.label} onDeleted={() => {setPicked([]); navigate(searchUrl(null), {replace:true});}} />}
             </div>
             <h1 className="lib-title" id="page-title" tabIndex={-1}>어떤 주행 장면을 찾고 있나요?</h1>
             <p className="lib-lead">씬을 선택해 라벨을 생성·수정하세요. 문장으로 원하는 장면을 검색할 수도 있어요.</p>

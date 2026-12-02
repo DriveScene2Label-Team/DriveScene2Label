@@ -12,7 +12,7 @@ ENV PATH=/opt/camera/bin:/usr/local/cuda-12.8/bin:$PATH
 RUN pip install --index-url https://download.pytorch.org/whl/cu128 torch==2.10.0 torchvision==0.25.0 \
     && pip install --no-deps --no-index --find-links https://data.pyg.org/whl/torch-2.10.0+cu128.html 'torch-scatter==2.1.2+pt210cu128' \
     && pip install 'setuptools<81' wheel ninja opencv-python-headless scipy tqdm matplotlib \
-        timm wandb trimesh einops h5py pandas tabulate termcolor imageio gdown 'huggingface-hub<1' fastapi uvicorn pika boto3
+        timm wandb trimesh einops h5py pandas tabulate termcolor imageio gdown 'huggingface-hub<1' fastapi uvicorn pika boto3 'kiss-icp>=1.0,<2'
 RUN git init /opt/droid && cd /opt/droid && git fetch --depth=1 https://github.com/princeton-vl/DROID-SLAM.git "$DROID_REF" \
     && git checkout --detach FETCH_HEAD && git submodule update --init --recursive --depth=1 thirdparty/lietorch \
     && sed -i '/-gencode=arch=compute_/d' thirdparty/lietorch/setup.py \
@@ -51,6 +51,6 @@ COPY --from=camera /opt/droid /opt/droid
 ENV UNIDEPTH_PYTHON=/opt/camera/bin/python DROID_PYTHON=/opt/camera/bin/python DROID_SLAM_DIR=/opt/droid \
     DROID_WEIGHTS=/models/camera/droid.pth UNIDEPTH_MODEL_REVISION=52b349b514bd8b47642f67ac78cb7b5dc5c51dd9
 WORKDIR /app/ai-server
-RUN /opt/camera/bin/python -c "import ingest.camera_gateway, ingest.camera_worker; from unidepth.models import UniDepthV2; import torch, lietorch, droid_backends" \
+RUN /opt/camera/bin/python -c "import ingest.camera_gateway, ingest.camera_worker, kiss_icp; from unidepth.models import UniDepthV2; import torch, lietorch, droid_backends" \
     && PYTHONPATH=/opt/droid/droid_slam /opt/camera/bin/python -c "from droid import Droid"
 CMD ["python", "-m", "ingest.ecs_service"]

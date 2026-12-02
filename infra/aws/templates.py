@@ -551,7 +551,7 @@ def app():
                 "DB_URL": join("jdbc:postgresql://", ref("DatabaseHost"), ":5432/drivescene?sslmode=verify-full&sslrootcert=/app/rds-ca.pem"),
                 "AWS_REGION": ref("AWS::Region"), "UPLOAD_S3_BUCKET": ref("DataBucket"), "UPLOAD_ROOT": "/uploads",
                 "AI_SERVER_BASE_URL": join("http://ai.", ref("Project"), ".internal:8000"),
-                "AUTO_LABEL_WORKER_ENABLED": ref("WorkerEnabled"), "RECORDING_WORKER_ENABLED": "false", "NUSCENES_IMPORT_ENABLED": "false"}.items()],
+                "UPLOADS_AUTH_PROXY": "true", "AUTO_LABEL_WORKER_ENABLED": ref("WorkerEnabled"), "RECORDING_WORKER_ENABLED": "false", "NUSCENES_IMPORT_ENABLED": "false"}.items()],
             "Secrets": [{"Name": key, "ValueFrom": join(ref(secret), ":", field, "::")} for key, secret, field in [
                 ("DB_USERNAME", "AppSecret", "username"), ("DB_PASSWORD", "AppSecret", "password"), ("OPERATIONS_TOKEN", "OperationsSecret", "token")]],
             "HealthCheck": {"Command": ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:8080/ >/dev/null"],
@@ -618,6 +618,7 @@ def web():
                 "OAUTH2_PROXY_COOKIE_NAME": "__Host-ds2l", "OAUTH2_PROXY_COOKIE_SECURE": "true",
                 "OAUTH2_PROXY_COOKIE_HTTPONLY": "true", "OAUTH2_PROXY_COOKIE_SAMESITE": "lax",
                 "OAUTH2_PROXY_COOKIE_EXPIRE": "8h", "OAUTH2_PROXY_COOKIE_REFRESH": "30m",
+                "OAUTH2_PROXY_PASS_USER_HEADERS": "true", "OAUTH2_PROXY_SKIP_AUTH_STRIP_HEADERS": "true",
                 "OAUTH2_PROXY_PASS_ACCESS_TOKEN": "false", "OAUTH2_PROXY_PASS_BASIC_AUTH": "false",
                 "OAUTH2_PROXY_UPSTREAM_TIMEOUT": "600s", "OAUTH2_PROXY_REQUEST_LOGGING": "false"}.items()],
             "Secrets": [{"Name": key, "ValueFrom": join(ref("WebSecret"), ":", field, "::")} for key, field in [

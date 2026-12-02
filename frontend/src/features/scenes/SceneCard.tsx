@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { getJson, qs } from '@/api/http';
 import type { SampleDetailDto, SampleDto } from '@/api/dto';
+import { springUploads } from '@/app/deployment';
+import { DeleteDataButton } from './StorageManagement';
 import { workspaceUrl } from '@/app/urls';
 
 export interface CardData {
@@ -128,6 +130,7 @@ export function SceneCard({ data, picking, picked, onPick }: Props) {
       ) : (
         <Link className="card-hit" to={href} tabIndex={0} aria-label={`${name} 열기. ${hit ? `${matchSpeech(hit)}. ` : ''}${description}`}>{inner}</Link>
       )}
+      {!picking && springUploads && <DeleteDataButton datasetId={datasetId} sceneId={sceneId} name={name} />}
     </article>
   );
 }

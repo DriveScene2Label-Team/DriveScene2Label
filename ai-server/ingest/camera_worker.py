@@ -15,7 +15,7 @@ import pika
 from services.gpu_lock import device_lock, file_lock
 from .camera_queue import CONVERT_QUEUE, DEPTH_QUEUE, connect, declare, job_dir, publish, update_status
 from .convert_camera_only import finish_camera_scene, prepare_camera_scene
-from .convert_folder import zip_folder
+from .convert_folder import convert_folder, zip_folder
 from .depth_session import DepthSession
 
 
@@ -50,12 +50,15 @@ def run_conversion(root):
     work = root / "work"
     converted = root / "converted"
     if not converted.is_dir():
-        plan = json.loads((work / "camera-plan.json").read_text())
-        depths = {frame["id"]: work / "depth" / (frame["id"] + ".npz") for frame in plan["depth_frames"]}
         with tempfile.TemporaryDirectory(dir=work) as scratch:
             output = Path(scratch) / "converted"
-            shutil.copytree(work / "prepared", output, copy_function=link_or_copy)
-            finish_camera_scene(plan, output, work, depths)
+            if (root / "input" / "lidar").is_dir():
+                convert_folder(root / "input", output)
+            else:
+                plan = json.loads((work / "camera-plan.json").read_text())
+                depths = {f["id"]: work / "depth" / (f["id"] + ".npz") for f in plan["depth_frames"]}
+                shutil.copytree(work / "prepared", output, copy_function=link_or_copy)
+                finish_camera_scene(plan, output, work, depths)
             output.rename(converted)
     pending = work / "result.pending.zip"
     zip_folder(converted, pending)
@@ -71,7 +74,7 @@ def process_job(job_id, queue, session=None):
             return
         if json.loads((root / "status.json").read_text())["state"] == "failed":
             return
-        if queue == CONVERT_QUEUE and not (root / "work" / "depth.ready").is_file():
+        if queue == CONVERT_QUEUE and not (root / "input" / "lidar").is_dir() and not (root / "work" / "depth.ready").is_file():
             return DEPTH_QUEUE
         stage = "depth" if queue == DEPTH_QUEUE else "convert"
         update_status(job_id, "running", stage)

@@ -15,7 +15,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
 
-from .camera_queue import DEPTH_QUEUE, connect, declare, job_dir, publish, status_document, update_status
+from .camera_queue import CONVERT_QUEUE, DEPTH_QUEUE, connect, declare, job_dir, publish, status_document, update_status
 from .folder import read_folder
 from .model import IngestError
 from services.uploaded_dataset import MAX_ARCHIVE_BYTES, extract_archive
@@ -51,7 +51,8 @@ def dispatch_pending():
         declare(channel)
         for marker in markers:
             if marker.exists():
-                publish(channel, DEPTH_QUEUE, marker.parent.name)
+                queue = CONVERT_QUEUE if (marker.parent / 'input' / 'lidar').is_dir() else DEPTH_QUEUE
+                publish(channel, queue, marker.parent.name)
                 marker.unlink(missing_ok=True)
     finally:
         connection.close()
@@ -109,7 +110,7 @@ def existing(path, digest):
         with file_lock(path / "work" / "worker.lock"):
             if current(path)["state"] == "failed":
                 (path / "pending-publish").touch()
-                update_status(path.name, "queued", "depth")
+                update_status(path.name, "queued", "convert" if (path / "input" / "lidar").is_dir() else "depth")
             result = current(path)
     return result
 
@@ -125,11 +126,11 @@ def prepare(staging, destination, digest):
             raise ValueError("Expected a ZIP archive")
         extract_archive(raw, input_dir, int(os.environ.get("UPLOAD_MAX_EXPANDED_BYTES", 8 * 1024**3)))
         data = read_folder(input_dir)
-        if data.rig.lidar_channel or (input_dir / "lidar").exists():
-            raise ValueError("Expected a camera-only rig and images")
+        if (input_dir / "lidar").exists() and not data.rig.lidar_channel:
+            raise ValueError("lidar/ requires LiDAR calibration in rig.json")
     except (ValueError, TypeError, AttributeError, KeyError, IngestError, zipfile.BadZipFile, FileExistsError) as error:
         raise HTTPException(422, str(error)) from error
-    initial = status_document("queued", "depth")
+    initial = status_document("queued", "convert" if data.lidar else "depth")
     (staging / "status.json").write_text(json.dumps(initial))
     (staging / "sha256").write_text(digest)
     (staging / "pending-publish").touch()

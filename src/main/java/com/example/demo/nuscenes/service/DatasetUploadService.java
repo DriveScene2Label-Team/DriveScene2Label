@@ -59,8 +59,9 @@ public class DatasetUploadService {
    logger.info("Dataset upload id={} stage={} event=completed wall_ms={}",key,stage,(System.nanoTime()-stageStarted)/1_000_000);stageStarted=System.nanoTime();
    stage="EXTRACTING";logger.info("Dataset upload id={} stage={} bytes={} format={}",key,stage,file.getSize(),format);
    extract(archive,root,maxExpanded);
-   boolean rawCamera=format==DatasetArchive.Format.ZIP && isCameraFolder(root);
-   if(rawCamera) {
+   boolean rawSensors=format==DatasetArchive.Format.ZIP && isSensorFolder(root);
+   String inputKind=Files.isDirectory(root.resolve("lidar")) ? "lidar_camera" : "camera_only";
+   if(rawSensors) {
     stage="CONVERTING_CAMERA";logger.info("Dataset upload id={} stage={}",key,stage);
     removeUploadTree(root);Files.createDirectory(root);
     cameraWorker.convert(UUID.fromString(key),archive,converted);
@@ -78,7 +79,7 @@ public class DatasetUploadService {
    logger.info("Dataset upload id={} stage={} event=completed wall_ms={} remote={}",key,stage,(System.nanoTime()-stageStarted)/1_000_000,remoteStored);stageStarted=System.nanoTime();
    stage="IMPORTING_METADATA";logger.info("Dataset upload id={} stage={}",key,stage);
    var files=new DatasetFiles(root.toString());
-   var imported=rawCamera?cameraRegistration.register(files,key,versions.getFirst()):importer.importUploaded(files,key,versions.getFirst());
+   var imported=rawSensors?cameraRegistration.register(files,key,versions.getFirst(),inputKind):importer.importUploaded(files,key,versions.getFirst());
    logger.info("Dataset upload id={} stage={} event=completed wall_ms={}",key,stage,(System.nanoTime()-stageStarted)/1_000_000);
    logger.info("Dataset upload id={} stage=COMPLETED datasetId={} scenes={}",key,imported.datasetId(),imported.sourceCounts().getOrDefault("scene",0));
    logger.info("Dataset upload id={} stage=TOTAL event=completed wall_ms={}",key,(System.nanoTime()-started)/1_000_000);
@@ -99,9 +100,9 @@ public class DatasetUploadService {
    throw new IOException(error);
   }
  }
- private static boolean isCameraFolder(Path root) {
+ private static boolean isSensorFolder(Path root) {
   return Files.isRegularFile(root.resolve("rig.json")) && Files.isDirectory(root.resolve("images"))
-    && !Files.exists(root.resolve("lidar")) && !Files.isDirectory(root.resolve("v1.0-mini")) && !Files.isDirectory(root.resolve("v1.0-trainval"));
+    && !Files.isDirectory(root.resolve("v1.0-mini")) && !Files.isDirectory(root.resolve("v1.0-trainval"));
  }
  private static void removeUploadTree(Path root) throws IOException {
   try(var paths=Files.walk(root)) { for(Path path:paths.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path); }

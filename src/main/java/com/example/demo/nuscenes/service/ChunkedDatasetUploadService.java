@@ -26,12 +26,13 @@ public class ChunkedDatasetUploadService {
  private record Candidate(UUID id,boolean imported) {}
  private static final String CLAIMABLE="(status='QUEUED' OR (status='PROCESSING' AND updated_at<now()-interval '2 minutes'))";
  private final JdbcClient jdbc; private final DatasetUploadService uploads; private final Path incoming; private final TransactionTemplate tx; private final boolean enabled;
+ private final UploadUsage usage;
  private final long maxExpanded,freeHeadroom;
- public ChunkedDatasetUploadService(JdbcClient jdbc,DatasetUploadService uploads,DatasetStorage storage,PlatformTransactionManager manager,
+ public ChunkedDatasetUploadService(JdbcClient jdbc,DatasetUploadService uploads,DatasetStorage storage,PlatformTransactionManager manager, UploadUsage usage,
    @Value("${uploads.worker.enabled:true}") boolean enabled,@Value("${uploads.max-expanded-bytes:8589934592}") long maxExpanded,
    @Value("${uploads.free-headroom-bytes:1073741824}") long freeHeadroom) {
   if(maxExpanded<=0 || freeHeadroom<0)throw new IllegalArgumentException("Upload expansion limit must be positive and free headroom nonnegative");
-  this.maxExpanded=maxExpanded;this.freeHeadroom=freeHeadroom;
+  this.usage=usage;this.maxExpanded=maxExpanded;this.freeHeadroom=freeHeadroom;
   this.jdbc=jdbc;this.uploads=uploads;this.incoming=storage.uploads().resolve("incoming");this.tx=new TransactionTemplate(manager);this.enabled=enabled;
  }
  static boolean hasUploadSpace(long available,long archiveSize,long expandedLimit,long headroom) {
@@ -39,13 +40,13 @@ public class ChunkedDatasetUploadService {
   long afterCopies=available-2*archiveSize;
   return afterCopies>=expandedLimit && afterCopies-expandedLimit>=headroom;
  }
- public Status create(String filename,long size) throws IOException {
+ public Status create(String filename,long size) throws IOException { return create(filename,size,"local"); }
+ public Status create(String filename,long size,String owner) throws IOException {
   if(filename==null || filename.length()>255 || !DatasetArchive.supported(filename) || size<=0) throw bad("nuScenes ZIP, TGZ 또는 TAR.GZ를 선택해 주세요.");
   if(size>UploadArchiveStore.MAX_ARCHIVE_BYTES) throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,"압축 파일은 5GB 이하만 지원합니다.");
   Files.createDirectories(incoming);
   if(!hasUploadSpace(Files.getFileStore(incoming).getUsableSpace(),size,maxExpanded,freeHeadroom))throw new ResponseStatusException(HttpStatus.INSUFFICIENT_STORAGE,"로컬 서버의 압축 해제·보관 공간이 부족합니다.");
-  UUID id=UUID.randomUUID();
-  jdbc.sql("INSERT INTO dataset_upload_session(id,filename,size_bytes) VALUES(:id,:n,:s)").param("id",id).param("n",filename).param("s",size).update();
+  UUID id=usage.reserve(owner,filename,size,false);
   org.slf4j.LoggerFactory.getLogger(getClass()).info("[UPLOAD_TRANSFER] upload={} event=created bytes={}",id,size);
   return status(id);
  }
@@ -96,6 +97,7 @@ public class ChunkedDatasetUploadService {
   tx.executeWithoutResult(transaction->{
    var r=row(id,true);
    if(r.receivedBytes()!=r.sizeBytes()) throw conflict("파일 전송이 아직 완료되지 않았습니다.");
+   if("FAILED".equals(r.status())) usage.checkRetry(id,r.sizeBytes());
    if("RECEIVING".equals(r.status()) || "FAILED".equals(r.status())) jdbc.sql("UPDATE dataset_upload_session SET status='QUEUED',error_message=NULL,updated_at=now() WHERE id=:id").param("id",id).update();
   });
   var result=status(id);
@@ -107,7 +109,7 @@ public class ChunkedDatasetUploadService {
    if(jdbc.sql("SELECT maintenance FROM deployment_control WHERE id=1 FOR SHARE").query(Boolean.class).single()) return Optional.empty();
    // ECS and EKS share the session table, but each writes incoming ZIPs on its own volume.
    var candidates=jdbc.sql("SELECT s.id,EXISTS(SELECT 1 FROM dataset d WHERE d.storage_key='uploads' AND d.root_relative_path=s.id::text) AS imported "
-     +"FROM dataset_upload_session s WHERE "+CLAIMABLE+" ORDER BY updated_at,id").query(Candidate.class).list();
+     +"FROM dataset_upload_session s WHERE NOT direct_upload AND "+CLAIMABLE+" ORDER BY updated_at,id").query(Candidate.class).list();
    for(var candidate:candidates) {
     if(!candidate.imported() && !Files.isRegularFile(file(candidate.id()))) continue;
     var claimed=jdbc.sql("UPDATE dataset_upload_session SET status='PROCESSING',execution_token=:t,updated_at=now() WHERE id=("
@@ -122,18 +124,18 @@ public class ChunkedDatasetUploadService {
   org.slf4j.LoggerFactory.getLogger(getClass()).info("[UPLOAD_TRANSFER] upload={} event=processing",work.id());
   try {
    var input=file(work.id());
-   var archive=new ArchiveFile(input,work.filename());
+
    DatasetUploadService.Uploaded result;
    if(Files.exists(input)) {
     // A restarted worker may claim a long conversion after the previous heartbeat expired.
     // Both must not clear and re-extract the same dataset directory concurrently.
-    try(var channel=FileChannel.open(input,StandardOpenOption.WRITE);var lock=channel.tryLock()) {
+    try(var channel=FileChannel.open(input,StandardOpenOption.READ,StandardOpenOption.WRITE);var lock=channel.tryLock()) {
      if(lock==null)return;
-     result=uploads.upload(archive,work.id().toString());
+     result=uploads.upload(new ArchiveFile(input,work.filename(),channel),work.id().toString());
     }catch(OverlappingFileLockException alreadyInProgress) {return;}
    } else {
     // An import already committed before the worker acknowledged its session.
-    result=uploads.upload(archive,work.id().toString());
+    result=uploads.upload(new ArchiveFile(input,work.filename(),null),work.id().toString());
    }
    int completed=jdbc.sql("UPDATE dataset_upload_session SET status='COMPLETED',dataset_id=:d,updated_at=now() WHERE id=:id AND execution_token=:t AND status='PROCESSING'").param("d",result.datasetId()).param("id",work.id()).param("t",work.executionToken()).update();
    if(completed==1)Files.deleteIfExists(file(work.id()));
@@ -144,13 +146,18 @@ public class ChunkedDatasetUploadService {
   }
  }
  public void heartbeat(Row work) { jdbc.sql("UPDATE dataset_upload_session SET updated_at=now() WHERE id=:id AND execution_token=:t AND status='PROCESSING'").param("id",work.id()).param("t",work.executionToken()).update(); }
- private record ArchiveFile(Path path,String originalFilename) implements MultipartFile {
+ private record ArchiveFile(Path path,String originalFilename,FileChannel locked) implements MultipartFile {
   public String getName() { return "file"; } public String getOriginalFilename() { return originalFilename; }
   public String getContentType() { return "application/octet-stream"; }
   public boolean isEmpty() { return getSize()==0; }
   public long getSize() { try { return Files.size(path); } catch(IOException e) { throw new UncheckedIOException(e); } }
   public byte[] getBytes() { throw new UnsupportedOperationException("Use streaming access for archives"); }
-  public InputStream getInputStream() throws IOException { return Files.newInputStream(path); }
+  public InputStream getInputStream() throws IOException { if(locked==null) return Files.newInputStream(path);
+   locked.position(0);
+   // Windows enforces the exclusive lock across file handles. Read through its owner.
+   return new FilterInputStream(java.nio.channels.Channels.newInputStream(locked)) {
+    @Override public void close() { /* process() owns the channel and lock. */ }
+   }; }
   public void transferTo(File destination) throws IOException { Files.copy(path,destination.toPath()); }
  }
  private static ResponseStatusException bad(String message) { return new ResponseStatusException(HttpStatus.BAD_REQUEST,message); }
