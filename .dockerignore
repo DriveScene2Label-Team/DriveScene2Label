@@ -1,6 +1,8 @@
 # Allow only build inputs; exclude local databases, credentials and datasets.
 **
 !Dockerfile
+!ci-bundle/
+!ci-bundle/app.jar
 !.dockerignore
 !gradlew
 !build.gradle

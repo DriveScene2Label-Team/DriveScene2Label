@@ -79,11 +79,29 @@ jobs:
         run: python3 -m unittest discover -s scripts/hybrid/tests -v
       - name: Frontend tests and production build
         working-directory: frontend
+        env:
+          VITE_UPLOAD_BACKEND: spring
         run: |
           npm test
           npm run build
-      - name: Build deployable frontend and API image
-        run: docker build --tag drivescene2label:ci .
+      - name: Package tested frontend and API for deployment
+        run: |
+          mkdir -p src/main/resources/static ci-bundle
+          cp -a frontend/dist/. src/main/resources/static/
+          bash gradlew --offline --no-daemon bootJar
+          cp build/libs/*.jar ci-bundle/app.jar
+          jar tf ci-bundle/app.jar > /tmp/ds2l-jar-files
+          grep -Fx 'BOOT-INF/classes/static/index.html' /tmp/ds2l-jar-files
+          docker build --target verified-runtime --tag drivescene2label:ci .
+      - name: Retain app bundle for the release job
+        if: inputs.component == 'app'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-app-jar
+          path: ci-bundle/app.jar
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 2
       - name: Upload and editor browser flows
         working-directory: frontend
         run: |
