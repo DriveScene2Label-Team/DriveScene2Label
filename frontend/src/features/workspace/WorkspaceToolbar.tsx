@@ -1,4 +1,6 @@
 import { Icon } from '@/components/Icon';
+import { Link } from 'react-router';
+import { springUploads } from '@/app/deployment';
 import { MoreMenu } from '@/components/MoreMenu';
 import { DataOriginBadge } from '@/features/system/DataOriginBadge';
 import { useLayout } from '@/stores/layout';
@@ -46,6 +48,7 @@ export function WorkspaceToolbar({ title, sub, mode, onMode, backLabel, onBack, 
         {modes.map(([m, l]) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => onMode(m)}>{l}</button>)}
       </div>
       <div className="tb-right">
+        {springUploads && <Link className="btn plain" to="/datasets">데이터셋</Link>}
         {originBadge === undefined ? <DataOriginBadge datasetId={datasetId} /> : originBadge}
         <button type="button" className="icon-btn" data-action="copy-link" onClick={() => void copyCurrentLink()} aria-label="링크 복사" title="현재 씬, 보기, 프레임이 담긴 링크 복사"><Icon name="link" /></button>
         <button type="button" className="icon-btn" aria-pressed={!hidden} onClick={() => setHidden(!hidden)} aria-label="인스펙터 보기" title="인스펙터 (\)"><Icon name="sidebar" /></button>
