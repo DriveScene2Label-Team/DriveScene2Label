@@ -13,6 +13,7 @@ def resources(project, region, foundation, database_host, image):
         "UPLOAD_S3_BUCKET": foundation["DataBucket"], "UPLOAD_ROOT": "/uploads",
         "AI_SERVER_BASE_URL": f"http://ai.{project}.internal:8000",
         "AUTO_LABEL_WORKER_ENABLED": "false", "RECORDING_WORKER_ENABLED": "false",
+        "RECORDING_ROOT": "/uploads/recordings", "RECORDING_REMOTE_STORAGE": "true",
         "NUSCENES_IMPORT_ENABLED": "false", "UPLOADS_AUTH_PROXY": "true",
     }
     objects = [

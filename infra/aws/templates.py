@@ -551,7 +551,8 @@ def app():
                 "DB_URL": join("jdbc:postgresql://", ref("DatabaseHost"), ":5432/drivescene?sslmode=verify-full&sslrootcert=/app/rds-ca.pem"),
                 "AWS_REGION": ref("AWS::Region"), "UPLOAD_S3_BUCKET": ref("DataBucket"), "UPLOAD_ROOT": "/uploads",
                 "AI_SERVER_BASE_URL": join("http://ai.", ref("Project"), ".internal:8000"),
-                "UPLOADS_AUTH_PROXY": "true", "AUTO_LABEL_WORKER_ENABLED": ref("WorkerEnabled"), "RECORDING_WORKER_ENABLED": "false", "NUSCENES_IMPORT_ENABLED": "false"}.items()],
+                "UPLOADS_AUTH_PROXY": "true", "AUTO_LABEL_WORKER_ENABLED": ref("WorkerEnabled"), "RECORDING_WORKER_ENABLED": ref("WorkerEnabled"),
+                "RECORDING_ROOT": "/uploads/recordings", "RECORDING_REMOTE_STORAGE": "true", "NUSCENES_IMPORT_ENABLED": "false"}.items()],
             "Secrets": [{"Name": key, "ValueFrom": join(ref(secret), ":", field, "::")} for key, secret, field in [
                 ("DB_USERNAME", "AppSecret", "username"), ("DB_PASSWORD", "AppSecret", "password"), ("OPERATIONS_TOKEN", "OperationsSecret", "token")]],
             "HealthCheck": {"Command": ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:8080/ >/dev/null"],

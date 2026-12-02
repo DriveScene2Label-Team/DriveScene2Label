@@ -1,6 +1,7 @@
 package com.example.demo.nuscenes.service;
 
 import com.example.demo.nuscenes.storage.DatasetStorage;
+import com.example.demo.nuscenes.storage.RecordingFiles;
 import java.io.IOException;
 import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -14,7 +15,20 @@ import org.springframework.transaction.annotation.Transactional;
 public class UploadCleanupWorker {
  private final JdbcClient jdbc;
  private final DatasetStorage storage;
- public UploadCleanupWorker(JdbcClient jdbc,DatasetStorage storage) { this.jdbc=jdbc; this.storage=storage; }
+ private final RecordingFiles recordings;
+ public UploadCleanupWorker(JdbcClient jdbc,DatasetStorage storage,RecordingFiles recordings) {
+  this.jdbc=jdbc; this.storage=storage; this.recordings=recordings;
+ }
+ @Transactional(rollbackFor=Exception.class)
+ @Scheduled(fixedDelayString="${uploads.cleanup-interval-ms:30000}")
+ public void purgeRecording() throws IOException {
+  var path=jdbc.sql("SELECT relative_path FROM recording_archive_cleanup ORDER BY relative_path LIMIT 1 FOR UPDATE SKIP LOCKED")
+      .query(String.class).optional();
+  if(path.isPresent()) {
+   recordings.purge(path.get());
+   jdbc.sql("DELETE FROM recording_archive_cleanup WHERE relative_path=:path").param("path",path.get()).update();
+  }
+ }
  @Transactional(rollbackFor=Exception.class)
  @Scheduled(fixedDelayString="${uploads.cleanup-interval-ms:30000}")
  public void purge() throws IOException {

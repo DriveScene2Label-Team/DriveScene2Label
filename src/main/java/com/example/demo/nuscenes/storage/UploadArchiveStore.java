@@ -50,6 +50,23 @@ public class UploadArchiveStore implements AutoCloseable {
    });
  }
  public boolean enabled() { return s3!=null; }
+ private String recordingKey(String path) {
+  if(!path.matches("[1-9][0-9]*-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/scene-[0-9]{4}\\.rrd"))
+   throw new IllegalArgumentException("Invalid recording object path");
+  return "uploads/recordings/"+path;
+ }
+ public void putRecording(String path, Path file) {
+  s3.putObject(r->r.bucket(bucket).key(recordingKey(path)).contentType("application/octet-stream"),RequestBody.fromFile(file));
+ }
+ public void fetchRecording(String path, Path file, long expected) throws IOException {
+  try(var in=s3.getObject(r->r.bucket(bucket).key(recordingKey(path)))) {
+   if(in.response().contentLength()!=expected) throw new IOException("Invalid stored recording length");
+   Files.copy(in,file,StandardCopyOption.REPLACE_EXISTING);
+  }
+ }
+ public void removeRecording(String path) {
+  s3.deleteObject(r->r.bucket(bucket).key(recordingKey(path)));
+ }
  private String objectKey(String key,DatasetArchive.Format format) {
   if(!key.matches("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")) throw new IllegalArgumentException("Invalid upload key");
   return "uploads/"+key+format.extension;
