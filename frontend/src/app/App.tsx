@@ -23,6 +23,7 @@ const CameraWorkspacePage = lazy(() => import('@/pages/CameraWorkspacePage'));
 const DatasetCatalogPage = lazy(() => import('@/pages/DatasetCatalogPage'));
 const DatasetDetailPage = lazy(() => import('@/pages/DatasetDetailPage'));
 const CameraFramesPage = lazy(() => import('@/pages/CameraFramesPage'));
+const NativeFrameLibrary = lazy(() => import('@/pages/NativeFrameLibrary'));
 
 function RouteServices() {
   const { pathname } = useLocation();
@@ -54,7 +55,11 @@ function LegacyLabelRoute() {
 
 function SceneEntry() {
   const [params] = useSearchParams();
+  const library = useQuery({...registeredLibraryQuery(), enabled: springUploads && params.has('dataset')});
+  const entry = library.data?.find(row => row.id === Number(params.get('dataset')));
   if (springUploads && !params.has('dataset') && !params.has('q')) return <Navigate replace to="/datasets" />;
+  if (springUploads && entry && ['camvid-segnet', 'kitti-object-camera', 'a2d2-front'].includes(entry.version))
+    return <Suspense fallback={loading}><NativeFrameLibrary key={entry.id} entry={entry}/></Suspense>;
   return <SceneSearchPage />;
 }
 

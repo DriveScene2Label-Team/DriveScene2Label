@@ -20,6 +20,12 @@ import org.springframework.web.server.ResponseStatusException;
 public class CameraCatalogController {
     public record Frame(long id,String imagePath,String split,int width,int height,boolean hasMask,boolean hasBoxes) {}
     private record Files(String root,String image,String mask,String calibration,String boxes,String lidar) {}
+    public record NativeScene(long id, String name, int frames, int total) {}
+    private static final String SCENE_JOIN = """
+        FROM camera_catalog_scene s JOIN dataset d ON d.id=s.dataset_id
+        WHERE d.id=:d AND d.deletion_requested_at IS NULL
+        """;
+    private static final String SCENE_COLUMNS = "s.id,regexp_replace(s.scene_key,'^.*/','') AS name,s.frames";
     private static final String FRAME_COLUMNS="f.id,f.image_path,f.split,f.width,f.height,f.mask_path IS NOT NULL AS has_mask,f.boxes_path IS NOT NULL AS has_boxes";
     private final TextEmbeddingClient ai;
     private final String model,preprocess;
@@ -40,6 +46,41 @@ public class CameraCatalogController {
             FROM camera_catalog_frame f JOIN dataset d ON d.id=f.dataset_id
             WHERE f.dataset_id=:d AND d.deletion_requested_at IS NULL ORDER BY f.id LIMIT 50 OFFSET :offset
             """).param("d",dataset).param("offset",offset).query(Frame.class).list();
+    }
+
+    @GetMapping("/scenes")
+    public List<NativeScene> scenes(@PathVariable long dataset,@RequestParam(defaultValue="0") int offset,
+                                     @RequestParam(defaultValue="") String q) {
+        if (offset<0 || q.length()>1000) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        var select = "SELECT "+SCENE_COLUMNS+",count(*) OVER() AS total ";
+        if (q.isBlank()) return jdbc.sql(select+SCENE_JOIN+" ORDER BY s.id LIMIT 50 OFFSET :offset")
+            .param("d",dataset).param("offset",offset).query(NativeScene.class).list();
+        var vector=EmbeddingValidator.vector(ai.embed(q.strip()),model,"clip-text-tokenizer");
+        return jdbc.sql(select+SCENE_JOIN+"""
+            AND EXISTS (SELECT 1 FROM camera_catalog_frame f JOIN camera_catalog_embedding e ON e.frame_id=f.id
+                WHERE f.dataset_id=s.dataset_id AND f.scene_key=s.scene_key AND e.model_name=:m AND e.preprocess=:p)
+            ORDER BY (SELECT min(e.embedding <=> CAST(:v AS vector)) FROM camera_catalog_frame f
+                JOIN camera_catalog_embedding e ON e.frame_id=f.id WHERE f.dataset_id=s.dataset_id AND f.scene_key=s.scene_key
+                AND e.model_name=:m AND e.preprocess=:p),s.id LIMIT 50 OFFSET :offset
+            """).param("d",dataset).param("offset",offset).param("v",vector).param("m",model).param("p",preprocess)
+            .query(NativeScene.class).list();
+    }
+
+    @GetMapping("/scenes/{scene}")
+    public NativeScene scene(@PathVariable long dataset,@PathVariable long scene) {
+        return jdbc.sql("SELECT "+SCENE_COLUMNS+",1 AS total "+SCENE_JOIN+" AND s.id=:s")
+            .param("d",dataset).param("s",scene).query(NativeScene.class).optional()
+            .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    @GetMapping("/scenes/{scene}/frames")
+    public List<Frame> sceneFrames(@PathVariable long dataset,@PathVariable long scene,@RequestParam(defaultValue="0") int offset) {
+        if (offset<0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        return jdbc.sql("SELECT "+FRAME_COLUMNS+" "+"""
+            FROM camera_catalog_scene s JOIN camera_catalog_frame f ON f.dataset_id=s.dataset_id AND f.scene_key=s.scene_key
+            JOIN dataset d ON d.id=s.dataset_id WHERE d.id=:d AND s.id=:s AND d.deletion_requested_at IS NULL
+            ORDER BY f.id LIMIT 50 OFFSET :offset
+            """).param("d",dataset).param("s",scene).param("offset",offset).query(Frame.class).list();
     }
 
     @GetMapping("/search")

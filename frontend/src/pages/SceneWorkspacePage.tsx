@@ -17,6 +17,13 @@ import { PageState, WorkspaceToolbar, type WorkspaceMode } from '@/features/work
 import { SPLIT_MAX, useLayout } from '@/stores/layout';
 import { useWorkspace } from '@/stores/workspace';
 
+function openSceneLabels() {
+  const layout = useLayout.getState();
+  layout.setSideTab('jobs');
+  layout.setInspectorHidden(false);
+  requestAnimationFrame(() => document.getElementById('tab-jobs')?.focus());
+}
+
 export default function SceneWorkspacePage() {
   const { sceneId: sceneParam } = useParams();
   const [sp] = useSearchParams();
@@ -31,6 +38,9 @@ export default function SceneWorkspacePage() {
   const setSplitRatio = useLayout((s) => s.setSplitRatio);
   const resetSplit = useLayout((s) => s.resetSplit);
   const { scene, scenes, isPending, error, notFound, refetch } = useScene(params.datasetId, params.sceneId);
+  useEffect(() => {
+    if (location.hash === '#labels' && scene) openSceneLabels();
+  }, [location.hash, scene?.id]);
 
   // URL → store, except for URLs this page wrote itself (prevents replace/parse loops).
   const written = useRef<string | null>(null);
@@ -102,7 +112,7 @@ export default function SceneWorkspacePage() {
         onBack={() => navigate(searchUrl(scene.datasetId))} datasetId={scene.datasetId} />
       <div className="body" id="main">
         <section className="stage" aria-label="센서 화면">
-          <Hud paneId="single" onResetSplit={mode === 'camlidar' ? resetSplit : undefined} />
+          <Hud paneId="single" onOpenLabels={openSceneLabels} onResetSplit={mode === 'camlidar' ? resetSplit : undefined} />
           <div className="viewport">
             {mode === 'cams' ? cams : (
               <Split orient={orient} ratio={splitRatio} max={SPLIT_MAX} onChange={setSplitRatio} onReset={resetSplit}

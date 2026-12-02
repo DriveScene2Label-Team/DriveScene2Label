@@ -160,6 +160,10 @@ class DatasetUploadTests {
   assertThat(work.frameId()).isEqualTo(frame);
   assertThat(frameLabels.claim()).isEmpty();
   frameLabels.finish(work,"COMPLETED",json.readTree("{\"labels\":[]}"),null);
+  assertThat(frameLabels.sceneState(data.datasetId(),frame,"test-owner").completed()).isZero();
+  assertThat(frameLabels.enqueueScene(data.datasetId(),frame,"test-owner").pending()).isOne();
+  assertThat(frameLabels.enqueueScene(data.datasetId(),frame,"test-owner").pending()).isOne();
+  frameLabels.finish(frameLabels.claim().orElseThrow(),"COMPLETED",json.readTree("{\"geometryVersion\":2,\"labels\":[]}"),null);
   assertThat(frameLabels.enqueue(data.datasetId(),frame,"test-owner").status()).isEqualTo("COMPLETED");
  }
  @Test void reselectingAFileAfterStagingVolumeLossKeepsItsReservation() throws Exception {

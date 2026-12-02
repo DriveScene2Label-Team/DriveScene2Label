@@ -21,6 +21,8 @@ class CatalogFrameRequest(BaseModel):
     lidar_path: str | None = Field(default=None, max_length=1024)
     mask_path: str | None = Field(default=None, max_length=1024)
     boxes_path: str | None = Field(default=None, max_length=1024)
+    calibration_path: str | None = Field(default=None, max_length=1024)
+    cuboids: bool = False
 
 
 def asset(root, relative, suffix):
@@ -37,6 +39,11 @@ def label_frame(service, request):
     image = asset(root, request.image_path, ".png")
     if request.lidar_path is not None:
         asset(root, request.lidar_path, ".npz")
+    if request.lidar_path is not None or request.cuboids:
+        if request.calibration_path and not request.lidar_path:
+            asset(root, request.calibration_path, ".txt")
+        if request.boxes_path:
+            asset(root, request.boxes_path, ".json" if request.lidar_path else ".txt")
         try:
             return native_scene(service, root, Path(image), request)
         except TimeoutError as error:

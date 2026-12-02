@@ -33,7 +33,7 @@ export function registeredCard(d: RegisteredDataset): CatalogCard {
   return {
     key: String(d.id), family: family ?? (d.convertedInput ? '사용자 센서' : 'NUSCENES'),
     title, description: family ? d.name : d.name + ' · ' + sceneSummary, tags, sensor: d.sensorKind, frames: d.frameCount,
-    files: d.fileCount, bytes: d.sizeBytes, source: d.version + ' · #' + d.id, href: family ? '/datasets/'+d.id+'/frames' : searchUrl(d.id),
+    files: d.fileCount, bytes: d.sizeBytes, source: d.version + ' · #' + d.id, href: searchUrl(d.id),
     thumbnail: d.thumbnailUrl,
     deletion: d.canDelete ? {datasetId: d.id, name: d.name + ' (#' + d.id + ')'} : undefined,
   };

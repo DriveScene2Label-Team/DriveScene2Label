@@ -68,3 +68,37 @@ def score_frame(path, predictions, masks, shape):
                 truth.append((fields[0].lower(), box))
         return box_metrics(truth, predictions, {"car","pedestrian","truck"}, ignored)
     raise ValueError("Unknown GT format")
+
+
+def kitti_center_metrics(calibration, annotations, world_boxes):
+    """Class-matched centers within 2 m in BEV, in the rectified color-camera frame."""
+    import numpy as np
+    classes = {"car", "truck", "pedestrian", "bicycle"}
+    p = next(line for line in calibration.read_text().splitlines() if line.startswith("P2:"))
+    matrix = np.asarray(p.split()[1:], dtype=float).reshape(3, 4)
+    offset = np.linalg.solve(matrix[:, :3], matrix[:, 3])
+    truth = []
+    for line in annotations.read_text().splitlines():
+        fields = line.split()
+        if len(fields) < 15 or fields[0].lower() not in classes:
+            continue
+        height = float(fields[8])
+        x, y, z = np.asarray(fields[11:14], dtype=float) + offset
+        if height > 0 and z > 0:
+            truth.append((fields[0].lower(), np.asarray([z, -x, -(y - height / 2)])))
+    predictions = [(box["detection_name"], np.asarray(box["translation"])) for box in world_boxes
+                   if box["detection_name"] in classes]
+    distances = sorted((float(np.linalg.norm((g - p)[:2])), i, j, float(np.linalg.norm(g - p)))
+                       for i, (name, g) in enumerate(truth) for j, (label, p) in enumerate(predictions) if name == label)
+    matched_gt, matched_pred, errors = set(), set(), []
+    for distance, i, j, error in distances:
+        if distance > 2:
+            break
+        if i not in matched_gt and j not in matched_pred:
+            matched_gt.add(i)
+            matched_pred.add(j)
+            errors.append(error)
+    return dict(metric="same_class_bev_center_2m", evaluatedClasses=sorted(classes), gt=len(truth),
+                predictions=len(predictions), tp=len(errors), fp=len(predictions)-len(errors), fn=len(truth)-len(errors),
+                precision=len(errors)/len(predictions) if predictions else None,
+                recall=len(errors)/len(truth) if truth else None, meanCenterErrorM=mean(errors) if errors else None)
