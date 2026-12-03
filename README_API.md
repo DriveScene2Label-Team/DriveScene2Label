@@ -240,6 +240,33 @@ LabelEdit: `id,datasetId,sceneId` number, `jobId` number|null(GT는 null), `targ
 {"edit":{"id":3,"datasetId":1,"sceneId":7,"jobId":null,"targetType":"ANNOTATION","action":"RENAME","scope":"INSTANCE","instanceToken":"inst-car","fromLabel":"car","toLabel":"truck","targetIds":[101,102],"sampleTokens":["sample-a","sample-b"],"count":2,"createdAt":"2026-11-05T05:12:00Z","revertedAt":null,"revertible":true}}
 ```
 
+## 8-3. 카메라 프레임 라벨 검수 API (2026-12-03, V25)
+
+카메라 카탈로그 데이터셋(KITTI, A2D2 등) 프레임의 자동 3D 예측(`catalog_frame_label.result.labels`)을 삭제·복원한다. 명세: `DriveScene2Label_3D라벨검수_명세서` v0.3. **`catalog_frame_label.result` 원본은 수정하지 않는다.** 현재 삭제 상태는 `catalog_frame_label_deletion`, 이력은 `catalog_frame_label_review_log`, 프레임별 버전은 `catalog_frame_label_review`(V25)에 둔다. 세 테이블은 `camera_catalog_frame` 삭제(데이터셋 삭제)와 함께 CASCADE로 지워진다. AI 서버·`CatalogFrameLabelWorker`는 바뀌지 않는다.
+
+- 라벨 식별: `(frameId, resultKey, index)`. `index`는 `result.labels` 배열의 0부터 시작하는 위치(필터 전 원래 위치), `resultKey`는 서버가 계산한 `md5(result::text)`다. 라벨을 다시 생성해 `result`가 바뀌면 키가 바뀌어 옛 검수가 새 결과에 붙지 않는다.
+- 범위: 기존 프레임 API와 같은 업로드 소유자(`dataset_upload_session.owner_id`). 남의 프레임은 404.
+
+|Method|URL (`/api/datasets/{dataset}/camera-frames` 아래)|Body|200 Response|오류|
+|---|---|---|---|---|
+|GET|`/{frame}/label` (확장)|없음|기존 `{frameId,status,errorCode,result}` + `review: Review\|null` (결과가 없으면 null)|404|
+|PUT|`/{frame}/label/review` (신규)|`ReviewRequest`|`SavedReview`|400 `INVALID_LABEL_INDEX`/`DUPLICATE_LABEL_INDEX`/`INVALID_REQUEST`, 404, 409 `LABEL_NOT_READY`/`RESULT_CHANGED`/`VERSION_CONFLICT`, 503 유지보수|
+|GET|`/{frame}/label/reviewed` (신규)|없음|`application/json` attachment `frame-{frameId}-reviewed-v{version}.json`|404, 409 `LABEL_NOT_READY`|
+
+- `Review`: `resultKey` string, `version` number(프레임 단위, 저장마다 +1, 처음 0), `deleted` `{index, reason}[]`(현재 resultKey의 삭제, index 순), `staleCount` number(다른 resultKey로 남은 옛 삭제 수).
+- `ReviewRequest`: `resultKey` string(필수), `expectedVersion` number ≥ 0, `changes` `{index ≥ 0, deleted boolean, reason?}[]` 최대 1,000건. `reason`은 `FALSE_POSITIVE|DUPLICATE|WRONG_CLASS|BAD_BOX|OTHER`(생략 가능, 다른 값은 400 `INVALID_REQUEST`).
+- `SavedReview`: `Review` 필드 + `applied` number(실제 반영 건수).
+
+```json
+PUT /api/datasets/12/camera-frames/1042/label/review
+{"resultKey":"9f2c…","expectedVersion":3,"changes":[{"index":2,"deleted":true,"reason":"FALSE_POSITIVE"},{"index":0,"deleted":false}]}
+200 → {"resultKey":"9f2c…","version":4,"deleted":[{"index":2,"reason":"FALSE_POSITIVE"}],"staleCount":0,"applied":2}
+```
+
+처리 순서(한 transaction): 소유자 확인(404) → `catalog_frame_label` 행 `FOR SHARE` 후 `status=COMPLETED` 확인(아니면 409 `LABEL_NOT_READY`) → 요청 `resultKey`와 현재 md5 비교(409 `RESULT_CHANGED`) → index 범위 `0 ≤ index < labels.length`·중복 검사(400) → `catalog_frame_label_review` `INSERT … ON CONFLICT DO NOTHING` 후 `FOR UPDATE` 잠금 → 이미 같은 상태인 항목은 건너뛴다. 반영할 항목이 있는데 `version ≠ expectedVersion`이면 409 `VERSION_CONFLICT`. 반영할 항목이 없으면 버전을 올리지 않고 현재 상태를 `applied=0`으로 돌려준다. 따라서 응답을 받지 못한 같은 본문의 재전송은 버전이 이미 올라갔어도 200·`applied=0`이다(멱등). 이력의 `created_by`와 `updated_by`는 요청 owner다.
+
+`/label/reviewed`는 저장된 삭제를 뺀 `labels`와, 남은 라벨의 `worldBox`와 같은 `boxes3d` 항목만 담는다. 카메라 뒤라서 `labels`에 없던 `boxes3d` 항목도 빠진다. 나머지 필드는 원본 그대로이며 `review: {resultKey, version, deletedIndices}`를 덧붙인다. 원래 결과는 GET `/{frame}/label`의 `result`다. `result.evaluation`(정밀도·재현율)은 자동 라벨 원본 기준이며 검수 삭제를 반영하지 않는다.
+
 ## 9. Rerun Recording API
 
 상세 계약·버전·exporter 규칙: [Rerun recording 계약](docs/rerun-recording.md). recording 상태는 라벨 job 상태와 별개다.

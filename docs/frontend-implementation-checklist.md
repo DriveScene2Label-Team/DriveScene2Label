@@ -274,3 +274,21 @@ Spring 정적 리소스는 `Cache-Control: no-cache`로 재검증한다. 이미 
   - I1: 깊이 캐시를 이미지 해시와 K 서명으로 무효화함.
   - I2: poses 범위 밖 스캔을 키프레임 후보에서 뺌.
   - 기타: 출력 폴더가 비어 있어야 함, 같은 timestamp 거절, 키프레임 5개 미만 거절, `ingest.json`에서 로컬 경로 제거, dist 길이 검사.
+
+### 카메라 프레임 3D 라벨 검수 (2026-12-03, `codex/catalog-frame-label-review`, 명세 v0.3)
+
+기준: `release-version` `ed6bedf`. 명세 v0.2는 기준을 main으로 적었으나 v0.3에서 release-version으로 바로잡음(내용 동일). 상세는 [label-editing.md](label-editing.md#카메라-프레임-검수-2026-12-03), API는 README_API 8-3.
+
+- [x] 1 DB·API: V25(`catalog_frame_label_review`/`_deletion`/`_review_log`), GET `…/label`에 `review` 추가, PUT `…/label/review`, GET `…/label/reviewed`. 원본 `result`는 수정하지 않음. 명세 5.4의 4(버전 검사)와 AC-09(같은 PUT 재전송은 반영 0건)가 겹치므로, 반영할 항목이 없으면 버전이 달라도 200·`applied=0`으로 처리하고 응답에 `applied`를 추가함.
+- [x] 2 선택 표시: `PredictionOverlay.tsx`(convex hull 클릭 영역, 먼 것→가까운 것 순서, ±4 px 재클릭 순환, 호버, `<title>`, 키보드 Enter/Space). 카메라 SVG role을 `img`→`group`으로 바꿈(img는 자식 버튼을 접근성 트리에서 숨김).
+- [x] 3 삭제·복원·저장: `stores/frameReview.ts`, `ReviewObjectList.tsx`(거리/클래스 정렬, 상태, 삭제·복원, 활성 수 배지, 점수 표시 제거), 툴바 `actions` 자리에 저장 버튼, 토스트 “라벨 변경 N건 저장됨”.
+- [x] 4 되돌리기·다중 선택·이탈 보호: Ctrl+Z/Shift+Z/Y, Shift·Ctrl/⌘+클릭, Ctrl+A, Esc, H, Delete. 이전/다음·슬라이더·썸네일·검색·재생·씬 목록에서 확인창, `beforeunload`. 재생·라벨 생성 중 잠금.
+- [x] 5 평면도 선택: `GroundPlane` 예측 polygon 선택(GT는 `pointer-events:none`).
+- [x] 6 삭제 사유, 검수 결과/원본 JSON 받기, 409 `VERSION_CONFLICT`(최신 불러오기/다시 적용)·`RESULT_CHANGED`, 전체 삭제 확인, `staleCount` 안내, 문서.
+- [x] 검증(2026-12-03, Mac + Docker):
+  - Spring 전체 `bash scripts/docker-test.sh`: 199개 통과·6개 건너뜀·실패 0. `CatalogFrameReviewTests`는 정상 저장·복원·이력, 멱등, 409 세 종류, 400(범위·중복·음수·잘못된 사유·1,001건), 404 소유자, 재생성 stale, reviewed 다운로드, 데이터셋 삭제 CASCADE를 다룸.
+  - 프론트 `npm run typecheck` 통과, `npx vitest run` 23파일 138개 통과(`reviewModel.test.ts`, `stores/frameReview.test.ts`, `CameraFramesPage.test.tsx` 검수 흐름 포함).
+  - Playwright `frame-review.spec.ts`(AC-01·02·04, Chromium 1440×900) 3개 통과. 전체 e2e desktop-1440은 73개 통과·3개 건너뜀(실제 .rrd가 필요한 기존 Rerun 테스트).
+  - 1440×900 스크린샷 확인 후 수정: Shift+클릭 텍스트 선택, 선택 박스 호버 색.
+- [ ] 실제 연동 미검증: 실제 Spring + KITTI/A2D2 업로드 + GPU로 생성한 `catalog_frame_label` 결과에서 검수·저장·새로고침을 확인해야 함. e2e는 Spring DTO 형식을 따른 route mock 기준. 박스 200개 기준 클릭 반응 100 ms, 변경 100건 저장 1초(`ApiTimingFilter`)도 미측정.
+- [ ] 알려진 제한: 브라우저 뒤로가기로 프레임이 바뀌면 저장 안 한 변경이 확인 없이 사라짐(MemoryRouter 테스트와 호환되도록 `useBlocker`를 쓰지 않음). 삭제 사유는 다음 삭제부터 적용되며, 이미 삭제한 박스의 사유는 바꾸지 않음.
