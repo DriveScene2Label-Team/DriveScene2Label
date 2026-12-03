@@ -15,6 +15,7 @@ import { BoxContextMenu, PredictionLayer, useStagePick, useVisibleBoxes } from '
 import { ReviewObjectList } from '@/features/labeling/ReviewObjectList';
 import { ReviewSaveButton, useFrameReviewSession } from '@/features/labeling/useFrameReviewSession';
 import { entryOf, useFrameReview } from '@/stores/frameReview';
+import { World3DPanel } from '@/features/world3d/World3DPanel';
 import '@/styles/datasetCatalog.css';
 
 type Tab = '라벨 생성' | '객체' | '프레임';
@@ -69,6 +70,8 @@ export default function CameraFramesPage() {
   const stage = useStagePick(showPred ? visible : [], session.editable && showPred);
   const review = useFrameReview();
   const activeCount = boxes.filter(b => !entryOf(review, b.index).deleted).length;
+  const planned = showPred ? visible.map(b => ({...b, selected: review.selected.has(b.index), deleted: entryOf(review, b.index).deleted})) : [];
+  const nextFrame = frames.data?.[index - offset + 1];
   function togglePredictions() {
     if (showPred) review.clearSelection();
     stage.closeMenu();
@@ -142,9 +145,11 @@ export default function CameraFramesPage() {
             </svg><figcaption>{name} · {frame.width} × {frame.height}</figcaption>
             {showPred && session.editable && stage.menu && <BoxContextMenu menu={stage.menu} onClose={stage.closeMenu} onShowList={showInList}/>}
           </figure> : <div className="stage-state" role="status">{frames.isPending?'프레임 불러오는 중…':'검색 결과가 없어요'}</div>}
-          {bev && frame && <GroundPlane truth={showGt ? truth.data??[] : []} names={showClass}
-            predicted={showPred ? visible.map(b => ({...b, selected: review.selected.has(b.index), deleted: entryOf(review, b.index).deleted})) : []}
-            onSelect={session.editable ? review.select : undefined}/>}
+          {bev && frame && path && <World3DPanel path={path} nextPath={nextFrame ? base+'/'+nextFrame.id : null} lidar={lidar}
+            truth={showGt ? truth.data ?? [] : []} labels={result?.labels} predictions={planned} imageHeight={result?.height ?? frame.height}
+            names={showClass} onPick={session.editable && showPred ? review.select : undefined} onClear={review.clearSelection}
+            fallback={<GroundPlane truth={showGt ? truth.data??[] : []} names={showClass} predicted={planned}
+              onSelect={session.editable ? review.select : undefined}/>}/>}
         </div>
         {total>1 && <div className="tl-bar"><div className="tl">
           <div className="tl-btns">

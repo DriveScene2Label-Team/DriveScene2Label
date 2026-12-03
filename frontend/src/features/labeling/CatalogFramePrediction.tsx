@@ -5,6 +5,9 @@ import type { ReviewReason } from './reviewModel';
 export interface FrameLabel {
   name: string; score: number; box: [number, number, number, number]; footprint?:[number,number][];
   projectedCorners?: [number,number][];
+  /** Camera-view cuboid corners (x forward, y left, z up; m) in canonical order. Results stored before 2026-12-04 omit it. */
+  corners3d?: number[][];
+  worldBox?: { size?: number[] };
 }
 interface Prediction {
   width: number; height: number; labels: FrameLabel[]; elapsedSeconds: number;

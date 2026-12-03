@@ -18,8 +18,22 @@ from services.vespa_service import VespaError
 log = logging.getLogger("uvicorn.error").getChild("catalog_scene")
 
 
+def camera_corners(box, scan_world):
+    """8 corners of a WORLD box in the camera-view frame (x forward, y left, z up; metres).
+
+    Corner i has box-local signs (x, y, z) = bits (4, 2, 1) of i, so 0, 2, 6, 4 is the bottom ring and
+    i + 1 is the corner above i. The 3D frame viewer draws `corners3d` with this order.
+    """
+    from ingest.model import rotation_matrix
+    import numpy as np
+    signs=np.array([[x,y,z] for x in (-1,1) for y in (-1,1) for z in (-1,1)])
+    w,l,h=box["size"]
+    corners=(signs*np.array([l,w,h])/2) @ rotation_matrix(box["rotation"]).T + box["translation"]
+    return corners @ scan_world[:3,:3].T+scan_world[:3,3]
+
+
 def native_scene(service, root, image, request):
-    from ingest.model import pose_matrix, rotation_matrix
+    from ingest.model import pose_matrix
     from services.catalog_frame_metrics import box_metrics
     import numpy as np
 
@@ -102,17 +116,15 @@ def native_scene(service, root, image, request):
     labels=[]
     if sample:
         scan_world=np.linalg.inv(np.array(sample["worldFromScan"]))
-        signs=np.array([[x,y,z] for x in (-1,1) for y in (-1,1) for z in (-1,1)])
         for b in sample["boxes"]:
-            w,l,h=b["size"]
-            corners=(signs*np.array([l,w,h])/2) @ rotation_matrix(b["rotation"]).T + b["translation"]
-            corners=corners @ scan_world[:3,:3].T+scan_world[:3,3]
+            corners=camera_corners(b, scan_world)
             if min(corners[:,0])<=0.05:
                 continue
             rect=project(corners)
             if rect:
                 labels.append(dict(name=b["detection_name"],score=b["detection_score"],box=rect,worldBox=b,
-                                   projectedCorners=project(corners, vertices=True),footprint=corners[[0,2,6,4],:2].tolist()))
+                                   projectedCorners=project(corners, vertices=True),footprint=corners[[0,2,6,4],:2].tolist(),
+                                   corners3d=corners.round(4).tolist()))
     response=dict(width=width,height=height,labels=labels,useLidar=physical,frameId=request.frame_id,
                   boxes3d=sample["boxes"] if sample else [],geometryVersion=2,depthSource="LiDAR" if physical else "UniDepth V2",
                   coordinateFrame="scene" if physical else "camera-local",velocityMeasured=False,

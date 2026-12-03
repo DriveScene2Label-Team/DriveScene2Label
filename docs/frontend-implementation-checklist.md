@@ -300,3 +300,22 @@ Spring 정적 리소스는 `Cache-Control: no-cache`로 재검증한다. 이미 
 - [x] 예측 숨김 시 선택·우클릭 메뉴 해제, 이미지 히트 테스트 차단. 예측을 다시 켜면 가까운 박스부터 선택.
 - [x] 수정 전 회귀 테스트 실패 확인 후 Windows / Node 24.22.3에서 프론트 전체 24파일 141개 통과, TypeScript 포함 프로덕션 빌드 통과, Chromium 1440×900 `frame-review.spec.ts` 5개 통과. 새 저장 테스트는 지연 응답·실패 복구·다른 프레임으로 이동한 뒤 도착한 응답을 포함.
 - [x] GitHub Actions의 기존 브라우저 테스트 목록에 `frame-review.spec.ts` 추가. 브라우저 검수 테스트는 API route mock이며 실제 GPU 연동 검증과는 구분함.
+
+### 네이티브 프레임 3D 장면 (2026-12-04, `codex/native-3d-world`)
+
+요청(카톡, 2026-12-03): “nuScenes 말고 다른 데이터의 3D 월드가 2D로 되어 있으니 보완”. 기준 `release-version` `ee2bdb1`. 요청자 확인 전 해석: `CameraFramesPage` ‘카메라 + 3D’의 SVG 평면도(`GroundPlane`, 바닥면 x·y만)를 실제 3D 장면으로 바꾼다. nuScenes 씬(Rerun)은 범위 밖. 계약은 README_API 8-4.
+
+- [x] 3D 장면 `features/world3d/FrameWorld3D.tsx`(three.js 0.187.0, 지연 로드): LiDAR 점군(높이 색), GT(초록)·예측(파랑)·선택(흰색)·삭제(회색) cuboid, 클래스 이름, 카메라 위치와 시야, 도로 높이 격자. 드래그 회전·오른쪽 드래그 이동·휠 확대, 시점 ‘기본/위에서/카메라 시점’. 화면이 바뀔 때만 그리고, 해제 시 geometry·material·WebGL context를 정리한다.
+- [x] Rerun 대신 three.js를 쓴 근거: 네이티브 프레임에는 `.rrd` 생성 경로가 없고, 박스 클릭을 기존 검수 상태(Zustand `frameReview`)에 그대로 연결해야 해서 브라우저 렌더러가 단순하다.
+- [x] 검수 연결: 3D 박스 클릭·Shift/Ctrl/⌘+클릭·같은 자리 재클릭 순환이 카메라 이미지와 같은 선택이다. Delete·H·저장·이탈 보호는 기존 단축키와 저장 흐름을 그대로 쓴다. 빈 곳 클릭은 선택 해제, 드래그는 선택을 바꾸지 않는다. GT 박스는 선택 대상이 아니다.
+- [x] 데이터: A2D2 NPZ 파서(`npz.ts`, 새 의존성 없음), A2D2 `3d_points` 정규화와 KITTI 3D 필드 변환(`geometry.ts`, `useNativeGroundTruth`). 카메라 전용 데이터의 평면도에도 이제 KITTI GT footprint가 보인다. LiDAR 조회는 TanStack Query(취소, 다음 프레임 미리 받기, 30초 후 해제)를 쓰고 localStorage에는 저장하지 않는다.
+- [x] AI 서버: `catalog_scene.camera_corners` 분리, 예측 라벨에 `corners3d` 추가(기존 필드 유지). 이전 결과는 투영으로 높이를 복원하고 화면에 ‘추정’이라고 알린다.
+- [x] WebGL이 없는 환경(jsdom, WebGL 꺼진 브라우저)은 기존 2D 평면도를 그대로 보여 준다.
+- [x] 모바일 ≤760px ‘카메라 + 3D’ grid의 열 너비가 0이 되어 사진과 평면도가 보이지 않던 기존 문제를 `grid-template-columns:minmax(0,1fr)`로 고침(375×812 스크린샷으로 확인).
+- [x] 검증(2026-12-04, Mac):
+  - AI `tests/test_catalog_frame.py` 5개 통과(꼭짓점 순서·카메라 좌표 변환 테스트 추가, 임시 venv에 numpy·pydantic·boto3·fastapi 설치).
+  - 프론트 `npm run typecheck` 통과, `npx vitest run` 26파일 153개 통과(`npz.test.ts`: numpy 2.5.5로 만든 stored·deflate·Fortran 순서 NPZ. `geometry.test.ts`: 정규 순서, A2D2 순서 정규화, KITTI 변환·P2 이동, `corners3d` 사용, 이전 결과 복원 오차 < 0.005 m(왜곡 없는 핀홀), 바닥 높이).
+  - Playwright `world3d.spec.ts` Chromium 1440×900 3개 통과: 점군·GT·예측 수, 추정 안내, 클래스 이름·GT 토글, 시점 전환, 3D 클릭 선택이 카메라 이미지 선택과 같은지, Shift 추가, Delete 2건, 드래그 후 선택 유지, 빈 곳 해제, KITTI형 박스만 표시. 전체 e2e(6개 화면 프로젝트, @layout·@a11y 포함) 100개 통과·3개 건너뜀(실제 .rrd가 필요한 기존 Rerun 테스트).
+  - 스크린샷 확인 1440×900·768×1024·375×812, 시점 3종. 사진과 3D의 좌우 방향이 일치함을 확인.
+- [ ] 실제 연동 미검증: 실제 A2D2 NPZ(이 Mac에 없음, 대용량 다운로드 안 함), 실제 Spring·GPU 결과의 `corners3d`, 서울 카메라 업로드(UniDepth) 결과의 3D 위치, 실제 점군 30만 개의 렌더링·디코딩 시간은 확인하지 못함. e2e는 Spring 응답 형식을 따른 route mock과 합성 점군 기준이다.
+- [ ] 알려진 제한: 이전 결과의 높이 복원은 렌즈 왜곡·카메라 기울기를 무시한다. 점 색은 높이 기준이며 반사도는 쓰지 않는다. 3D 장면 박스는 키보드로 고를 수 없고, ‘객체’ 탭 목록이 키보드·스크린리더 경로다. 카메라 카탈로그 작업 공간(`/camera-datasets/kitti`)의 ‘위에서 본 3D 박스’는 바꾸지 않았다.
