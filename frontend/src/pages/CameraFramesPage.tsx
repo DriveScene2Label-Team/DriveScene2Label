@@ -66,9 +66,14 @@ export default function CameraFramesPage() {
   const boxes = useMemo(() => toReviewBoxes(result?.labels), [result]);
   const session = useFrameReviewSession({path, frameId: frame?.id ?? null, state: job.state, boxes, busy: job.busy, playing});
   const visible = useVisibleBoxes(boxes);
-  const stage = useStagePick(visible, session.editable);
+  const stage = useStagePick(showPred ? visible : [], session.editable && showPred);
   const review = useFrameReview();
   const activeCount = boxes.filter(b => !entryOf(review, b.index).deleted).length;
+  function togglePredictions() {
+    if (showPred) review.clearSelection();
+    stage.closeMenu();
+    setShowPred(!showPred);
+  }
   function go(next: number) {
     session.guard(() => {
       setPlaying(false);
@@ -117,7 +122,7 @@ export default function CameraFramesPage() {
       <section className="stage" aria-label="센서 화면">
         <div className="hud">
           {(frame?.hasMask || frame?.hasBoxes) && <button className="hud-tog" aria-pressed={showGt} onClick={()=>setShowGt(!showGt)}>GT</button>}
-          <button className="hud-tog" aria-pressed={showPred} onClick={()=>setShowPred(!showPred)}>예측</button>
+          <button className="hud-tog" aria-pressed={showPred} onClick={togglePredictions}>예측</button>
           <button className="hud-tog" aria-pressed={showClass} onClick={()=>setShowClass(!showClass)}>클래스 이름</button>
           {session.reviewable && <button className="hud-tog" aria-pressed={review.hideDeleted} title="삭제한 박스 숨기기 (H)"
             onClick={review.toggleHideDeleted}>삭제 숨기기</button>}
@@ -135,7 +140,7 @@ export default function CameraFramesPage() {
               </g>)}
               {showPred && <PredictionLayer boxes={visible} showClass={showClass} fontSize={Math.max(15,frame.width / 70)} editable={session.editable}/>}
             </svg><figcaption>{name} · {frame.width} × {frame.height}</figcaption>
-            {stage.menu && <BoxContextMenu menu={stage.menu} onClose={stage.closeMenu} onShowList={showInList}/>}
+            {showPred && session.editable && stage.menu && <BoxContextMenu menu={stage.menu} onClose={stage.closeMenu} onShowList={showInList}/>}
           </figure> : <div className="stage-state" role="status">{frames.isPending?'프레임 불러오는 중…':'검색 결과가 없어요'}</div>}
           {bev && frame && <GroundPlane truth={showGt ? truth.data??[] : []} names={showClass}
             predicted={showPred ? visible.map(b => ({...b, selected: review.selected.has(b.index), deleted: entryOf(review, b.index).deleted})) : []}

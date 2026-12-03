@@ -106,7 +106,7 @@ jobs:
         working-directory: frontend
         run: |
           npx playwright install --with-deps chromium
-          npm run test:e2e -- labels.spec.ts revisions.spec.ts recording-context.spec.ts --project=desktop-1440
+          npm run test:e2e -- labels.spec.ts revisions.spec.ts recording-context.spec.ts frame-review.spec.ts --project=desktop-1440
       - name: AI upload contracts without GPU
         env:
           DS2L_TEST_REDIS_URL: redis://localhost:6379/0
