@@ -41,14 +41,15 @@ export function useCatalogPrediction(path: string | null, scenePath: string | nu
 }
 
 /** PUT …/label/review. On success every cached state of this frame (the key carries scene progress) gets the new review. */
-export function useSaveReview(path: string | null) {
+export function useSaveReview() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (body: {resultKey: string; expectedVersion: number; changes: ReviewChangeDto[]}) =>
+    mutationFn: async ({path, body}: {path: string; body: {resultKey: string; expectedVersion: number; changes: ReviewChangeDto[]}}) =>
       (await requestJson<SavedReviewDto>(path + '/label/review', {method: 'PUT', body})).data,
-    onSuccess: saved => {
+    onSuccess: (saved, {path}) => {
       const {applied: _applied, ...review} = saved;
-      client.setQueriesData<State>({queryKey: ['catalog-frame-label', path]}, old => old ? {...old, review} : old);
+      client.setQueriesData<State>({queryKey: ['catalog-frame-label', path]}, old =>
+        old?.review && old.review.resultKey === review.resultKey && old.review.version <= review.version ? {...old, review} : old);
     },
   });
 }

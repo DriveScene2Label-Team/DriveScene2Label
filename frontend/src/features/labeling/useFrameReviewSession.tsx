@@ -15,16 +15,17 @@ export function useFrameReviewSession({ path, frameId, state, boxes, busy, playi
   path: string | null; frameId: number | null; state: State | undefined; boxes: readonly ReviewBox[]; busy: boolean; playing: boolean;
 }) {
   const client = useQueryClient();
-  const save = useSaveReview(path);
+  const save = useSaveReview();
   const dirty = useFrameReview(s => s.pending.size);
   const [prompt, setPrompt] = useState<ReviewPrompt | null>(null);
   const review = state?.review ?? null;
   const reviewable = !!review && state?.status === 'COMPLETED' && boxes.length > 0;
-  const editable = reviewable && !busy && !playing;
+  const editable = reviewable && !busy && !playing && !save.isPending;
   const lockReason = !state?.result ? null
     : busy ? '라벨을 생성하는 동안에는 검수할 수 없어요. 생성이 끝나면 다시 검수할 수 있어요.'
       : playing ? '재생 중에는 검수할 수 없어요. 일시정지하면 다시 검수할 수 있어요.'
-        : state.review === undefined ? '이 서버는 라벨 검수 저장을 지원하지 않아요.' : null;
+        : save.isPending ? '저장 중에는 검수할 수 없어요. 저장이 끝나면 다시 편집할 수 있어요.'
+          : state.review === undefined ? '이 서버는 라벨 검수 저장을 지원하지 않아요.' : null;
 
   useEffect(() => {
     const store = useFrameReview.getState();
@@ -52,17 +53,24 @@ export function useFrameReviewSession({ path, frameId, state, boxes, busy, playi
 
   function submit(then?: () => void, confirmedEmpty = false) {
     const store = useFrameReview.getState();
-    if (!path || !store.resultKey || !store.pending.size || save.isPending) return;
+    if (!path || !store.resultKey || !store.pending.size || save.isPending ||
+        store.frameId !== frameId || store.resultKey !== review?.resultKey) return;
     if (!confirmedEmpty && boxes.every(b => isDeleted(store, b.index))) { setPrompt({ kind: 'empty', then }); return; }
     const count = store.pending.size;
-    save.mutate({ resultKey: store.resultKey, expectedVersion: store.baseVersion, changes: reviewChanges(store) }, {
+    const isCurrent = () => {
+      const current = useFrameReview.getState();
+      return current.frameId === store.frameId && current.resultKey === store.resultKey;
+    };
+    save.mutate({ path, body: { resultKey: store.resultKey, expectedVersion: store.baseVersion, changes: reviewChanges(store) } }, {
       onSuccess: saved => {
+        if (!isCurrent()) return;
         useFrameReview.getState().markSaved(saved);
         setPrompt(null);
         toast(`라벨 변경 ${count}건 저장됨`, 'ok');
         then?.();
       },
       onError: error => {
+        if (!isCurrent()) return;
         if (isApiError(error) && error.code === 'VERSION_CONFLICT') { setPrompt({ kind: 'conflict' }); return; }
         setPrompt(null);
         if (isApiError(error) && error.code === 'RESULT_CHANGED') {
@@ -115,6 +123,7 @@ export function useFrameReviewSession({ path, frameId, state, boxes, busy, playi
 
   /** Runs `leave` now, or after the user saves/discards unsaved changes (FR-12). */
   function guard(leave: () => void) {
+    if (save.isPending) { toast('저장이 끝난 뒤 이동해 주세요.', 'info'); return; }
     if (useFrameReview.getState().pending.size) setPrompt({ kind: 'leave', then: leave });
     else leave();
   }
@@ -148,7 +157,7 @@ export function useFrameReviewSession({ path, frameId, state, boxes, busy, playi
   const dialog = prompt && <ReviewDialog prompt={prompt} dirty={dirty} saving={save.isPending} onClose={() => setPrompt(null)}
     onSaveAndLeave={() => { if (prompt.kind === 'leave') submit(prompt.then); }}
     onDiscardAndLeave={() => {
-      if (prompt.kind !== 'leave') return;
+      if (save.isPending || prompt.kind !== 'leave') return;
       useFrameReview.getState().load(frameId, review);
       setPrompt(null);
       prompt.then();

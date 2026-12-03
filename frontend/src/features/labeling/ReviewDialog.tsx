@@ -14,8 +14,8 @@ export function ReviewDialog({ prompt, dirty, saving, onClose, onSaveAndLeave, o
     title: `저장하지 않은 변경 ${dirty}건이 있어요`,
     body: '이 프레임을 떠나기 전에 검수 변경을 저장할까요? 저장하지 않으면 변경이 사라져요.',
     actions: <>
-      <button type="button" className="btn" id="review-dlg-cancel" onClick={onClose}>취소</button>
-      <button type="button" className="btn" onClick={onDiscardAndLeave}>저장 안 함</button>
+      <button type="button" className="btn" id="review-dlg-cancel" disabled={saving} onClick={onClose}>취소</button>
+      <button type="button" className="btn" disabled={saving} onClick={onDiscardAndLeave}>저장 안 함</button>
       <button type="button" className="btn primary" disabled={saving} onClick={onSaveAndLeave}>{saving ? '저장 중…' : '저장'}</button>
     </>,
   } : prompt.kind === 'conflict' ? {
@@ -34,7 +34,7 @@ export function ReviewDialog({ prompt, dirty, saving, onClose, onSaveAndLeave, o
       <button type="button" className="btn danger" disabled={saving} onClick={onConfirmEmpty}>저장</button>
     </>,
   };
-  return <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+  return <Dialog open onOpenChange={open => { if (!open && !saving) onClose(); }}>
     <DialogContent className="alert review-dialog" role="alertdialog" aria-describedby="review-dlg-d"
       onOpenAutoFocus={e => { e.preventDefault(); document.getElementById('review-dlg-cancel')?.focus(); }}>
       <DialogTitle className="alert-title">{content.title}</DialogTitle>

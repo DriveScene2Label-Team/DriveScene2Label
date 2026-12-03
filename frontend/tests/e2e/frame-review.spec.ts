@@ -16,7 +16,7 @@ const RESULT = { width: 640, height: 480, elapsedSeconds: 2.1, geometryVersion: 
   labels: [cuboid('car', [100, 100, 400, 400], 21.4), cuboid('bicycle', [200, 200, 300, 300], 9.8), cuboid('pedestrian', [460, 150, 540, 350], 7.2)] };
 const IMAGE = '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"><rect width="640" height="480" fill="#4b5563"/></svg>';
 
-async function mockReviewApi(page: Page) {
+async function mockReviewApi(page: Page, beforeSave?: () => Promise<void>) {
   const server = { version: 0, deleted: new Map<number, string | null>(), puts: [] as unknown[] };
   const review = () => ({ resultKey: 'r1', version: server.version, staleCount: 0,
     deleted: [...server.deleted].sort(([a], [b]) => a - b).map(([index, reason]) => ({ index, reason })) });
@@ -32,6 +32,7 @@ async function mockReviewApi(page: Page) {
     if (frame?.[2] === 'label/review' && route.request().method() === 'PUT') {
       const body = route.request().postDataJSON() as { expectedVersion: number; changes: Array<{ index: number; deleted: boolean; reason?: string }> };
       server.puts.push(body);
+      await beforeSave?.();
       if (body.expectedVersion !== server.version) return json({ code: 'VERSION_CONFLICT', message: '다른 곳에서 먼저 저장했어요.' }, 409);
       for (const c of body.changes) if (c.deleted) server.deleted.set(c.index, c.reason ?? null); else server.deleted.delete(c.index);
       server.version += 1;
@@ -113,4 +114,70 @@ test('AC-04 저장하지 않고 다음 프레임·재생을 누르면 확인창�
   await dialog.getByRole('button', { name: '저장 안 함' }).click();
   await expect(page).toHaveURL(/frame=2/);
   await expect(page.getByText(/저장 안 됨/)).toHaveCount(0);
+});
+
+test('저장 응답을 기다리는 동안 추가 편집과 프레임 이동을 막고 저장 후 다시 편집할 수 있다', async ({ page }) => {
+  let finishSave!: () => void;
+  const response = new Promise<void>(resolve => { finishSave = resolve; });
+  const server = await mockReviewApi(page, () => response);
+  await page.goto(`/datasets/${DATASET.id}/frames?frame=1`);
+  await expect(box(page, 'pedestrian')).toBeVisible();
+  await clickImage(page, 500, 250);
+  await page.keyboard.press('Delete');
+  await clickImage(page, 250, 250);
+  await page.getByRole('button', { name: /^객체/ }).click();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect.poll(() => server.puts.length).toBe(1);
+  try {
+    await expect(page.getByRole('button', { name: 'bicycle 9.8 m 삭제' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'pedestrian 7.2 m 복원' })).toBeDisabled();
+    await expect(box(page, 'bicycle')).toHaveAttribute('aria-disabled', 'true');
+    await page.keyboard.press('Delete');
+    await page.keyboard.press('Control+z');
+    await clickImage(page, 250, 250, { button: 'right' });
+    await expect(page.getByRole('menu', { name: '예측 박스 메뉴' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: '다음 프레임' }).click();
+    await expect(page).toHaveURL(/frame=1/);
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(page.getByText('저장 안 됨 1건')).toBeVisible();
+  } finally {
+    finishSave();
+  }
+  await expect(page.getByText('라벨 변경 1건 저장됨')).toBeVisible();
+  expect([...server.deleted.keys()]).toEqual([2]);
+  await expect(page.getByRole('button', { name: 'bicycle 9.8 m 삭제' })).toBeEnabled();
+  await page.getByRole('button', { name: 'bicycle 9.8 m 삭제' }).click();
+  await expect(page.getByText('저장 안 됨 1건')).toBeVisible();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect.poll(() => server.puts.length).toBe(2);
+  await page.reload();
+  await expect(box(page, 'bicycle')).toHaveAttribute('aria-label', /삭제됨/);
+  await expect(box(page, 'pedestrian')).toHaveAttribute('aria-label', /삭제됨/);
+});
+
+test('예측을 숨기면 선택과 메뉴가 사라지고 보이지 않는 박스는 클릭하거나 삭제할 수 없다', async ({ page }) => {
+  const server = await mockReviewApi(page);
+  await page.goto(`/datasets/${DATASET.id}/frames?frame=1`);
+  await expect(box(page, 'bicycle')).toBeVisible();
+  await clickImage(page, 250, 250, { button: 'right' });
+  await expect(page.getByRole('menu', { name: '예측 박스 메뉴' })).toBeVisible();
+  await page.getByRole('button', { name: '예측', exact: true }).click();
+  await expect(page.locator('.pred-box')).toHaveCount(0);
+  await expect(page.getByRole('menu', { name: '예측 박스 메뉴' })).toHaveCount(0);
+  await page.keyboard.press('Delete');
+  await expect(page.getByText(/저장 안 됨/)).toHaveCount(0);
+  await clickImage(page, 250, 250);
+  await page.keyboard.press('Delete');
+  await expect(page.getByText(/저장 안 됨/)).toHaveCount(0);
+  await clickImage(page, 250, 250, { button: 'right' });
+  await expect(page.getByRole('menu', { name: '예측 박스 메뉴' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByText(/저장 안 됨/)).toHaveCount(0);
+  expect(server.puts).toEqual([]);
+  await page.getByRole('button', { name: '예측', exact: true }).click();
+  await expect(page.locator('.pred-box.is-selected')).toHaveCount(0);
+  await expect(page.locator('.pred-box.is-deleted')).toHaveCount(0);
+  await clickImage(page, 250, 250);
+  await expect(box(page, 'bicycle')).toHaveAttribute('aria-pressed', 'true');
 });
