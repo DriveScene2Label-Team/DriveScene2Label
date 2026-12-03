@@ -23,15 +23,30 @@ export function useNativeGroundTruth(path: string|null, enabled: boolean, lidar:
     }});
 }
 
-export function GroundPlane({truth,predicted,names}: {truth: NativeBox[]; predicted: NativeBox[]; names:boolean}) {
-  return <svg viewBox="-40 -90 80 100" className="native-bev" aria-label="전방 카메라 좌표 기준 3D 박스 평면도" role="img">
+/** A predicted footprint on the plan view; `index` is the original label index used by the review (FR-05). */
+export interface PlanBox extends NativeBox { index: number; selected?: boolean; deleted?: boolean }
+
+const points = (footprint: [number, number][]) => footprint.map(v=>[-v[1],-v[0]].join(',')).join(' ');
+
+export function GroundPlane({truth,predicted,names,onSelect}: {
+  truth: NativeBox[]; predicted: PlanBox[]; names:boolean; onSelect?: (index: number, additive: boolean) => void;
+}) {
+  return <svg viewBox="-40 -90 80 100" className="native-bev" aria-label="전방 카메라 좌표 기준 3D 박스 평면도" role="group">
     {Array.from({length:11},(_,i)=><line key={i} x1="-40" x2="40" y1={10-i*10} y2={10-i*10} stroke="#354957" strokeWidth=".15"/>)}
     <line x1="0" x2="0" y1="-90" y2="10" stroke="#536777" strokeWidth=".15"/>
     <circle r="0.8" fill="white"/><text x="1" y="3" fontSize="2.3" fill="white">카메라 · 10 m 간격</text>
-    {[{boxes:truth,color:'#53e2a5'},{boxes:predicted,color:'#68adff'}].map(({boxes,color})=>
-      boxes.map((b,i)=>b.footprint?.[0] ? <g key={color+i}>
-        <polygon points={b.footprint.map(v=>[-v[1],-v[0]].join(',')).join(' ')} fill={color} fillOpacity=".14" stroke={color} strokeWidth=".25"/>
-        {names && <text x={-b.footprint[0][1]} y={-b.footprint[0][0]} fontSize="1.7" fill={color}>{b.name}</text>}
-      </g>:null))}
+    {truth.map((b,i)=>b.footprint?.[0] ? <g key={'gt'+i} className="bev-gt">
+      <polygon points={points(b.footprint)} fill="#53e2a5" fillOpacity=".14" stroke="#53e2a5" strokeWidth=".25"/>
+      {names && <text x={-b.footprint[0][1]} y={-b.footprint[0][0]} fontSize="1.7" fill="#53e2a5">{b.name}</text>}
+    </g>:null)}
+    {predicted.map(b=>b.footprint?.[0] ? <g key={'pred'+b.index}
+      className={'bev-pred'+(b.selected?' is-selected':'')+(b.deleted?' is-deleted':'')}
+      {...(onSelect ? {role:'button', tabIndex:0, 'aria-pressed':!!b.selected,
+        'aria-label':`평면도 예측 ${b.name}${b.deleted?' · 삭제됨':''}`,
+        onClick:(e: React.MouseEvent)=>{e.stopPropagation(); onSelect(b.index,e.shiftKey||e.ctrlKey||e.metaKey);},
+        onKeyDown:(e: React.KeyboardEvent)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault(); onSelect(b.index,e.shiftKey);}}} : {})}>
+      <polygon points={points(b.footprint)}/>
+      {names && <text x={-b.footprint[0][1]} y={-b.footprint[0][0]} fontSize="1.7">{b.name}</text>}
+    </g>:null)}
   </svg>;
 }

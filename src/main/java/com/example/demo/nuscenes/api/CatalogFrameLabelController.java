@@ -35,6 +35,22 @@ public class CatalogFrameLabelController {
     @GetMapping("/{frame}/label") public CatalogFrameLabels.State state(@PathVariable long dataset, @PathVariable long frame,HttpServletRequest request) {
         return labels.state(dataset,frame,accounts.owner(request));
     }
+    /** Saves pending label deletions/restorations of one frame (the original result stays untouched). */
+    @PutMapping("/{frame}/label/review")
+    public CatalogFrameLabels.SavedReview review(@PathVariable long dataset, @PathVariable long frame,
+            @jakarta.validation.Valid @RequestBody CatalogFrameLabels.ReviewRequest body, HttpServletRequest request) {
+        return labels.review(dataset,frame,accounts.owner(request),body);
+    }
+    /** Download of the stored result with the saved deletions applied. */
+    @GetMapping("/{frame}/label/reviewed")
+    public org.springframework.http.ResponseEntity<tools.jackson.databind.JsonNode> reviewed(@PathVariable long dataset,
+            @PathVariable long frame, HttpServletRequest request) {
+        var body = labels.reviewed(dataset,frame,accounts.owner(request));
+        return org.springframework.http.ResponseEntity.ok()
+            .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                "attachment; filename=\"frame-"+frame+"-reviewed-v"+body.path("review").path("version").asInt()+".json\"")
+            .body(body);
+    }
     @PostMapping("/{frame}/label") @ResponseStatus(HttpStatus.ACCEPTED)
     public CatalogFrameLabels.State enqueue(@PathVariable long dataset, @PathVariable long frame,HttpServletRequest request) {
         if(!enabled) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"라벨링 워커가 꺼져 있습니다.");

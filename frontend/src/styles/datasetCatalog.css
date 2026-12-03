@@ -142,3 +142,56 @@
   .native-bev { width:100%; height:100%; }
 }
 .native-scene-input p { margin: 7px 0; color: var(--label-2); font-size: 14px; line-height: 1.55; }
+
+/* ---------- 카메라 프레임 라벨 검수 (명세 v0.3) ---------- */
+.native-image svg.is-reviewing { cursor: default; -webkit-user-select: none; user-select: none; }
+.pred-box { outline: none; }
+.pred-hit { fill: transparent; stroke: none; pointer-events: none; }
+.is-reviewing .pred-hit { pointer-events: all; cursor: pointer; }
+.pred-edges { fill: none; stroke: #49a2ff; stroke-width: 2; }
+.pred-box text { fill: #fff; stroke: #101a2c; stroke-width: 3px; paint-order: stroke; font-weight: 600; pointer-events: none; }
+.is-reviewing .pred-box:hover .pred-edges, .pred-box:focus-visible .pred-edges { stroke: #a8d1ff; stroke-width: 2.6; }
+.pred-box.is-selected .pred-edges, .is-reviewing .pred-box.is-selected:hover .pred-edges { stroke: #fff; stroke-width: 3.5; }
+.pred-box.is-selected .pred-hit { fill: rgba(73, 162, 255, .24); }
+.pred-box:focus-visible .pred-hit { fill: rgba(255, 255, 255, .12); }
+.pred-box.is-deleted { opacity: .75; }
+.pred-box.is-deleted .pred-edges { stroke: #ff5c69; stroke-dasharray: 6 4; }
+.is-reviewing .pred-box.is-deleted:hover .pred-edges { stroke: #ff8a94; }
+.pred-box.is-deleted text { fill: #ffb3ba; }
+.pred-box.is-deleted.is-selected .pred-edges, .is-reviewing .pred-box.is-deleted.is-selected:hover .pred-edges { stroke: #ffd0d4; stroke-width: 3; }
+.review-menu { right: auto; top: auto; min-width: 200px; transform-origin: top left; }
+
+.review-save { display: flex; align-items: center; gap: 8px; margin-right: 6px; }
+.review-dirty { padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--orange) 14%, transparent); color: var(--orange); font-size: 13px; font-weight: 650; white-space: nowrap; }
+.review-save .btn { white-space: nowrap; }
+
+.review-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.review-head .popup { width: auto; }
+.review-reason { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; color: var(--label-2); font-size: 13.5px; }
+.review-reason .popup { flex: 1 1 auto; }
+.review-rows { list-style: none; margin: 6px -8px 0; padding: 0; max-height: min(52vh, 520px); overflow-y: auto; }
+.review-row { display: flex; align-items: center; gap: 6px; padding: 2px 8px 2px 2px; border-radius: var(--r-md); }
+.review-row:hover { background: var(--fill-1); }
+.review-row.is-sel { background: var(--accent-weak); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.review-row.is-deleted { background: var(--red-weak); }
+.review-row.is-deleted .c-cls { color: var(--red-text); text-decoration: line-through; }
+.review-row-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border: 0; border-radius: var(--r-md); background: none; color: var(--label); text-align: left; cursor: pointer; }
+.review-row-main:disabled { cursor: default; }
+.review-row-main:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring); }
+.review-row .c-cls { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.review-row .c-sub { color: var(--label-3); font-size: 12.5px; }
+.btn.danger-text { background: transparent; color: var(--red-text); }
+.btn.danger-text:hover:not(:disabled) { background: var(--red-weak); }
+.review-foot { padding: 12px 4px 4px; border-top: 1px solid var(--sep); margin-top: 8px; }
+.review-hint { margin-top: 6px; color: var(--label-3); font-size: 12.5px; line-height: 1.5; }
+.review-downloads { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 14px; }
+.review-dialog .alert-btns:has(> :nth-child(3)) { grid-template-columns: repeat(3, 1fr); }
+
+.bev-gt { pointer-events: none; }
+.bev-pred polygon { fill: #68adff; fill-opacity: .14; stroke: #68adff; stroke-width: .25; }
+.bev-pred text { fill: #68adff; pointer-events: none; }
+.bev-pred[role="button"] { cursor: pointer; outline: none; }
+.bev-pred[role="button"]:hover polygon, .bev-pred:focus-visible polygon { stroke: #a8d1ff; stroke-width: .4; }
+.bev-pred.is-selected polygon { fill: #fff; fill-opacity: .25; stroke: #fff; stroke-width: .55; }
+.bev-pred.is-deleted polygon { fill: #ff5c69; fill-opacity: .08; stroke: #ff5c69; stroke-dasharray: .8 .5; }
+.bev-pred.is-deleted text { fill: #ff8a94; }

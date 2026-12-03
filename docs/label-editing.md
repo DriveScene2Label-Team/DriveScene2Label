@@ -98,3 +98,19 @@ Flyway V7을 적용한다. 기존 migration은 변경하지 않았다. 배포 �
 Spring Data JDBC도 @Version과 트랜잭션을 지원한다. 동시 수정 제어 자체가 JPA만 가능한 기능은 아니다. 단순 aggregate 중심 모델이라면 JDBC가 더 단순한 선택일 수 있다. [Spring JDBC persistence](https://docs.spring.io/spring-data/relational/reference/jdbc/entity-persistence.html), [JPA locking](https://jakarta.ee/learn/docs/jakartaee-tutorial/current/persist/persistence-locking/persistence-locking.html).
 
 일반 catalog repository 5개와 새 라벨 저장을 JPA로 바꿨다. pgvector 검색, metadata batch import, FOR UPDATE SKIP LOCKED 작업 선점은 기존 명시적 SQL/JdbcClient를 유지했다. open-in-view=false, ddl-auto=validate이며 schema 변경은 Flyway가 맡는다. 문서 목록·버전 목록은 payload를 읽지 않는 DTO projection을 사용한다.
+
+## 카메라 프레임 검수 (2026-12-03)
+
+카메라 카탈로그 프레임(`/datasets/{id}/frames`, `CameraFramesPage`)에서 자동 생성된 3D 예측 박스를 골라 삭제·복원하고 한 번에 저장한다. 기준 명세는 `DriveScene2Label_3D라벨검수_명세서` v0.3(기준 브랜치 `release-version` `ed6bedf`). API·처리 순서는 [README_API 8-3](../README_API.md#8-3-카메라-프레임-라벨-검수-api-2026-12-03-v25)에 있다.
+
+- **원본 보존**: `catalog_frame_label.result`와 AI 산출물은 바꾸지 않는다. 삭제는 V25의 `catalog_frame_label_deletion`, 이력은 `catalog_frame_label_review_log`에 남는다. 이번 범위는 삭제·복원만이다. 박스 이동·크기·추가·클래스 변경은 후속 작업이다.
+- **선택**: 박스마다 투영 꼭짓점 8개의 convex hull이 클릭 영역이다(`reviewModel.ts`). 가까운 박스(footprint 전방 최솟값)를 위에 그리고, 첫 클릭은 가까운 박스를 고른다. 같은 자리(±4 px) 재클릭은 뒤 박스로 넘어간다. Shift·Ctrl/⌘+클릭은 추가·제외, Ctrl+A는 활성 박스 전체, Esc는 해제다. ‘카메라 + 3D’ 평면도의 예측 polygon과 ‘객체’ 탭 행도 같은 선택을 공유한다. GT는 선택 대상이 아니다.
+- **삭제·복원**: Delete/Backspace, ‘객체’ 탭 버튼, 우클릭 메뉴로 지운다. 선택이 모두 삭제된 박스이면 Delete가 복원한다. 삭제 사유는 ‘객체’ 탭에서 고른다(기본 오탐지). 삭제 박스는 빨간 점선이고 ‘삭제 숨기기’(H)로 감출 수 있다. Ctrl+Z / Ctrl+Shift+Z(Ctrl+Y)는 동작 단위이며, 여러 박스를 한 번에 지운 동작은 한 번에 되돌린다. 기록은 프레임 단위이고 저장하면 비운다.
+- **저장**: 툴바의 ‘저장 안 됨 N건 · 저장’ 또는 Ctrl+S로 `PUT …/label/review`를 한 번 보낸다. 실패하면 변경을 유지하고 ‘다시 시도’ 토스트에서 같은 본문을 다시 보낸다. 409 `VERSION_CONFLICT`이면 ‘최신 불러오기(내 변경 버림)’와 ‘내 변경 다시 적용(최신 위에 얹어 재저장)’ 중 고른다. 409 `RESULT_CHANGED`이면 변경을 버리고 새 결과를 불러온다. 모든 박스를 지운 저장은 한 번 더 확인한다.
+- **이탈 보호**: 저장 안 한 변경이 있으면 이전/다음 프레임, 슬라이더, 썸네일, 검색, 재생, ‘씬 목록으로’에서 ‘저장 / 저장 안 함 / 취소’를 묻는다. 새로고침·탭 닫기는 브라우저 `beforeunload` 확인을 쓴다. 브라우저 뒤로가기로 프레임이 바뀌는 경우는 막지 않는다(변경은 사라진다).
+- **잠금**: 라벨 생성 중(PENDING/RUNNING)과 재생 중에는 선택·삭제·저장을 막는다. 결과가 없거나 FAILED이면 기존 안내 문구를 유지한다. 키프레임이 아닌 프레임은 검수할 박스가 없다고 안내한다. `review` 필드가 없는 이전 서버에서는 검수 UI를 숨기고 안내한다.
+- **재생성**: 라벨이 다시 생성되면 옛 삭제는 적용하지 않는다. ‘라벨이 새로 생성되어 이전 검수 N건이 적용되지 않았어요’(`staleCount`)를 보여 주고 기록은 DB에 남긴다.
+- **점수 표시 제거**: VESPA `detectionScore=1.0`은 고정값이라 ‘객체’ 탭의 `score×100점`을 뺐다. 오탐 판단은 거리·클래스·화면 확인으로 한다. 정답 비교 수치는 ‘자동 라벨 원본 기준(검수 삭제 미반영)’으로 표시한다.
+- **받기**: ‘검수 결과 JSON 받기’는 저장된 삭제를 반영한 `GET …/label/reviewed`이고, 저장 안 한 변경은 포함하지 않는다. ‘원래 자동 라벨 JSON 받기’는 조회한 `result`를 그대로 내려받는다.
+
+코드: `stores/frameReview.ts`(편집 상태·undo), `features/labeling/reviewModel.ts`(DTO→`ReviewBox`, hull·거리·히트 테스트), `PredictionOverlay.tsx`(그리기·클릭·우클릭), `ReviewObjectList.tsx`(‘객체’ 탭), `useFrameReviewSession.tsx`(저장·충돌·이탈 보호·단축키), `ReviewDialog.tsx`. 서버 상태는 TanStack Query, 편집 중 변경은 Zustand에만 두고 localStorage에 저장하지 않는다.

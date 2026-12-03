@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { catalogFramesQuery, frameName as fileName, PAGE_SIZE, type NativeScene } from '@/features/scenes/catalogFrames';
@@ -10,11 +10,15 @@ import { PageState, WorkspaceToolbar } from '@/features/workspace/WorkspaceToolb
 import { PredictionControls, useCatalogPrediction } from '@/features/labeling/CatalogFramePrediction';
 import { useLayout } from '@/stores/layout';
 import { GroundPlane, useNativeGroundTruth } from '@/features/labeling/NativeGroundTruth';
+import { toReviewBoxes } from '@/features/labeling/reviewModel';
+import { BoxContextMenu, PredictionLayer, useStagePick, useVisibleBoxes } from '@/features/labeling/PredictionOverlay';
+import { ReviewObjectList } from '@/features/labeling/ReviewObjectList';
+import { ReviewSaveButton, useFrameReviewSession } from '@/features/labeling/useFrameReviewSession';
+import { entryOf, useFrameReview } from '@/stores/frameReview';
 import '@/styles/datasetCatalog.css';
 
 type Tab = '라벨 생성' | '객체' | '프레임';
 const tabs: Tab[] = ['라벨 생성', '객체', '프레임'];
-const cuboidEdges = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]] as const;
 
 export default function CameraFramesPage() {
   const {id} = useParams();
@@ -59,14 +63,27 @@ export default function CameraFramesPage() {
   const truth = useNativeGroundTruth(path, !!frame?.hasBoxes, lidar);
   const job = useCatalogPrediction(path,scenePath);
   const result = job.state?.result;
-  const cuboids = result?.labels.filter(label => label.projectedCorners?.length === 8) ?? [];
+  const boxes = useMemo(() => toReviewBoxes(result?.labels), [result]);
+  const session = useFrameReviewSession({path, frameId: frame?.id ?? null, state: job.state, boxes, busy: job.busy, playing});
+  const visible = useVisibleBoxes(boxes);
+  const stage = useStagePick(visible, session.editable);
+  const review = useFrameReview();
+  const activeCount = boxes.filter(b => !entryOf(review, b.index).deleted).length;
   function go(next: number) {
-    setPlaying(false);
-    setParams(current => { const p = new URLSearchParams(current); p.set('frame', String(next + 1)); return p; },{replace:true});
+    session.guard(() => {
+      setPlaying(false);
+      setParams(current => { const p = new URLSearchParams(current); p.set('frame', String(next + 1)); return p; },{replace:true});
+    });
   }
   function find(q: string) {
-    setPlaying(false);
-    setParams(q ? {q} : {},{replace:true});
+    session.guard(() => {
+      setPlaying(false);
+      setParams(q ? {q} : {},{replace:true});
+    });
+  }
+  function showInList() {
+    setTab('객체');
+    setHidden(false);
   }
   useEffect(() => {setTerm(search);}, [search]);
   useEffect(() => {
@@ -93,39 +110,44 @@ export default function CameraFramesPage() {
     <WorkspaceToolbar title={scene.data?.name ?? entry.name} sub={(frameCount ?? 0)+'프레임 · '+sensorLabel[entry.sensorKind]}
       mode={bev?'camlidar':'cams'} modes={[['cams','카메라'],['camlidar','카메라 + 3D']]}
       onMode={mode=>setParams(current=>{const p=new URLSearchParams(current); p.set('view',mode==='camlidar'?'bev':'camera'); return p;},{replace:true})}
-      backLabel="씬 목록으로" onBack={() => navigate('/scenes?'+new URLSearchParams({dataset:String(entry.id),...(search ? {q:search} : {})}))}
-      datasetId={entry.id} originBadge={<span className="origin-badge">{sensorLabel[entry.sensorKind]}</span>} workspaceMenu={false}/>
+      backLabel="씬 목록으로" onBack={() => session.guard(() => navigate('/scenes?'+new URLSearchParams({dataset:String(entry.id),...(search ? {q:search} : {})})))}
+      datasetId={entry.id} originBadge={<span className="origin-badge">{sensorLabel[entry.sensorKind]}</span>} workspaceMenu={false}
+      actions={session.reviewable ? <ReviewSaveButton dirty={session.dirty} saving={session.saving} editable={session.editable} onSave={() => session.submit()}/> : undefined}/>
     <main className="body" id="main">
       <section className="stage" aria-label="센서 화면">
         <div className="hud">
           {(frame?.hasMask || frame?.hasBoxes) && <button className="hud-tog" aria-pressed={showGt} onClick={()=>setShowGt(!showGt)}>GT</button>}
           <button className="hud-tog" aria-pressed={showPred} onClick={()=>setShowPred(!showPred)}>예측</button>
           <button className="hud-tog" aria-pressed={showClass} onClick={()=>setShowClass(!showClass)}>클래스 이름</button>
+          {session.reviewable && <button className="hud-tog" aria-pressed={review.hideDeleted} title="삭제한 박스 숨기기 (H)"
+            onClick={review.toggleHideDeleted}>삭제 숨기기</button>}
           <span className="hud-gap"/><button className="hud-btn" aria-controls="frame-inspector" onClick={openLabelPanel}>라벨 생성</button>
         </div>
         <div className="viewport native-viewport">
           {frame && path ? <figure className="native-image">
-            <svg viewBox={'0 0 '+frame.width+' '+frame.height} role="img" aria-label={name+' 카메라 원본과 라벨'}>
+            <svg viewBox={'0 0 '+frame.width+' '+frame.height} role="group" aria-label={name+' 카메라 원본과 라벨'}
+              className={session.editable ? 'is-reviewing' : undefined} onClick={stage.onClick} onContextMenu={stage.onContextMenu}>
               <image href={path+'/image'} width={frame.width} height={frame.height}/>
               {showGt && frame.hasMask && <image href={path+'/overlay'} width={frame.width} height={frame.height} opacity={0.45}/>}
               {showGt && truth.data?.map((b,i)=>b.box && <g key={i} className="dataset-gt-box">
                 <rect x={b.box[0]} y={b.box[1]} width={b.box[2]-b.box[0]} height={b.box[3]-b.box[1]}/>
                 {showClass && <text x={b.box[0]} y={Math.max(16,b.box[1]-3)}>{b.name}</text>}
               </g>)}
-              {showPred && cuboids.map((label,i) => <g key={i}>
-                  <path d={cuboidEdges.map(([a,b])=>'M'+label.projectedCorners![a]!.join(',')+'L'+label.projectedCorners![b]!.join(',')).join(' ')}
-                    fill="none" stroke="#49a2ff" strokeWidth="2" vectorEffect="non-scaling-stroke"/>
-                {showClass && <text x={label.box[0]+2} y={Math.max(16,label.box[1]-3)} fill="white" stroke="#101a2c" strokeWidth={3}
-                  paintOrder="stroke" fontSize={Math.max(15,frame.width / 70)}>{label.name}</text>}
-              </g>)}
+              {showPred && <PredictionLayer boxes={visible} showClass={showClass} fontSize={Math.max(15,frame.width / 70)} editable={session.editable}/>}
             </svg><figcaption>{name} · {frame.width} × {frame.height}</figcaption>
+            {stage.menu && <BoxContextMenu menu={stage.menu} onClose={stage.closeMenu} onShowList={showInList}/>}
           </figure> : <div className="stage-state" role="status">{frames.isPending?'프레임 불러오는 중…':'검색 결과가 없어요'}</div>}
-          {bev && frame && <GroundPlane truth={showGt ? truth.data??[] : []} predicted={showPred ? cuboids : []} names={showClass}/>}
+          {bev && frame && <GroundPlane truth={showGt ? truth.data??[] : []} names={showClass}
+            predicted={showPred ? visible.map(b => ({...b, selected: review.selected.has(b.index), deleted: entryOf(review, b.index).deleted})) : []}
+            onSelect={session.editable ? review.select : undefined}/>}
         </div>
         {total>1 && <div className="tl-bar"><div className="tl">
           <div className="tl-btns">
             <button className="tl-btn" aria-label="이전 프레임" disabled={index<=0} onClick={()=>go(index-1)}><Icon name="prev"/></button>
-            <button className="tl-btn tl-play" aria-label={playing?'일시정지':'재생'} disabled={total<2} onClick={()=>{if(!playing && index>=total-1)go(0);setPlaying(!playing);}}><Icon name={playing?'pause':'play'}/></button>
+            <button className="tl-btn tl-play" aria-label={playing?'일시정지':'재생'} disabled={total<2} onClick={()=>{
+              if (playing) { setPlaying(false); return; }
+              session.guard(() => { if (index>=total-1) go(0); setPlaying(true); });
+            }}><Icon name={playing?'pause':'play'}/></button>
             <button className="tl-btn" aria-label="다음 프레임" disabled={index+1>=total} onClick={()=>go(index+1)}><Icon name="next"/></button>
           </div>
           <input className="native-slider" aria-label="프레임 위치" type="range" min={1} max={Math.max(1,total)}
@@ -135,14 +157,14 @@ export default function CameraFramesPage() {
       </section>
       <aside ref={inspector} id="frame-inspector" className="inspector" hidden={hidden} aria-label="인스펙터">
         <div className="seg seg--full insp-tabs" role="group" aria-label="인스펙터 탭">
-          {tabs.map(t=><button key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}{t==='객체' && result && <span className="cnt">{cuboids.length}</span>}</button>)}
+          {tabs.map(t=><button key={t} aria-pressed={t===tab} onClick={()=>setTab(t)}>{t}{t==='객체' && result && <span className="cnt">{activeCount}</span>}</button>)}
         </div>
         <div className="insp-panel">
           {tab==='라벨 생성' && frame && <PredictionControls job={job} name={scene.data?.name ?? name} lidar={lidar} sceneFrames={scene.data?.frames}/>}
-          {tab==='객체' && frame && <section className="group"><h3 className="group-title">현재 프레임 객체</h3>
-            {result ? <><p>화면에 표시한 예측 {cuboids.length}개</p><ul>{cuboids.map((l,i)=><li key={i}>{l.name}
-              {l.projectedCorners ? ' · 3D 예측' : ' · 기존 카메라 투영'} · {(l.score*100).toFixed(0)}점</li>)}</ul></>
-              : <p>이 프레임에 저장된 예측이 없어요.</p>}
+          {tab==='객체' && frame && result && job.state && path &&
+            <ReviewObjectList boxes={boxes} state={job.state} path={path} editable={session.editable} lockReason={session.lockReason}/>}
+          {tab==='객체' && frame && <section className="group"><h3 className="group-title">{result ? '원본 데이터' : '현재 프레임 객체'}</h3>
+            {!result && <p>이 프레임에 저장된 예측이 없어요.</p>}
             {frame.hasMask && <a className="link" href={path+'/mask'}>원본 GT 마스크 열기</a>}
             {frame.hasBoxes && <a className="link" href={path+'/boxes'}>원본 GT 박스 열기</a>}
             {entry.version!=='camvid-segnet' && <a className="link" href={path+'/calibration'}>{lidar?'카메라 메타데이터':'카메라 보정값'} 열기</a>}
@@ -161,5 +183,6 @@ export default function CameraFramesPage() {
         </div>
       </aside>
     </main>
+    {session.dialog}
   </div>;
 }

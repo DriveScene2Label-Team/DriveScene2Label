@@ -21,6 +21,8 @@ interface Props {
   modes?: Array<[WorkspaceMode, string]>;
   originBadge?: ReactNode;
   workspaceMenu?: boolean;
+  /** Page-specific controls placed first on the right (e.g. the label review save button). */
+  actions?: ReactNode;
 }
 
 export async function copyCurrentLink(): Promise<void> {
@@ -32,7 +34,7 @@ export async function copyCurrentLink(): Promise<void> {
   }
 }
 
-export function WorkspaceToolbar({ title, sub, mode, onMode, backLabel, onBack, datasetId, modes = MODES, originBadge, workspaceMenu = true }: Props) {
+export function WorkspaceToolbar({ title, sub, mode, onMode, backLabel, onBack, datasetId, modes = MODES, originBadge, workspaceMenu = true, actions }: Props) {
   const hidden = useLayout((s) => s.inspectorHidden);
   const setHidden = useLayout((s) => s.setInspectorHidden);
   return (
@@ -48,6 +50,7 @@ export function WorkspaceToolbar({ title, sub, mode, onMode, backLabel, onBack, 
         {modes.map(([m, l]) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => onMode(m)}>{l}</button>)}
       </div>
       <div className="tb-right">
+        {actions}
         {springUploads && <Link className="btn plain" to="/datasets">데이터셋</Link>}
         {originBadge === undefined ? <DataOriginBadge datasetId={datasetId} /> : originBadge}
         <button type="button" className="icon-btn" data-action="copy-link" onClick={() => void copyCurrentLink()} aria-label="링크 복사" title="현재 씬, 보기, 프레임이 담긴 링크 복사"><Icon name="link" /></button>

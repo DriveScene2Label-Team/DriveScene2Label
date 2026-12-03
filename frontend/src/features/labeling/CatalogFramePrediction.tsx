@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { describeError, getJson, requestJson } from '@/api/http';
+import type { ReviewReason } from './reviewModel';
 
 export interface FrameLabel {
   name: string; score: number; box: [number, number, number, number]; footprint?:[number,number][];
@@ -12,7 +13,11 @@ interface Prediction {
   scene3d?: {keyframes:number; boxes:number; elapsedSeconds:number; fps:number; maxGapSeconds:number; runId:string};
   evaluation?: {metric:string; recall?:number|null; precision?:number|null; meanIoU?:number|null; meanCenterErrorM?:number|null; gt?:number};
 }
-interface State { status: 'IDLE' | 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED'; errorCode: string | null; result: Prediction | null }
+/** Saved review of the stored result (GET …/label `review`, null without a result). Older servers omit it. */
+export interface FrameReviewDto { resultKey: string; version: number; deleted: Array<{index: number; reason: ReviewReason | null}>; staleCount: number }
+export interface SavedReviewDto extends FrameReviewDto { applied: number }
+export interface ReviewChangeDto { index: number; deleted: boolean; reason?: ReviewReason }
+export interface State { frameId?: number; status: 'IDLE' | 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED'; errorCode: string | null; result: Prediction | null; review?: FrameReviewDto | null }
 const working = (state?: State) => state?.status === 'PENDING' || state?.status === 'RUNNING';
 
 export function useCatalogPrediction(path: string | null, scenePath: string | null = null) {
@@ -33,6 +38,24 @@ export function useCatalogPrediction(path: string | null, scenePath: string | nu
     (launchScene.isPending && launchScene.variables===scenePath) || (start.isPending && start.variables === path),
     error: job.error ?? scene.error ?? (launchScene.variables===scenePath ? launchScene.error : null) ?? (start.variables === path ? start.error : null),
     start: () => { if (scenePath) launchScene.mutate(scenePath); else if (path) start.mutate(path); }};
+}
+
+/** PUT …/label/review. On success every cached state of this frame (the key carries scene progress) gets the new review. */
+export function useSaveReview(path: string | null) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: {resultKey: string; expectedVersion: number; changes: ReviewChangeDto[]}) =>
+      (await requestJson<SavedReviewDto>(path + '/label/review', {method: 'PUT', body})).data,
+    onSuccess: saved => {
+      const {applied: _applied, ...review} = saved;
+      client.setQueriesData<State>({queryKey: ['catalog-frame-label', path]}, old => old ? {...old, review} : old);
+    },
+  });
+}
+
+/** Latest label state of one frame, bypassing the progress-keyed cache (conflict handling). */
+export async function fetchFrameLabel(path: string) {
+  return getJson<State>(path + '/label');
 }
 
 export function PredictionControls({job, name, lidar, sceneFrames}: {
@@ -59,6 +82,7 @@ export function PredictionControls({job, name, lidar, sceneFrames}: {
     {job.error != null && <p className="notice notice--err" role="alert">{describeError(job.error)}</p>}
     {result?.isKeyframe === false && <p>이 프레임은 씬 추론에서 선택된 키프레임에 포함되지 않았어요.</p>}
     {result?.evaluation && <div className="form" aria-label="정답 비교">
+      <p className="row-label">정답 비교 · 자동 라벨 원본 기준 (검수 삭제 미반영)</p>
       {result.evaluation.gt != null && <p>평가 대상 GT {result.evaluation.gt}개</p>}
       {result.evaluation.meanCenterErrorM != null && <p>3D 중심 오차 평균 {result.evaluation.meanCenterErrorM.toFixed(2)} m</p>}
       {result.evaluation.precision != null && <p>정밀도 {(result.evaluation.precision*100).toFixed(1)}%</p>}
