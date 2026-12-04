@@ -61,7 +61,7 @@
 |---|---|
 | 서울 서비스 사용 | 웹과 Spring API는 ECS Fargate, 모델은 EC2 L4에서 실행합니다. 웹 요청과 GPU 용량을 따로 관리할 수 있고, GPU가 한 대여서 동시에 진행할 수 있는 추론량은 제한됩니다. 팀원 PC의 Docker Desktop을 꺼도 서비스를 이용할 수 있습니다. [서울 구성](docs/seoul-camera-labeling.md) |
 | 시연 시작·종료 | 팀 운영자는 `AWS environment`에서 `release-version`과 `start` 또는 `park`를 선택합니다. `status` 결과의 `recovery.public_url`에서 현재 주소를 확인합니다. 중지 중에도 모델·원본·백업 보관 비용이 발생합니다. [운영 워크플로](.github/workflows/aws-environment.yml) · [복구 절차](docs/operations-recovery.md) |
-| 코드 배포 | PR에서 Java·React 테스트와 빌드를 확인하고 릴리스 워크플로에서 `app` 또는 `ai`를 배포합니다. GPU 이미지는 CodeBuild에서 빌드할 수 있고, 릴리스 커밋과 이미지 digest를 대조해 어떤 코드가 동작하는지 추적할 수 있습니다. [CI](.github/workflows/ci.yml) · [ECS 배포](.github/workflows/deploy-ecs.yml) |
+| 코드 배포 | `release-version` 머지·push 후 CI를 통과하면 변경된 앱·AI 이미지를 자동 빌드하고 발행합니다. GPU 이미지는 서울 CodeBuild를 사용합니다. 켜진 환경은 갱신하고, 꺼둔 환경은 다음 시작 때 최신 이미지를 적용합니다. 수동 재배포도 가능합니다. [CI](.github/workflows/ci.yml) · [자동 배포](.github/workflows/deploy-ecs.yml) · [운영 안내](docs/aws-ecs-cicd.md) |
 | 개발·재현 | Spring 테스트에는 PostgreSQL과 pgvector가 필요합니다. 프런트는 `frontend`에서 `npm ci`, `npm test`, `npm run build` 순으로 확인합니다. CUDA 모델 설치와 센서 변환은 GPU 검증 스크립트를 사용합니다. [로컬 개발](docs/local-development.md) · [GPU 검증](scripts/verify_ingest_gpu.sh) · [VESPA 설정](ai-server/VESPA.md) |
 
 ## 변경 이력과 상세 자료

@@ -1,4 +1,5 @@
 import copy
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -12,6 +13,7 @@ from templates import BUILDERS
 class GpuPowerTests(unittest.TestCase):
     def setUp(self):
         self.env = Environment.__new__(Environment)
+        self.env.project, self.env.region = "ds2l", "ap-northeast-2"
         self.env.foundation = {"Cluster": "cluster"}
         self.ec2, self.ecs = Mock(), Mock()
         self.env.clients = {"ecs": self.ecs, "ec2": self.ec2}
@@ -25,9 +27,10 @@ class GpuPowerTests(unittest.TestCase):
         self.env.drain, self.env.set_workers, self.env.resume = Mock(), Mock(), Mock()
         self.env.verify_gpu_model = Mock()
         self.state = {"keep": "existing"}
-        self.env.read_control = Mock(side_effect=lambda key: (copy.deepcopy(self.state), "etag"))
+        self.images = {"ai": "image"}
+        self.env.read_control = Mock(side_effect=lambda key: (copy.deepcopy(self.images if key == "images" else self.state), "etag"))
         self.env.write_control = Mock(side_effect=self.save)
-        self.host = {"InstanceId": "i-original", "State": {"Name": "running"}, "RootDeviceType": "ebs", "RootDeviceName": "/root",
+        self.host = {"InstanceId": "i-original", "ImageId": "ami-0123456789abcdef0", "State": {"Name": "running"}, "RootDeviceType": "ebs", "RootDeviceName": "/root",
                      "BlockDeviceMappings": [{"DeviceName": device, "Ebs": {"VolumeId": disk, "Status": "attached", "DeleteOnTermination": root}}
                                              for device, disk, root in [("/root", "cache", True), ("/data", "data", False)]]}
         self.ec2.describe_instances.return_value = {"Reservations": [{"Instances": [self.host]}]}
@@ -54,9 +57,13 @@ class GpuPowerTests(unittest.TestCase):
     def set_state(self, state):
         self.host["State"]["Name"] = state
 
-    def save(self, key, state, IfMatch):
-        self.assertEqual((key, IfMatch), ("state", "etag"))
-        self.state = copy.deepcopy(state)
+    def save(self, key, state, IfMatch=None):
+        self.assertIn(IfMatch, (None, "etag"))
+        if key == "images":
+            self.images = copy.deepcopy(state)
+        else:
+            self.assertEqual(key, "state")
+            self.state = copy.deepcopy(state)
 
     def scale(self, *, cluster, service, desiredCount):
         self.service.update(desiredCount=desiredCount, runningCount=desiredCount)
@@ -115,14 +122,102 @@ class GpuPowerTests(unittest.TestCase):
         self.env.set_workers.assert_called_with(True)
         self.ec2.start_instances.assert_called_once()
 
-    def test_paused_image_publish_rejected_before_control_or_compute_mutation(self):
+    def test_parked_image_publish_records_latest_without_touching_compute_or_apps(self):
         self.env.foundation["AiRepository"] = "example/ai"
         self.env.pause_gpu()
+        self.env.stack.side_effect = lambda component: self.stack if component == "gpu" else None
         self.env.write_control.reset_mock()
-        with self.assertRaisesRegex(RuntimeError, "Resume the retained GPU"):
-            self.env.publish("ai", "example/ai@sha256:" + "a" * 64)
-        self.env.write_control.assert_not_called()
+        self.ecs.update_service.reset_mock()
+        original_state = copy.deepcopy(self.state)
+        for digest in ("a", "b"):
+            self.env.publish("ai", "example/ai@sha256:" + digest * 64)
+        self.assertEqual(self.images["ai"], "example/ai@sha256:" + "b" * 64)
+        self.assertEqual(self.state, original_state)
+        self.assertTrue(all(c.args[0] == "images" for c in self.env.write_control.call_args_list))
         self.ec2.start_instances.assert_not_called()
+        self.ecs.update_service.assert_not_called()
+        self.env.deploy_stack.assert_not_called()
+        self.env.drain.assert_not_called()
+        self.env.resume.assert_not_called()
+
+    def test_start_after_park_applies_pending_image_on_original_host_and_disks(self):
+        self.env.pause_gpu()
+        self.state.update(phase="starting", retained={"gpu_instance": "i-original"})
+        original_disks = copy.deepcopy(self.host["BlockDeviceMappings"])
+        self.env.gpu_start("new-image")
+        self.ec2.start_instances.assert_called_once_with(InstanceIds=["i-original"])
+        self.env.deploy_stack.assert_called_once_with("gpu", {**self.env.foundation, "AiImage": "new-image"})
+        self.assertEqual(self.host["BlockDeviceMappings"], original_disks)
+        self.env.verify_gpu_model.assert_called_once()
+
+    def test_gpu_resume_applies_desired_image_before_enabling_workers(self):
+        self.env.pause_gpu()
+        self.images["ai"] = "new-image"
+        events = []
+        self.env.deploy_stack.side_effect = lambda *args: events.append("deploy")
+        self.env.verify_gpu_model.side_effect = lambda: events.append("healthy")
+        self.env.set_workers.side_effect = lambda enabled: events.append(("workers", enabled))
+        self.env.switch_gpu(True)
+        self.assertEqual(events, ["deploy", "healthy", ("workers", True)])
+        self.assertEqual(self.images["ai"], "new-image")
+        self.assertEqual(self.state["ai_image"], "new-image")
+
+    def test_pending_image_failure_keeps_workers_disabled_and_desired_digest(self):
+        self.env.pause_gpu()
+        self.images["ai"] = "new-image"
+        self.state["ai_image"] = "previous-image"
+        self.env.deploy_stack.side_effect = RuntimeError("image update rolled back")
+        with self.assertRaisesRegex(RuntimeError, "rolled back"):
+            self.env.switch_gpu(True)
+        self.env.set_workers.assert_called_once_with(False)
+        self.assertEqual(self.images["ai"], "new-image")
+        self.assertEqual(self.state["ai_image"], "previous-image")
+        self.env.verify_gpu_model.assert_not_called()
+
+    def test_existing_gpu_update_pins_actual_ami_and_blocks_host_mutation(self):
+        formation = self.env.clients["cloudformation"] = Mock()
+        self.env.foundation["FormationRole"] = "formation-role"
+        supplied = {key: "value" for key, spec in BUILDERS["gpu"]()["Parameters"].items() if "Default" not in spec}
+        supplied["GpuAmi"] = "ami-untrusted-request"
+        Environment.deploy_stack(self.env, "gpu", supplied)
+        request = formation.update_stack.call_args.kwargs
+        template = json.loads(request["TemplateBody"])
+        parameters = {p["ParameterKey"]: p["ParameterValue"] for p in request["Parameters"]}
+        self.assertEqual(template["Parameters"]["GpuAmi"], {"Type": "AWS::EC2::Image::Id"})
+        self.assertEqual(parameters["GpuAmi"], self.host["ImageId"])
+        policy = json.loads(request["StackPolicyDuringUpdateBody"])["Statement"]
+        self.assertIn({"Effect": "Deny", "Principal": "*", "Action": "Update:*", "Resource": "LogicalResourceId/Host"}, policy)
+        self.assertIn({"Effect": "Allow", "Principal": "*", "Action": "Update:*", "Resource": "*"}, policy)
+        formation.create_stack.assert_not_called()
+
+    def test_existing_gpu_update_rejects_changed_disk_identity(self):
+        formation = self.env.clients["cloudformation"] = Mock()
+        self.env.foundation["FormationRole"] = "formation-role"
+        supplied = {key: "value" for key, spec in BUILDERS["gpu"]()["Parameters"].items() if "Default" not in spec}
+        formation.update_stack.side_effect = lambda **kwargs: self.host["BlockDeviceMappings"][0]["Ebs"].update(VolumeId="replacement")
+        with self.assertRaisesRegex(RuntimeError, "EBS volumes changed"):
+            Environment.deploy_stack(self.env, "gpu", supplied)
+
+    def test_new_gpu_creation_keeps_ssm_ami_selection_without_update_policy(self):
+        formation = self.env.clients["cloudformation"] = Mock()
+        self.env.foundation["FormationRole"] = "formation-role"
+        self.env.stack.side_effect = [None, self.stack, self.stack]
+        supplied = {key: "value" for key, spec in BUILDERS["gpu"]()["Parameters"].items() if "Default" not in spec}
+        Environment.deploy_stack(self.env, "gpu", supplied)
+        request = formation.create_stack.call_args.kwargs
+        self.assertEqual(json.loads(request["TemplateBody"])["Parameters"]["GpuAmi"]["Type"],
+                         "AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>")
+        self.assertNotIn("StackPolicyDuringUpdateBody", request)
+        formation.update_stack.assert_not_called()
+
+    def test_live_publish_rolls_back_image_pointer_and_runtime_on_failed_update(self):
+        self.env.foundation["AiRepository"] = "example/ai"
+        self.env.gpu_start = Mock(side_effect=[RuntimeError("new image unhealthy"), None])
+        with self.assertRaisesRegex(RuntimeError, "unhealthy"):
+            self.env.publish("ai", "example/ai@sha256:" + "a" * 64)
+        self.assertEqual(self.env.gpu_start.call_args_list, [call("example/ai@sha256:" + "a" * 64), call("image")])
+        self.assertEqual(self.images["ai"], "image")
+        self.env.resume.assert_called_once()
 
     def test_iam_power_targets_only_stack_host_and_database(self):
         policies = BUILDERS["foundation"]()["Resources"]["GithubRole"]["Properties"]["Policies"]
@@ -136,3 +231,17 @@ class GpuPowerTests(unittest.TestCase):
         self.assertIn("rds:StartDBInstance", rds["Action"])
         self.assertIn("database", str(rds["Resource"]))
         self.assertNotIn("*", str(rds["Resource"]))
+
+    def test_stack_policy_permission_is_limited_to_the_gpu_stack(self):
+        statements = BUILDERS["foundation"]()["Resources"]["GithubRole"]["Properties"]["Policies"][0]["PolicyDocument"]["Statement"]
+        permissions = [s for s in statements if "cloudformation:SetStackPolicy" in s.get("Action", [])]
+        self.assertEqual(len(permissions), 1)
+        context = {"Project": "ds2l", "AWS::Partition": "aws", "AWS::Region": "ap-northeast-2", "AWS::AccountId": "189750306426"}
+        def resolve(value):
+            if isinstance(value, str):
+                return value
+            if "Ref" in value:
+                return context[value["Ref"]]
+            separator, parts = value["Fn::Join"]
+            return separator.join(resolve(part) for part in parts)
+        self.assertEqual(resolve(permissions[0]["Resource"]), "arn:aws:cloudformation:ap-northeast-2:189750306426:stack/ds2l-gpu/*")
