@@ -28,6 +28,23 @@ def test_frame_accepts_only_an_asset_below_its_upload(tmp_path):
             asset(tmp_path, invalid, ".png")
 
 
+@pytest.mark.parametrize("filename", ["frame.jpg", "frame.jpeg", "frame.JPEG"])
+def test_jpeg_reaches_single_photo_inference(tmp_path, monkeypatch, filename):
+    photo = tmp_path / filename
+    photo.touch()
+    body = CatalogFrameRequest(dataset_key=uuid4(), frame_id=17, image_path=filename, cuboids=True)
+    service = SimpleNamespace(executor="local", uploaded_datasets=SimpleNamespace(ensure=lambda key: tmp_path))
+
+    def scene(service, root, image, request):
+        assert root == tmp_path and image == photo and request.lidar_path is None
+        return {"frameId": request.frame_id, "labels": [], "useLidar": False}
+
+    monkeypatch.setattr("services.catalog_frame.native_scene", scene)
+    assert label_frame(service, body)["frameId"] == 17
+    with pytest.raises(VespaError):
+        asset(tmp_path, filename, ".png")
+
+
 @pytest.mark.parametrize("use_lidar", [False, True])
 def test_frame_runs_only_registered_sensors_and_preserves_empty_results(tmp_path, monkeypatch, use_lidar):
     (tmp_path / "image.png").touch()

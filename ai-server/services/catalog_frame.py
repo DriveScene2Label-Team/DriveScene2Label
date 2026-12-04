@@ -25,9 +25,9 @@ class CatalogFrameRequest(BaseModel):
     cuboids: bool = False
 
 
-def asset(root, relative, suffix):
+def asset(root, relative, *suffixes):
     path = (root / relative).resolve()
-    if not path.is_relative_to(root) or Path(relative).is_absolute() or path.suffix.lower() != suffix or not path.is_file():
+    if not path.is_relative_to(root) or Path(relative).is_absolute() or path.suffix.lower() not in suffixes or not path.is_file():
         raise VespaError(422, "VESPA_FRAME_ASSET_INVALID", "Frame asset is missing or invalid")
     return str(path)
 
@@ -36,7 +36,7 @@ def label_frame(service, request):
     if service.executor != "local":
         raise VespaError(503, "VESPA_FRAME_LOCAL_REQUIRED", "Native frames require the local GPU executor")
     root = service.uploaded_datasets.ensure(str(request.dataset_key)).resolve()
-    image = asset(root, request.image_path, ".png")
+    image = asset(root, request.image_path, ".png", ".jpg", ".jpeg")
     if request.lidar_path is not None:
         asset(root, request.lidar_path, ".npz")
     if request.lidar_path is not None or request.cuboids:
