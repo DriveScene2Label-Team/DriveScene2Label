@@ -47,3 +47,24 @@ def test_frame_runs_only_registered_sensors_and_preserves_empty_results(tmp_path
     monkeypatch.setattr("services.catalog_frame.subprocess.run", run)
     result = label_frame(service, body)
     assert result["frameId"] == 17 and result["labels"] == [] and result["useLidar"] == use_lidar
+
+
+def test_camera_corners_follow_the_documented_order_in_the_camera_view_frame():
+    import math
+    import numpy as np
+    from services.catalog_scene import camera_corners
+
+    # Camera 1 m above the world origin, looking along world +x; box yawed 90 degrees (length along world y).
+    world_from_scan = np.eye(4)
+    world_from_scan[2, 3] = 1.0
+    yaw = [math.cos(math.pi / 4), 0, 0, math.sin(math.pi / 4)]
+    box = {"translation": [10.0, 2.0, 0.75], "size": [2.0, 4.0, 1.5], "rotation": yaw}
+    corners = camera_corners(box, np.linalg.inv(world_from_scan))
+
+    assert corners.shape == (8, 3)
+    assert np.allclose(corners.mean(axis=0), [10.0, 2.0, -0.25])
+    bottom, top = corners[[0, 2, 6, 4]], corners[[1, 3, 7, 5]]
+    assert np.allclose(bottom[:, 2], -1.0) and np.allclose(top[:, 2], 0.5)
+    assert np.allclose(top[:, :2], bottom[:, :2])
+    # Yawed 90 degrees: the 4 m length runs along camera y, the 2 m width along camera x.
+    assert np.isclose(np.ptp(corners[:, 0]), 2.0) and np.isclose(np.ptp(corners[:, 1]), 4.0)

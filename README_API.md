@@ -267,6 +267,19 @@ PUT /api/datasets/12/camera-frames/1042/label/review
 
 `/label/reviewed`는 저장된 삭제를 뺀 `labels`와, 남은 라벨의 `worldBox`와 같은 `boxes3d` 항목만 담는다. 카메라 뒤라서 `labels`에 없던 `boxes3d` 항목도 빠진다. 나머지 필드는 원본 그대로이며 `review: {resultKey, version, deletedIndices}`를 덧붙인다. 원래 결과는 GET `/{frame}/label`의 `result`다. `result.evaluation`(정밀도·재현율)은 자동 라벨 원본 기준이며 검수 삭제를 반영하지 않는다.
 
+## 8-4. 카메라 프레임 3D 장면 데이터 (2026-12-04)
+
+`CameraFramesPage`의 ‘카메라 + 3D’는 브라우저(three.js)에서 그리는 3D 장면이다. Spring API는 추가·변경하지 않았고 기존 프레임 자원을 그대로 읽는다. 모든 좌표는 카메라 기준(x 앞, y 왼쪽, z 위, m, 카메라가 원점)이다.
+
+|자원 (`/api/datasets/{dataset}/camera-frames/{frame}` 아래)|3D 장면에서의 사용|
+|---|---|
+|`/lidar` (`application/octet-stream`)|A2D2 LiDAR NPZ. `points.npy`(N × 3, float32/float64, 최대 300,000점)만 읽는다. 브라우저에서 ZIP(stored/deflate, numpy zip64 확장)을 풀고, 유한하지 않은 점은 버린다. 다음 프레임 점군을 미리 받고, 메모리에만 30초 둔다.|
+|`/boxes`|LiDAR 데이터셋: A2D2 label3D JSON의 `3d_points` 8개(순서 무관, 꼭짓점 합으로 정규 순서를 찾음). 카메라 데이터셋: KITTI `label_2`의 h·w·l·x·y·z·ry(바닥 중심, 카메라 x 오른쪽·y 아래·z 앞)를 `[z, −x, −y]`로 바꾼다. 3D 값이 없는 행(−1/−1000)과 `DontCare`는 제외한다.|
+|`/calibration`|KITTI 데이터셋에 3D GT가 있을 때만 읽는다. `P2`에서 컬러 카메라 위치를 구해 GT를 옮긴다(`kitti_center_metrics`와 같음). 실패하면 이동 없이 그린다.|
+|`/label` `result.labels[i].corners3d` (신규, 선택)|AI 서버가 2026-12-04부터 넣는 예측 cuboid 꼭짓점 8개. 꼭짓점 i의 박스 기준 부호는 비트 (4, 2, 1) = (길이, 폭, 높이)이다. 0·2·6·4가 바닥, i+1이 i 바로 위다. `footprint`는 이 중 `[0,2,6,4]`의 x·y다.|
+
+`corners3d`가 없는 이전 결과는 `footprint`(x·y), `projectedCorners`, `worldBox.size[2]`(높이)로 꼭짓점을 복원하고 ‘높이 추정’ 안내를 띄운다. 핀홀 관계 v = cy − fy·z/x에서 fy는 박스 높이로 맞추고, cy는 여러 거리의 박스 바닥 꼭짓점을 회귀해 구한다(박스가 1개뿐이면 이미지 중앙). 렌즈 왜곡과 박스 기울기는 무시한다. 라벨을 다시 생성하면 정확한 `corners3d`로 바뀐다. 3D 박스 클릭은 8-3 검수의 선택과 같으며 저장 API도 같다.
+
 ## 9. Rerun Recording API
 
 상세 계약·버전·exporter 규칙: [Rerun recording 계약](docs/rerun-recording.md). recording 상태는 라벨 job 상태와 별개다.
