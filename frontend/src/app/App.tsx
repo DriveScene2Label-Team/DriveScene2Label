@@ -24,6 +24,7 @@ const DatasetCatalogPage = lazy(() => import('@/pages/DatasetCatalogPage'));
 const DatasetDetailPage = lazy(() => import('@/pages/DatasetDetailPage'));
 const CameraFramesPage = lazy(() => import('@/pages/CameraFramesPage'));
 const NativeFrameLibrary = lazy(() => import('@/pages/NativeFrameLibrary'));
+const UploadSchemaPage = lazy(() => import('@/pages/UploadSchemaPage'));
 
 function RouteServices() {
   const { pathname } = useLocation();
@@ -59,7 +60,7 @@ function SceneEntry() {
   const entry = library.data?.find(row => row.id === Number(params.get('dataset')));
   if (springUploads && !params.has('dataset') && !params.has('q')) return <Navigate replace to="/datasets" />;
   if (springUploads && params.has('dataset') && library.isPending) return loading;
-  if (springUploads && entry && ['camvid-segnet', 'kitti-object-camera', 'a2d2-front'].includes(entry.version))
+  if (springUploads && entry && ['camvid-segnet', 'kitti-object-camera', 'a2d2-front', 'inferred-files'].includes(entry.version))
     return <Suspense fallback={loading}><NativeFrameLibrary key={entry.id} entry={entry}/></Suspense>;
   return <SceneSearchPage />;
 }
@@ -76,6 +77,7 @@ const router = createBrowserRouter([{ element: <RouteServices />, errorElement: 
   { path: '/label-files', element: <Suspense fallback={loading}><LabelEditorPage /></Suspense> },
   { path: '/datasets', element: <Suspense fallback={loading}><DatasetCatalogPage /></Suspense> },
   { path: '/datasets/:id/frames', element: <Suspense fallback={loading}><CameraFramesPage /></Suspense> },
+  { path: '/datasets/:id/schema', element: <Suspense fallback={loading}><UploadSchemaPage /></Suspense> },
   { path: '/datasets/:catalogId', element: springUploads ? <Navigate to="/scenes" replace /> : <Suspense fallback={loading}><DatasetDetailPage /></Suspense> },
   { path: '/camera-datasets', element: <Navigate to="/datasets" replace /> },
   { path: '/camera-datasets/kitti/frames', element: <Suspense fallback={loading}><CameraDatasetPage /></Suspense> },

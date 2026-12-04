@@ -105,7 +105,7 @@ public class CameraCatalogController {
         String relative=switch(kind) { case "image" -> files.image(); case "calibration" -> files.calibration(); case "boxes" -> files.boxes(); case "lidar" -> files.lidar(); default -> files.mask(); };
         if(relative==null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         var path=storage.files("uploads",files.root()).resolve(relative);
-        var type=switch(kind) { case "lidar" -> MediaType.APPLICATION_OCTET_STREAM; case "boxes","calibration" -> relative.endsWith(".json")?MediaType.APPLICATION_JSON:MediaType.TEXT_PLAIN; default -> MediaType.IMAGE_PNG; };
+        var type=switch(kind) { case "lidar" -> MediaType.APPLICATION_OCTET_STREAM; case "boxes","calibration" -> relative.endsWith(".json")?MediaType.APPLICATION_JSON:MediaType.TEXT_PLAIN; case "image" -> relative.toLowerCase(java.util.Locale.ROOT).matches(".*\\.jpe?g$") ? MediaType.IMAGE_JPEG : MediaType.IMAGE_PNG; default -> MediaType.IMAGE_PNG; };
         if(!kind.equals("overlay")) return ResponseEntity.ok().contentType(type)
             .header("X-Content-Type-Options","nosniff").body(new FileSystemResource(path));
         var ids=ImageIO.read(path.toFile()).getRaster();
