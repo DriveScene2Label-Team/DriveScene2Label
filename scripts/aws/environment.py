@@ -763,10 +763,18 @@ class Environment:
         if paused:
             log("GPU is paused. AI image recorded for the next start or gpu-resume; compute remains stopped.")
             return
-        if component == "app" and bool(self.stack("app")) != bool(self.stack("eks")):
-            raise RuntimeError("Image recorded, but the environment is only partially running. Repair with start/stop; push will not create missing compute.")
-        component_stack = "app" if component == "app" else "gpu"
-        if not self.stack(component_stack):
+        # A failed first creation leaves a stack shell after removing its compute.
+        # Only an explicit start may delete that shell and recreate the runtime.
+        def runtime_stack(name):
+            stack = self.stack(name)
+            return stack if stack and stack["StackStatus"] != "ROLLBACK_COMPLETE" else None
+        if component == "app":
+            runtime, eks = runtime_stack("app"), runtime_stack("eks")
+            if bool(runtime) != bool(eks):
+                raise RuntimeError("Image recorded, but the environment is only partially running. Repair with start/stop; push will not create missing compute.")
+        else:
+            runtime = gpu if gpu and gpu["StackStatus"] != "ROLLBACK_COMPLETE" else None
+        if not runtime:
             log("Environment/component is off. Image recorded; no compute resources created.")
             return
         self.drain()

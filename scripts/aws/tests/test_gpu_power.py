@@ -150,6 +150,40 @@ class GpuPowerTests(unittest.TestCase):
         self.assertEqual(self.host["BlockDeviceMappings"], original_disks)
         self.env.verify_gpu_model.assert_called_once()
 
+    def test_rolled_back_gpu_creation_records_image_without_recreating_compute(self):
+        self.env.foundation["AiRepository"] = "example/ai"
+        self.stack["StackStatus"] = "ROLLBACK_COMPLETE"
+        self.env.gpu_start = Mock()
+        image = "example/ai@sha256:" + "a" * 64
+        self.env.publish("ai", image)
+        self.assertEqual(self.images["ai"], image)
+        self.env.gpu_start.assert_not_called()
+        self.env.deploy_stack.assert_not_called()
+        self.env.delete_stack.assert_not_called()
+        self.env.drain.assert_not_called()
+        self.env.resume.assert_not_called()
+        self.ec2.start_instances.assert_not_called()
+
+    def test_rolled_back_app_stacks_stay_off_and_partial_runtime_stays_an_error(self):
+        self.env.foundation["AppRepository"] = "example/app"
+        image = "example/app@sha256:" + "a" * 64
+        for app, eks in [(None, "ROLLBACK_COMPLETE"), ("ROLLBACK_COMPLETE", None),
+                         ("ROLLBACK_COMPLETE", "ROLLBACK_COMPLETE"),
+                         ("ROLLBACK_COMPLETE", "CREATE_COMPLETE"), ("CREATE_COMPLETE", "ROLLBACK_COMPLETE")]:
+            with self.subTest(app=app, eks=eks):
+                stacks = {name: {"StackStatus": status} if status else None for name, status in [("app", app), ("eks", eks)]}
+                self.env.stack.side_effect = lambda name: stacks.get(name)
+                if "CREATE_COMPLETE" in (app, eks):
+                    with self.assertRaisesRegex(RuntimeError, "partially running"):
+                        self.env.publish("app", image)
+                else:
+                    self.env.publish("app", image)
+                self.assertEqual(self.images["app"], image)
+                self.env.deploy_stack.assert_not_called()
+                self.env.delete_stack.assert_not_called()
+                self.env.drain.assert_not_called()
+                self.env.resume.assert_not_called()
+
     def test_gpu_resume_applies_desired_image_before_enabling_workers(self):
         self.env.pause_gpu()
         self.images["ai"] = "new-image"

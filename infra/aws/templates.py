@@ -529,7 +529,7 @@ def gpu():
         "ServiceName": name("ai"), "Cluster": ref("Cluster"), "TaskDefinition": ref("Task"), "LaunchType": "EC2",
         "DesiredCount": 1, "DeploymentConfiguration": {"MinimumHealthyPercent": 0, "MaximumPercent": 100,
             "DeploymentCircuitBreaker": {"Enable": True, "Rollback": True}}, "Tags": tags()},
-        "GPU updates are manual and require drained work; a single GPU cannot provide surge capacity.", DependsOn="Host")
+        "GPU image updates require drained work; a single GPU cannot provide surge capacity.", DependsOn="Host")
     output(body, "GpuInstance", ref("Host"))
     output(body, "AiService", att("Service", "Name"))
     return body
