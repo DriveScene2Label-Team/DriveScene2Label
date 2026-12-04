@@ -1,8 +1,7 @@
 name: CI
 
 on:
-  push:
-    branches: [release-version]
+  # Release pushes run this same suite through deploy-ecs.yml once.
   pull_request:
     branches: [release-version]
   workflow_dispatch:

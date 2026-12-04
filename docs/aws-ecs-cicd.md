@@ -67,10 +67,15 @@ GitHub의 `production` Environment는 `release-version` 배포만 허용한다. 
 | AWS_ROLE_ARN | bootstrap 출력의 role |
 | AWS_DEPLOY_ENABLED | true |
 | AI_BUILD_RUNNER | 선택: 모델 이미지 빌드용 충분한 디스크를 갖춘 runner label |
+| AI_CODEBUILD_PROJECT | ds2l-camera-build. 카메라 AI 이미지의 서울 CodeBuild 프로젝트 |
 
 장기 AWS access key를 GitHub Secrets에 넣지 않는다. OIDC subject는 이 저장소의 immutable owner/repo ID와 `production` environment에 정확히 제한된다. 해당 저장소가 재생성되면 OIDC subject를 다시 확인해야 한다.
 
-`Release images and deploy ECS + EKS`를 앱으로 한 번 실행해 ECR에 앱 이미지를 준비한다. AI 이미지는 같은 workflow에서 `component=ai`로 **수동** 실행한다. AI 빌드는 모델 라이브러리와 VESPA 의존성 때문에 CPU 빌드보다 오래 걸리고 디스크 공간을 더 사용한다.
+`release-version`으로 PR을 머지하거나 커밋을 push하면 `Release images and deploy ECS + EKS`가 자동 실행된다. 공통 CI를 통과한 뒤 변경된 구성 요소의 이미지만 빌드한다. 프런트엔드·Spring 변경은 앱, `ai-server/`·`embedding/clip_core.py` 변경은 카메라 기능을 포함한 AI 이미지를 발행한다. 배포 workflow와 공통 빌드 설정이 바뀌면 둘 다 검사하고 발행하며, 문서만 바뀐 경우 이미지 빌드는 생략한다.
+
+앱은 CI에서 검증한 프런트엔드와 API JAR를 그대로 패키징한다. AI는 `AI_CODEBUILD_PROJECT`가 있으면 서울 CodeBuild에서 해당 커밋을 빌드하며, 없으면 충분한 디스크를 갖춘 `AI_BUILD_RUNNER`가 필요하다. AI 빌드는 별도 CodeBuild 사용료와 ECR 저장비가 발생한다. `requirements.txt`·`requirements-vespa.txt`는 고정한 AI base image와 일치해야 하므로 과학 연산 의존성을 바꿀 때는 base도 함께 갱신해야 한다.
+
+같은 workflow의 수동 실행도 유지한다. `component=all`은 앱과 AI 모두, `app`·`ai`는 선택한 구성 요소만 재발행한다. 자동 실행의 AI 이미지는 `Dockerfile.camera`를 사용한다. 모든 선택 이미지의 빌드가 성공한 뒤 AI → 앱 순서로 발행하며, 배포 실행을 순서대로 처리해 오래 걸린 이전 빌드가 새 버전을 덮어쓰지 않도록 한다.
 
 서울 `Running On-Demand G and VT instances` quota(`L-DB2E81BA`)가 **8 vCPU 이상**이어야 GPU를 켤 수 있다. 인스턴스 유형 제공 여부와 실제 용량은 다르므로 용량 부족 오류는 별도로 처리해야 한다.
 
@@ -93,6 +98,8 @@ GitHub Actions에서 **AWS environment → Run workflow → `release-version`**�
 GPU 승인 전에는 `start`에서 `gpu=false`를 선택해 업로드·수정·저장·다운로드를 검증할 수 있다. 자동 라벨과 임베딩은 GPU가 준비된 뒤 검증한다. `/health`는 CLIP 로딩 상태다. VESPA 실제 추론 성공 여부는 유효한 업로드 데이터셋으로 작업을 실행해 별도 확인해야 한다.
 
 push는 테스트·Docker 빌드·ECR 업로드 후 **이미 실행 중인** 환경만 배포한다. 환경이 꺼져 있으면 이미지 digest만 S3 control manifest에 기록한다. push로 누락된 서버를 생성하지 않는다. 한쪽만 실행 중인 불완전 상태면 자동 복구 대신 오류를 내며 수동 start/stop으로 복구한다.
+
+`park` 또는 `gpu-pause` 상태의 AI도 새 digest만 기록한다. 다음 `start`·`gpu-start`·`gpu-resume`에서 저장된 최신 이미지를 적용하고 건강 상태를 확인한 뒤 worker를 활성화한다. 기존 GPU 갱신은 현재 AMI와 EC2·EBS 식별자를 보존하며, 호스트나 디스크를 바꾸는 CloudFormation 갱신을 거부한다. 따라서 코드 머지는 꺼둔 GPU나 DB를 자동으로 켜지 않는다. 이미지 발행 성공과 실제 서버에서의 새 버전 실행은 Actions 요약과 `AWS environment → status`로 구분한다.
 
 `park` 후에는 웹 주소가 사라진다. 다시 `start`한 뒤 `status`에서 새 주소를 확인한다. 보관 중 EBS와 RDS 저장 요금은 월 환산 $19.22이며 ECR·S3·백업·비밀 등의 비용이 더해진다. [운영 방식별 서울 비용](seoul-camera-labeling.md#사용-시간별-차이)
 

@@ -309,6 +309,8 @@ def foundation():
         statement(["cloudformation:CreateStack", "cloudformation:UpdateStack", "cloudformation:DeleteStack",
                    "cloudformation:DescribeStacks", "cloudformation:DescribeStackEvents", "cloudformation:DescribeStackResources",
                    "cloudformation:GetTemplate"], arn("cloudformation", join("stack/", name("*"), "/*"))),
+        # Image-only GPU updates apply a temporary policy protecting the host and its disks.
+        statement(["cloudformation:SetStackPolicy"], arn("cloudformation", join("stack/", name("gpu"), "/*"))),
         statement(["cloudformation:ValidateTemplate"], "*"),
         statement(["iam:PassRole"], [att("FormationRole"), att("EksAppRole")]),
         statement(["ecr:GetAuthorizationToken"], "*"),
@@ -353,7 +355,8 @@ def foundation():
         "RoleName": name("github"), "AssumeRolePolicyDocument": github_trust, "MaxSessionDuration": 14400,
         "Policies": [{"PolicyName": "project-orchestration", "PolicyDocument": policy(github_permissions)}], "Tags": tags()},
         "Only this repository's protected production environment may orchestrate project stacks; the managed gateway timeout covers full mini import.",
-        ["GitHub production environment permits release-version only."])
+        ["GitHub production environment permits release-version only.",
+         "Temporary stack-policy permission is restricted to the GPU stack to protect its host during image updates."])
     for key in ["Vpc", "PublicA", "PublicB", "PrivateA", "PrivateB", "NodeSecurityGroup", "AppSecurityGroup",
                 "GpuSecurityGroup", "DatabaseSecurityGroup", "DatabaseSubnets", "DatabaseParameters",
                 "DataBucket", "AdminSecret", "AppSecret", "OperationsSecret", "Cluster", "AppDiscovery", "AiDiscovery", "AppLogs", "AiLogs", "TeamUsers", "WebSecret", "LoginDomain"]:
@@ -526,7 +529,7 @@ def gpu():
         "ServiceName": name("ai"), "Cluster": ref("Cluster"), "TaskDefinition": ref("Task"), "LaunchType": "EC2",
         "DesiredCount": 1, "DeploymentConfiguration": {"MinimumHealthyPercent": 0, "MaximumPercent": 100,
             "DeploymentCircuitBreaker": {"Enable": True, "Rollback": True}}, "Tags": tags()},
-        "GPU updates are manual and require drained work; a single GPU cannot provide surge capacity.", DependsOn="Host")
+        "GPU image updates require drained work; a single GPU cannot provide surge capacity.", DependsOn="Host")
     output(body, "GpuInstance", ref("Host"))
     output(body, "AiService", att("Service", "Name"))
     return body

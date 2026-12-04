@@ -92,6 +92,14 @@ class Environment:
     def deploy_stack(self, component, values):
         body = BUILDERS[component]()
         supplied = {"Project": self.project, **values}
+        current = self.stack(component)
+        gpu_identity = None
+        if component == "gpu" and current and current["StackStatus"] != "ROLLBACK_COMPLETE":
+            gpu_identity, _ = self.retained_gpu(current)
+            # Re-resolving the SSM AMI default during an image release can replace
+            # the EC2 host and its cached root disk. Existing hosts keep their AMI.
+            body["Parameters"]["GpuAmi"] = {"Type": "AWS::EC2::Image::Id"}
+            supplied["GpuAmi"] = self.gpu_instance(gpu_identity["instance"])["ImageId"]
         parameters = []
         for key, spec in body["Parameters"].items():
             if key in supplied:
@@ -104,7 +112,6 @@ class Environment:
         if component not in ("foundation", "park-guard"):
             request["RoleARN"] = self.foundation["FormationRole"]
         client = self.clients["cloudformation"]
-        current = self.stack(component)
         if current and current["StackStatus"] == "ROLLBACK_COMPLETE" and component in ["app", "eks", "gpu", "web"]:
             # A failed first create has already rolled back all disposable resources.
             # Never automatically clear a database/foundation stack with retained data.
@@ -112,12 +119,21 @@ class Environment:
             current = None
         if current and current["StackStatus"] not in ["CREATE_COMPLETE", "UPDATE_COMPLETE", "UPDATE_ROLLBACK_COMPLETE", "IMPORT_COMPLETE"]:
             raise RuntimeError(f"{component}: {current['StackStatus']}; resolve the stack failure before retrying.")
+        if gpu_identity:
+            # Host also owns both EBS mappings and the camera volume attachment.
+            # Fail closed on any host change; task/service image updates are allowed.
+            request["StackPolicyDuringUpdateBody"] = json.dumps({"Statement": [
+                {"Effect": "Allow", "Principal": "*", "Action": "Update:*", "Resource": "*"},
+                {"Effect": "Deny", "Principal": "*", "Action": "Update:*", "Resource": "LogicalResourceId/Host"},
+            ]})
         try:
             if not current:
                 request["EnableTerminationProtection"] = component in ("foundation", "park-guard")
             (client.update_stack if current else client.create_stack)(**request)
         except ClientError as error:
             if "No updates are to be performed" in error.response["Error"]["Message"]:
+                if gpu_identity:
+                    self.verify_gpu_identity(gpu_identity)
                 return self.outputs(component)
             raise
         def ready():
@@ -130,6 +146,8 @@ class Environment:
                 raise RuntimeError(f"{component} {state}: " + "; ".join(reasons[:5]))
             return False
         wait_until(component + " stack", ready, timeout=5400)
+        if gpu_identity:
+            self.verify_gpu_identity(gpu_identity)
         return self.outputs(component)
 
     def delete_stack(self, component):
@@ -475,6 +493,11 @@ class Environment:
             state["gpu_power"] = marker
             self.write_control("state", state, IfMatch=etag)
 
+    def verify_gpu_identity(self, expected):
+        current, _ = self.retained_gpu(self.stack("gpu"))
+        if current != expected:
+            raise RuntimeError("The GPU host or its EBS volumes changed during deployment; keeping workers disabled.")
+
     def gpu_service(self, service):
         result = self.clients["ecs"].describe_services(cluster=self.foundation["Cluster"], services=[service])
         if result.get("failures") or len(result["services"]) != 1 or result["services"][0]["status"] != "ACTIVE":
@@ -570,8 +593,13 @@ class Environment:
         self.drain()
         if running:
             try:
-                self.resume_gpu()
-                self.verify_gpu_model()
+                images, _ = self.read_control("images")
+                if not images.get("ai"):
+                    raise RuntimeError("Publish an AI image before resuming the GPU.")
+                self.gpu_start(images["ai"])
+                state, etag = self.read_control("state")
+                state["ai_image"] = images["ai"]
+                self.write_control("state", state, IfMatch=etag)
             except Exception:
                 self.set_workers(False)
                 self.resume()
@@ -608,23 +636,27 @@ class Environment:
 
     def gpu_start(self, image):
         existing = self.stack("gpu")
+        identity = None
+        if existing and existing["StackStatus"] != "ROLLBACK_COMPLETE":
+            identity, _ = self.retained_gpu(existing)
         state, _ = self.read_control("state")
         restoring = state.get("phase") == "starting" and state.get("retained", {}).get("gpu_instance")
-        if existing and existing["StackStatus"] != "ROLLBACK_COMPLETE" and (restoring or self.gpu_paused(existing)):
-            if not any(p["ParameterKey"] == "AiImage" and p["ParameterValue"] == image for p in existing["Parameters"]):
-                raise RuntimeError("The paused host uses a different image. Run gpu-resume, then publish the new AI image.")
-            # A stack update resolves the GPU AMI SSM parameter again and could replace the host.
+        if identity and (restoring or self.gpu_paused(existing)):
             self.resume_gpu()
+        if identity and any(p["ParameterKey"] == "AiImage" and p["ParameterValue"] == image for p in existing["Parameters"]):
             self.verify_gpu_model()
             return
-        quota = self.clients["service-quotas"].get_service_quota(ServiceCode="ec2", QuotaCode="L-DB2E81BA")["Quota"]["Value"]
-        if quota < 8:
-            raise RuntimeError(f"Seoul G/VT On-Demand quota is {quota} vCPU; g6.2xlarge needs at least 8. Approval is required before GPU start.")
+        if not identity:
+            quota = self.clients["service-quotas"].get_service_quota(ServiceCode="ec2", QuotaCode="L-DB2E81BA")["Quota"]["Value"]
+            if quota < 8:
+                raise RuntimeError(f"Seoul G/VT On-Demand quota is {quota} vCPU; g6.2xlarge needs at least 8. Approval is required before GPU start.")
         if self.foundation.get("CameraVolumeId"):
             ec2 = self.clients["ec2"]
             zone = ec2.describe_subnets(SubnetIds=[self.foundation["PublicA"]])["Subnets"][0]["AvailabilityZone"]
             self.verify_camera_volume(self.foundation["CameraVolumeId"], zone, self.outputs("gpu").get("GpuInstance"))
         self.deploy_stack("gpu", {**self.foundation, "AiImage": image})
+        if identity:
+            self.verify_gpu_identity(identity)
         if self.foundation.get("CameraVolumeId"):
             self.verify_camera_attachment(self.outputs("gpu")["GpuInstance"], self.foundation["CameraVolumeId"])
         self.verify_gpu_model()
@@ -720,18 +752,29 @@ class Environment:
         expected = self.foundation["AppRepository" if component == "app" else "AiRepository"]
         if not re.fullmatch(re.escape(expected) + r"@sha256:[0-9a-f]{64}", image):
             raise ValueError("Only an immutable image digest in this project's ECR repository is accepted.")
+        paused = False
         if component == "ai":
             gpu = self.stack("gpu")
-            if gpu and gpu["StackStatus"] != "ROLLBACK_COMPLETE" and self.gpu_paused(gpu):
-                raise RuntimeError("Resume the retained GPU before publishing its AI image.")
+            paused = bool(gpu and gpu["StackStatus"] != "ROLLBACK_COMPLETE" and self.gpu_paused(gpu))
         images, etag = self.read_control("images")
         previous = images.get(component)
         images[component] = image
         self.write_control("images", images, IfMatch=etag)
-        if component == "app" and bool(self.stack("app")) != bool(self.stack("eks")):
-            raise RuntimeError("Image recorded, but the environment is only partially running. Repair with start/stop; push will not create missing compute.")
-        component_stack = "app" if component == "app" else "gpu"
-        if not self.stack(component_stack):
+        if paused:
+            log("GPU is paused. AI image recorded for the next start or gpu-resume; compute remains stopped.")
+            return
+        # A failed first creation leaves a stack shell after removing its compute.
+        # Only an explicit start may delete that shell and recreate the runtime.
+        def runtime_stack(name):
+            stack = self.stack(name)
+            return stack if stack and stack["StackStatus"] != "ROLLBACK_COMPLETE" else None
+        if component == "app":
+            runtime, eks = runtime_stack("app"), runtime_stack("eks")
+            if bool(runtime) != bool(eks):
+                raise RuntimeError("Image recorded, but the environment is only partially running. Repair with start/stop; push will not create missing compute.")
+        else:
+            runtime = gpu if gpu and gpu["StackStatus"] != "ROLLBACK_COMPLETE" else None
+        if not runtime:
             log("Environment/component is off. Image recorded; no compute resources created.")
             return
         self.drain()

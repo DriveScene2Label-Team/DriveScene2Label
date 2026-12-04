@@ -1,19 +1,20 @@
 name: Release images and deploy ECS + EKS
 
 on:
-  # Legacy full-cloud deployment is opt-in. Hybrid releases must not update AWS compute.
+  push:
+    branches: [release-version]
   workflow_dispatch:
     inputs:
       component:
-        description: 'app: frontend + API, ai: shared GPU model server (manual only)'
+        description: 'all: both images, app: frontend + API, ai: shared GPU model server'
         type: choice
-        options: [app, ai]
-        default: app
+        options: [all, app, ai]
+        default: all
         required: true
       camera:
         description: Include UniDepth and DROID-SLAM in the AI image for the EC2 L4 worker
         type: boolean
-        default: false
+        default: true
       built_camera_digest:
         description: 'Optional digest from a verified CodeBuild camera image tagged <release SHA>-camera in ds2l-ai'
         type: string
@@ -22,30 +23,54 @@ on:
 permissions:
   contents: read
 
+# Keep complete releases in order, including slow AI builds. Lifecycle actions
+# share the narrower production mutation queue only when images are ready.
+concurrency:
+  group: ds2l-release-${{ github.ref }}
+  queue: max
+  cancel-in-progress: false
+
 jobs:
+  plan:
+    if: github.ref == 'refs/heads/release-version'
+    runs-on: ubuntu-24.04
+    outputs:
+      components: ${{ steps.plan.outputs.components }}
+      camera: ${{ steps.plan.outputs.camera }}
+      built_camera_digest: ${{ steps.plan.outputs.built_camera_digest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select changed application and AI images
+        id: plan
+        run: python3 scripts/aws/release_plan.py
+
   checks:
+    needs: plan
     uses: ./.github/workflows/ci.yml
     with:
-      component: ${{ inputs.component }}
+      # One verification run produces the app artifact for any app matrix job.
+      component: app
 
   images:
-    needs: checks
-    if: github.ref == 'refs/heads/release-version' && vars.AWS_DEPLOY_ENABLED == 'true'
-    runs-on: ${{ inputs.component == 'ai' && !inputs.built_camera_digest && vars.AI_BUILD_RUNNER || 'ubuntu-24.04' }}
+    needs: [plan, checks]
+    if: github.ref == 'refs/heads/release-version' && vars.AWS_DEPLOY_ENABLED == 'true' && needs.plan.outputs.components != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        component: ${{ fromJSON(needs.plan.outputs.components) }}
+    runs-on: ${{ matrix.component == 'ai' && !vars.AI_CODEBUILD_PROJECT && !needs.plan.outputs.built_camera_digest && vars.AI_BUILD_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 240
     environment: production
-    outputs:
-      image: ${{ steps.image.outputs.uri }}
-    concurrency:
-      group: ds2l-image-build-${{ inputs.component || 'app' }}
-      cancel-in-progress: false
     permissions:
       contents: read
       id-token: write
     env:
-      COMPONENT: ${{ inputs.component || 'app' }}
-      BUILD_CAMERA: ${{ inputs.camera || false }}
-      BUILT_DIGEST: ${{ inputs.built_camera_digest }}
+      COMPONENT: ${{ matrix.component }}
+      BUILD_CAMERA: ${{ matrix.component == 'ai' && needs.plan.outputs.camera == 'true' }}
+      BUILT_DIGEST: ${{ matrix.component == 'ai' && needs.plan.outputs.built_camera_digest || '' }}
       AI_BUILD_RUNNER: ${{ vars.AI_BUILD_RUNNER }}
       AI_CODEBUILD_PROJECT: ${{ vars.AI_CODEBUILD_PROJECT }}
       AWS_REGION: ap-northeast-2
@@ -61,19 +86,23 @@ jobs:
             [[ "$COMPONENT" == ai && "$BUILD_CAMERA" == true && "$BUILT_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           elif [[ "$BUILD_CAMERA" == true ]]; then
             [[ "$COMPONENT" == ai ]]
-            if [[ -z "$AI_BUILD_RUNNER" ]]; then
-              echo 'Set AI_BUILD_RUNNER to a large Docker runner or supply the verified CodeBuild digest.' >&2
+            if [[ -n "$AI_CODEBUILD_PROJECT" && "$AI_CODEBUILD_PROJECT" != ds2l-camera-build ]]; then
+              echo 'The camera build project must be ds2l-camera-build.' >&2
+              exit 1
+            fi
+            if [[ -z "$AI_CODEBUILD_PROJECT" && -z "$AI_BUILD_RUNNER" ]]; then
+              echo 'Set AI_CODEBUILD_PROJECT=ds2l-camera-build, configure AI_BUILD_RUNNER, or supply a verified digest.' >&2
               exit 1
             fi
           fi
       - name: Restore tested frontend and API
-        if: inputs.component == 'app'
+        if: matrix.component == 'app'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: release-app-jar
           path: ci-bundle
       - name: Read pinned camera runtime from ECR
-        if: inputs.component == 'ai' && inputs.camera && !inputs.built_camera_digest && !vars.AI_CODEBUILD_PROJECT
+        if: env.BUILD_CAMERA == 'true' && !env.BUILT_DIGEST && !vars.AI_CODEBUILD_PROJECT
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
@@ -81,7 +110,7 @@ jobs:
           allowed-account-ids: '189750306426'
           inline-session-policy: '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"ecr:GetAuthorizationToken","Resource":"*"},{"Effect":"Allow","Action":["ecr:BatchGetImage","ecr:GetDownloadUrlForLayer","ecr:BatchCheckLayerAvailability"],"Resource":"arn:aws:ecr:ap-northeast-2:189750306426:repository/ds2l-ai"}]}'
       - name: Build tested source
-        if: ${{ !inputs.built_camera_digest && !(inputs.component == 'ai' && inputs.camera && vars.AI_CODEBUILD_PROJECT) }}
+        if: ${{ !env.BUILT_DIGEST && !(env.BUILD_CAMERA == 'true' && vars.AI_CODEBUILD_PROJECT) }}
         run: |
           set -euo pipefail
           if [[ "$COMPONENT" == ai && "$BUILD_CAMERA" == true ]]; then
@@ -136,9 +165,23 @@ jobs:
           digest=$(aws ecr describe-images --repository-name "$repository" --image-ids imageTag="$tag" --query 'imageDetails[0].imageDigest' --output text)
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           echo "uri=$repository_uri@$digest" >> "$GITHUB_OUTPUT"
+      - name: Save this component's immutable image reference
+        env:
+          IMAGE: ${{ steps.image.outputs.uri }}
+        run: |
+          mkdir -p release-ref
+          printf '%s\n' "$IMAGE" > "release-ref/$COMPONENT.txt"
+      - name: Retain image reference for deployment
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-image-${{ matrix.component }}
+          path: release-ref/${{ matrix.component }}.txt
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
 
   deploy:
-    needs: images
+    needs: [plan, images]
     if: github.ref == 'refs/heads/release-version' && vars.AWS_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 240
@@ -151,14 +194,19 @@ jobs:
       contents: read
       id-token: write
     env:
-      COMPONENT: ${{ inputs.component || 'app' }}
       AWS_REGION: ap-northeast-2
       DS2L_PROJECT: ds2l
-      IMAGE: ${{ needs.images.outputs.image }}
+      RELEASE_COMPONENTS: ${{ needs.plan.outputs.components }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Restore image references from this release
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: release-image-*
+          merge-multiple: true
+          path: release-images
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
@@ -167,8 +215,20 @@ jobs:
           allowed-account-ids: '189750306426'
       - name: Lifecycle tooling
         run: bash scripts/aws/setup-tools.sh
-      - name: Record image and update only running environments
+      - name: Record images and update only running environments
         run: |
-          python3 scripts/aws/environment.py publish --component "$COMPONENT" --image "$IMAGE"
-          echo "Image published: $IMAGE" >> "$GITHUB_STEP_SUMMARY"
-          echo 'Stopped environments stay stopped. A manual start is required to create compute.' >> "$GITHUB_STEP_SUMMARY"
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          components = json.loads(os.environ['RELEASE_COMPONENTS'])
+          for component in ('ai', 'app'):
+              if component not in components:
+                  continue
+              image = Path('release-images', component + '.txt').read_text().strip()
+              subprocess.run(['python3', 'scripts/aws/environment.py', 'publish', '--component', component, '--image', image], check=True)
+              with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+                  summary.write(f'{component} image published: {image}\n\n')
+          PY
+          echo 'Stopped environments stay stopped. The next manual start/resume uses the published images.' >> "$GITHUB_STEP_SUMMARY"
