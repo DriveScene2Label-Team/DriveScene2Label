@@ -8,7 +8,7 @@ import { searchUrl } from '@/app/urls';
 const stageLabels: Record<string,string> = {validation_seconds:'압축·형식 검증',s3_upload_seconds:'S3 업로드',s3_verify_seconds:'S3 재조회 검증',s3_store_verify_seconds:'S3 저장·검증',database_seconds:'DB 등록',processing_seconds:'서버 처리 전체',nuscenes_import_seconds:'nuScenes 기존 적재 처리'};
 export function DatasetUpload({disabled, spring = false}: {disabled: boolean; spring?: boolean}) {
   const client=useQueryClient();
-  const [file,setFile]=useState<File|null>(null);
+  const [files,setFiles]=useState<File[]>([]);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [completed,setCompleted]=useState<CompletedUpload|null>(null);
@@ -26,11 +26,18 @@ export function DatasetUpload({disabled, spring = false}: {disabled: boolean; sp
     return () => {window.clearInterval(timer);window.removeEventListener('beforeunload',keepPage);};
   },[busy]);
   const upload=async () => {
-    if (!file) return;
-    if (!/\.(zip|tgz|tar\.gz)$/i.test(file.name)) {setError('ZIP, TGZ 또는 TAR.GZ 파일을 선택해 주세요.');return;}
-    if (!file.size || file.size>5_000_000_000) {setError('비어 있지 않은 5GB 이하 압축 파일을 선택해 주세요.');return;}
+    const first = files[0];
+    if (!first) return;
+    if (files.length > 100_000 || files.reduce((sum,file)=>sum+file.size,0)>5_000_000_000) {
+      setError('한 번에 파일 10만 개, 5GB까지 올릴 수 있어요.');return;
+    }
+    const archive = /\.(zip|tgz|tar\.gz)$/i.test(first.name);
+    if (!spring && !archive) {setError('ZIP, TGZ 또는 TAR.GZ 파일을 선택해 주세요.');return;}
     setBusy(true);setError('');setCompleted(null);setDataset(null);setProcessing(false);setJob(null);setTransfer(null);setElapsed(0);
     try {
+      const file = spring && !(files.length===1 && archive)
+        ? await (await import('./bundleUpload')).bundleUpload(files) : first;
+      if (!file.size || file.size>5_000_000_000) throw new Error('비어 있지 않은 5GB 이하 파일을 선택해 주세요.');
       if (spring) {
         const registered = await uploadChunks(file,setTransfer,() => setProcessing(true));
         await client.invalidateQueries({queryKey:['datasets'],refetchType:'all'});
@@ -45,10 +52,13 @@ export function DatasetUpload({disabled, spring = false}: {disabled: boolean; sp
   return <section className="dataset-upload" aria-label="원본 데이터 업로드">
     <h2>원본 데이터 업로드</h2>
     <p className="muted">nuScenes · 센서 ZIP · CamVid · KITTI · A2D2</p>
-    <p className="small">ZIP · TGZ · TAR.GZ · 최대 5GB. 원래 폴더 구조를 유지하면 파일 내용으로 종류를 판별해 데이터셋과 연결합니다.</p>
-    <input aria-label="원본 데이터 압축 파일" type="file" accept=".zip,.tgz,.tar.gz,application/zip,application/gzip" disabled={disabled||busy}
-      onChange={e => {setFile(e.currentTarget.files?.[0]??null);setError('');setCompleted(null);setDataset(null);}} />
-    <button className="btn primary wide" disabled={!file||disabled||busy} onClick={() => void upload()}>{busy ? (job || processing ? '데이터 등록 중…' : '파일 전송 중…') : '데이터 업로드'}</button>
+    <p className="small">{spring ? '압축 파일이나 사진·라벨 등 개별 파일을 함께 선택하세요. 최대 5GB.' : 'ZIP · TGZ · TAR.GZ · 최대 5GB.'}</p>
+    <input aria-label="원본 데이터 압축 파일" type="file" multiple={spring} accept={spring ? undefined : '.zip,.tgz,.tar.gz,application/zip,application/gzip'} disabled={disabled||busy}
+      onChange={e => {setFiles(Array.from(e.currentTarget.files??[]));setError('');setCompleted(null);setDataset(null);}} />
+    {spring && <label className="small">폴더 구조 유지 <input aria-label="원본 데이터 폴더" type="file" multiple
+      {...{webkitdirectory:''}} disabled={disabled||busy}
+      onChange={e => {setFiles(Array.from(e.currentTarget.files??[]));setError('');setCompleted(null);setDataset(null);}} /></label>}
+    <button className="btn primary wide" disabled={!files.length||disabled||busy} onClick={() => void upload()}>{busy ? (job || processing ? '데이터 등록 중…' : '파일 준비·전송 중…') : '데이터 업로드'}</button>
     {busy && <div role="status">
       {processing ? <p>전송을 마쳤습니다. 서버에서 데이터셋을 준비하고 있습니다.</p> : job ? <p>{job.family && job.family+' 형식 확인 · '}{job.phase}</p> : <>
         <progress aria-label="파일 전송 진행률" max={100} value={transfer ? Math.floor(transfer.loaded/transfer.total*100) : 0}/>
@@ -58,7 +68,10 @@ export function DatasetUpload({disabled, spring = false}: {disabled: boolean; sp
     </div>}
     {error && <p className="notice notice--err" role="alert">{error}</p>}
     {dataset && <div className="upload-complete" role="status">
-      {['camvid-segnet','kitti-object-camera','a2d2-front'].includes(dataset.version ?? '') ? <>
+      {dataset.version === 'inferred-files' ? <>
+        <p>파일을 등록했습니다. 자동으로 읽은 구조와 연결을 확인할 수 있어요.</p>
+        <Link className="btn primary" to={'/datasets/'+dataset.datasetId+'/schema'}>자동 인식 결과 열기</Link>
+      </> : ['camvid-segnet','kitti-object-camera','a2d2-front'].includes(dataset.version ?? '') ? <>
         <p>데이터셋을 등록했습니다.</p>
         <Link className="btn primary" to={'/datasets/'+dataset.datasetId+'/frames'}>등록된 프레임 열기</Link>
       </> : <><p>{dataset.sceneCount}개 씬을 등록했습니다.</p>
@@ -84,7 +97,7 @@ export function DatasetUpload({disabled, spring = false}: {disabled: boolean; sp
         <li><a href="https://a2d2-dataset.github.io/" target="_blank" rel="noreferrer">A2D2</a>: 시퀀스/camera/cam_*와 대응 lidar·label3D.</li>
         <li><a href="https://github.com/alexgkendall/SegNet-Tutorial" target="_blank" rel="noreferrer">CamVid(SegNet)</a>: train/val/test 이미지와 대응 trainannot/valannot/testannot 클래스 ID 마스크.</li></>}
       </ul>
-      <p>한 압축 파일에 한 데이터 종류를 넣어 주세요. 압축 해제 후 최대 8GiB. 일반 JPG·MP4만으로는 종류·라벨 관계를 판별할 수 없습니다.</p>
+      <p>압축 해제 후 최대 8GiB. {spring ? '일반 사진은 프레임으로 등록하고 라벨 참조가 애매하면 확인 목록에 표시합니다.' : '한 압축 파일에 한 데이터 종류를 넣어 주세요.'}</p>
       <p>끊긴 전송은 같은 파일을 선택해 재시도하세요. nuScenes 형식의 업로드는 원본·기존 정답 라벨을 등록합니다.</p>
     </details>
   </section>;

@@ -32,11 +32,13 @@ public class DatasetLibraryController {
                      WHEN EXISTS(SELECT 1 FROM sensor WHERE dataset_id=d.id AND modality='camera') THEN 'camera'
                      ELSE 'unknown' END) AS sensor_kind,
                    stats.scenes AS scene_count, stats.frames+cv.frames AS frame_count,
-                   (SELECT count(*) FROM sample_data WHERE dataset_id=d.id)+cv.files AS file_count,
+                   CASE WHEN d.version='inferred-files' THEN (SELECT count(DISTINCT path) FROM upload_schema_entry WHERE dataset_id=d.id)
+                        ELSE (SELECT count(*) FROM sample_data WHERE dataset_id=d.id)+cv.files END AS file_count,
                    cv.frames>0 OR EXISTS(SELECT 1 FROM sensor WHERE dataset_id=d.id AND modality='camera') AS has_camera,
                    EXISTS(SELECT 1 FROM sensor WHERE dataset_id=d.id AND modality='radar') AS has_radar,
                    d.input_sensor_kind IS NOT NULL AND cv.frames=0 AS converted_input,
-                   cv.labels>0 OR EXISTS(SELECT 1 FROM gt_annotation WHERE dataset_id=d.id) AS has_labels,
+                   cv.labels>0 OR EXISTS(SELECT 1 FROM gt_annotation WHERE dataset_id=d.id)
+                     OR EXISTS(SELECT 1 FROM upload_schema_entry WHERE dataset_id=d.id AND image_path IS NOT NULL) AS has_labels,
                    u.size_bytes, d.storage_key='uploads' AND :owner<>'internal'
                        AND (u.owner_id IS NULL OR u.owner_id=:owner) AS can_delete,
                    CASE WHEN cv.first_frame IS NOT NULL THEN '/api/datasets/' || d.id || '/camera-frames/' || cv.first_frame || '/image'

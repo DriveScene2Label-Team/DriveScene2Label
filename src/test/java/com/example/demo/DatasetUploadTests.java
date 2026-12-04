@@ -138,8 +138,58 @@ class DatasetUploadTests {
    mvc.perform(get("/api/datasets/{id}/search-index",id)).andExpect(jsonPath("$.status").value("PENDING"))
      .andExpect(jsonPath("$.totalImages").value(1)).andExpect(jsonPath("$.indexedImages").value(0));
   }
-  assertThatThrownBy(()->uploads.upload(new MockMultipartFile("file","bad.zip","application/zip",zip(Map.of("train/a.png",png)))))
+  assertThatThrownBy(()->uploads.upload(new MockMultipartFile("file","bad.zip","application/zip",zip(Map.of("train/a.png",png,"trainannot/b.png",png)))))
     .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+ }
+ @Test void infersPhotosSchemasAndOnlyAsksAboutAmbiguousLabels() throws Exception {
+  var bytes = new ByteArrayOutputStream();
+  javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(8,6,java.awt.image.BufferedImage.TYPE_INT_RGB),"JPEG",bytes);
+  var entries = Map.of("front/a.jpg",bytes.toByteArray(),"rear/a.jpg",bytes.toByteArray(),
+      "labels.json","{\"images\":[{\"id\":7,\"file_name\":\"front/a.jpg\"}],\"annotations\":[{\"image_id\":7,\"bbox\":[1,2,3,4]},{\"filename\":\"a.jpg\"}]}".getBytes(),
+      "frames.csv","name,index,visible\r\nfront,2,true\r\n".getBytes());
+  var archive = zip(entries);
+  var session = chunks.create("new-layout.zip",archive.length);
+  chunks.part(session.id(),0,new ByteArrayInputStream(archive));
+  chunks.complete(session.id());
+  chunks.process(chunks.claim().orElseThrow());
+  var done = chunks.status(session.id());
+  assertThat(done.version()).isEqualTo("inferred-files");
+  String base = "/api/datasets/"+done.datasetId()+"/schema";
+  var page = json.readTree(mvc.perform(get(base)).andExpect(jsonPath("$.pending").value(1))
+      .andExpect(jsonPath("$.entries[0].location").value("row 2")).andReturn().getResponse().getContentAsString());
+  long ambiguous = page.path("entries").get(0).path("id").asLong();
+  mvc.perform(get(base+"?review=false"))
+      .andExpect(jsonPath("$.entries[?(@.image == 'front/a.jpg')].kind").value(org.hamcrest.Matchers.hasItem("label")))
+      .andExpect(jsonPath("$.entries[?(@.kind == 'table')].schema.columns.index[0]").value(org.hamcrest.Matchers.hasItem("integer")));
+  mvc.perform(put(base+"/"+ambiguous).contentType("application/json").content("{\"image\":\"rear/a.jpg\"}"))
+      .andExpect(status().isNoContent());
+  mvc.perform(get(base)).andExpect(jsonPath("$.pending").value(0));
+  mvc.perform(get("/api/dataset-uploads/{id}/original",done.datasetId())).andExpect(content().bytes(archive));
+ }
+ @Test void singlePngZipRegistersAFrameAndQueuesLabelingWithoutCalibration() throws Exception {
+  var image = new ByteArrayOutputStream();
+  javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(16,12,java.awt.image.BufferedImage.TYPE_INT_RGB),"PNG",image);
+  var archive = zip(Map.of("photos/road.png",image.toByteArray()));
+  var session = chunks.create("one-photo.zip",archive.length);
+  chunks.part(session.id(),0,new ByteArrayInputStream(archive));
+  chunks.complete(session.id());
+  chunks.process(chunks.claim().orElseThrow());
+  var done = chunks.status(session.id());
+  assertThat(done.status()).isEqualTo("COMPLETED");
+  long dataset = done.datasetId();
+  String frames = "/api/datasets/"+dataset+"/camera-frames";
+  var catalog = json.readTree(mvc.perform(get(frames)).andExpect(status().isOk())
+      .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].imagePath").value("photos/road.png"))
+      .andReturn().getResponse().getContentAsString());
+  long frame = catalog.get(0).path("id").asLong();
+  mvc.perform(get(frames+"/"+frame+"/image")).andExpect(content().contentType("image/png"))
+      .andExpect(content().bytes(image.toByteArray()));
+  assertThat(frameLabels.enqueuePhotos(dataset,List.of(frame),"local")).hasSize(1);
+  var work = frameLabels.claim().orElseThrow();
+  assertThat(work.frameId()).isEqualTo(frame);
+  assertThat(work.imagePath()).isEqualTo("photos/road.png");
+  assertThat(work.lidarPath()).isNull();
+  assertThat(work.calibrationPath()).isNull();
  }
  @Test void nativePredictionIsScopedToItsUploaderAndOnlyClaimsOneJobPerFrame() throws Exception {
   var png=new ByteArrayOutputStream();

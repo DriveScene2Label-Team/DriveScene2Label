@@ -24,11 +24,13 @@ public class DatasetUploadService {
  private final CameraIngestClient cameraWorker;
  private final CameraDatasetRegistration cameraRegistration;
  private final CameraCatalogImport cameraCatalog;
+ private final UploadSchema uploadSchema;
  private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
  public DatasetUploadService(DatasetStorage storage,NuscenesImporter importer,UploadArchiveStore archives,org.springframework.jdbc.core.simple.JdbcClient jdbc,@Value("${uploads.max-expanded-bytes:8589934592}") long maxExpanded,
-   CameraIngestClient cameraWorker,CameraDatasetRegistration cameraRegistration,CameraCatalogImport cameraCatalog) {
+   CameraIngestClient cameraWorker,CameraDatasetRegistration cameraRegistration,CameraCatalogImport cameraCatalog,UploadSchema uploadSchema) {
   this.storage=storage;this.importer=importer;this.maxExpanded=maxExpanded;this.archives=archives;this.jdbc=jdbc;
   this.cameraWorker=cameraWorker;this.cameraRegistration=cameraRegistration;this.cameraCatalog=cameraCatalog;
+   this.uploadSchema=uploadSchema;
  }
  public record Uploaded(long datasetId,String version,int sceneCount) {}
  public Uploaded upload(MultipartFile file) throws IOException {
@@ -60,6 +62,7 @@ public class DatasetUploadService {
    logger.info("Dataset upload id={} stage={} event=completed wall_ms={}",key,stage,(System.nanoTime()-stageStarted)/1_000_000);stageStarted=System.nanoTime();
    stage="EXTRACTING";logger.info("Dataset upload id={} stage={} bytes={} format={}",key,stage,file.getSize(),format);
    extract(archive,root,maxExpanded);
+   stage="DETECTING_SCHEMA";
    boolean rawSensors=format==DatasetArchive.Format.ZIP && isSensorFolder(root);
    String inputKind=Files.isDirectory(root.resolve("lidar")) ? "lidar_camera" : "camera_only";
    if(rawSensors) {
@@ -82,6 +85,14 @@ public class DatasetUploadService {
      logger.info("Dataset upload id={} stage=COMPLETED format={} datasetId={} frames={}",key,result.version(),result.datasetId(),frames.size());
      return result;
     }
+    var profile=uploadSchema.inspect(root);
+    if(profile.entries().isEmpty()) throw bad("압축 파일에 등록할 파일이 없습니다.");
+    String checksum=CameraCatalogImport.checksum(archive);
+    archives.put(key,archive); remoteStored=archives.enabled();
+    var result=uploadSchema.register(key,checksum,profile);
+    logger.info("Dataset upload id={} stage=COMPLETED format={} datasetId={} files={} frames={}",
+      key,result.version(),result.datasetId(),profile.entries().size(),profile.frames().size());
+    return result;
    }
    if(versions.size()!=1) throw bad("nuScenes 메타데이터 폴더, rig.json과 images, 또는 CamVid train/trainannot 사진·마스크 쌍을 확인해 주세요.");
    logger.info("Dataset upload id={} stage={} event=completed wall_ms={}",key,stage,(System.nanoTime()-stageStarted)/1_000_000);stageStarted=System.nanoTime();
@@ -120,6 +131,14 @@ public class DatasetUploadService {
  }
  public static void extract(Path archive,Path root,long maxExpanded) throws IOException {
   DatasetArchive.extract(archive,root,maxExpanded);
+  Path nested = DatasetStorage.metadataRoot(root);
+  if (!nested.equals(root)) {
+   try (var children = Files.list(nested)) {
+    var items = children.toList();
+    if (items.stream().noneMatch(path -> Files.exists(root.resolve(path.getFileName()))))
+     for (Path path : items) Files.move(path, root.resolve(path.getFileName()));
+   }
+  }
  }
  private static ResponseStatusException bad(String message) { return new ResponseStatusException(HttpStatus.BAD_REQUEST,message); }
 }

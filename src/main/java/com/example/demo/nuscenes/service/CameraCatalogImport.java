@@ -52,6 +52,7 @@ public class CameraCatalogImport {
             }
         }
         var frames = new ArrayList<Frame>();
+        if (masks.isEmpty()) images.clear();
         if (!a2d2.isEmpty()) {
             if (!kitti.isEmpty() || !images.isEmpty() || !masks.isEmpty()) throw invalid("한 번에 한 데이터셋을 올려 주세요.");
             return a2d2;
@@ -94,12 +95,16 @@ public class CameraCatalogImport {
     private static String relative(Path root,Path file) { return root.relativize(file).toString().replace('\\','/'); }
     private static ResponseStatusException invalid(String reason) { return new ResponseStatusException(HttpStatus.BAD_REQUEST,reason); }
     private static int[] dimensions(Path file) throws IOException {
+        return dimensions(file, Set.of("png"));
+    }
+
+    static int[] dimensions(Path file, Set<String> formats) throws IOException {
         try (var stream = ImageIO.createImageInputStream(file.toFile())) {
             var readers = ImageIO.getImageReaders(stream);
             if (!readers.hasNext()) throw invalid("PNG를 읽을 수 없습니다: " + file.getFileName());
             var reader = readers.next();
             try {
-                if (!reader.getFormatName().equalsIgnoreCase("PNG")) throw invalid("PNG 파일이 필요합니다.");
+                if (!formats.contains(reader.getFormatName().toLowerCase(Locale.ROOT))) throw invalid("지원하지 않는 이미지 형식입니다.");
                 reader.setInput(stream,true,true);
                 int w = reader.getWidth(0), h = reader.getHeight(0);
                 if ((long)w*h > 16_000_000 || w>16384 || h>16384) throw invalid("CamVid 이미지 크기가 너무 큽니다.");
@@ -121,10 +126,15 @@ public class CameraCatalogImport {
     public DatasetUploadService.Uploaded register(String key,String checksum,List<Frame> frames) {
         boolean hasLidar=frames.getFirst().lidar()!=null;
         String version=hasLidar?"a2d2-front":frames.getFirst().mask()==null?"kitti-object-camera":"camvid-segnet";
+        return register(key, checksum, frames, version, hasLidar ? "lidar" : "camera");
+    }
+
+    @Transactional
+    public DatasetUploadService.Uploaded register(String key, String checksum, List<Frame> frames, String version, String sensor) {
         long dataset = jdbc.queryForObject("""
             INSERT INTO dataset(name,version,storage_key,root_relative_path,source_checksum,input_sensor_kind)
             VALUES(?,?,'uploads',?,?,?) RETURNING id
-            """,Long.class,"upload-"+key,version,key,checksum,hasLidar?"lidar":"camera");
+            """,Long.class,"upload-"+key,version,key,checksum,frames.isEmpty() ? null : sensor);
         jdbc.batchUpdate("""
             INSERT INTO camera_catalog_frame(dataset_id,split,image_path,mask_path,calibration_path,boxes_path,width,height,lidar_path)
             VALUES(?,?,?,?,?,?,?,?,?)

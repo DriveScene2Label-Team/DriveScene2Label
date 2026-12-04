@@ -43,6 +43,15 @@ public class DatasetStorage {
   }
   throw new IOException("Unsupported dataset storage");
  }
+ public static Path metadataRoot(Path root) throws IOException {
+  if (Files.isDirectory(root.resolve("v1.0-mini")) || Files.isDirectory(root.resolve("v1.0-trainval"))) return root;
+  try(var paths=Files.find(root, 8, (path, attrs) -> attrs.isDirectory()
+      && (path.getFileName().toString().equals("v1.0-mini") || path.getFileName().toString().equals("v1.0-trainval"))
+      && Files.isRegularFile(path.resolve("scene.json")) && Files.isRegularFile(path.resolve("sample_data.json")))) {
+   var parents=paths.map(Path::getParent).distinct().limit(2).toList();
+   return parents.size()==1 ? parents.getFirst() : root;
+  }
+ }
  public synchronized Path archive(String key) throws IOException {
   validateKey(key);
   Path directory=uploads.resolve("archives");

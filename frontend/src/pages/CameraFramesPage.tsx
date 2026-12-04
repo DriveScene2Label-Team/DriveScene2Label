@@ -177,7 +177,8 @@ export default function CameraFramesPage() {
             {!result && <p>이 프레임에 저장된 예측이 없어요.</p>}
             {frame.hasMask && <a className="link" href={path+'/mask'}>원본 GT 마스크 열기</a>}
             {frame.hasBoxes && <a className="link" href={path+'/boxes'}>원본 GT 박스 열기</a>}
-            {entry.version!=='camvid-segnet' && <a className="link" href={path+'/calibration'}>{lidar?'카메라 메타데이터':'카메라 보정값'} 열기</a>}
+            {entry.version==='inferred-files' ? <Link className="link" to={'/datasets/'+entry.id+'/schema?frame='+frame.id}>이 사진에 연결된 라벨</Link>
+              : entry.version!=='camvid-segnet' && <a className="link" href={path+'/calibration'}>{lidar?'카메라 메타데이터':'카메라 보정값'} 열기</a>}
             {lidar && <a className="link" href={path+'/lidar'}>LiDAR 점군 받기</a>}
           </section>}
           {tab==='프레임' && <section className="group"><h3 className="group-title">프레임 탐색</h3>
