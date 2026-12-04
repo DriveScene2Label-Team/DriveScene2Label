@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toApiError } from '@/api/http';
 import type { NativeBox } from '@/features/labeling/NativeGroundTruth';
@@ -28,7 +28,7 @@ export function canRender3d(): boolean {
   if (typeof WebGLRenderingContext === 'undefined') return (webgl = false);
   try {
     const canvas = document.createElement('canvas');
-    webgl = !!(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
+    webgl = !!canvas.getContext('webgl2');
   } catch { webgl = false; }
   return webgl;
 }
@@ -42,7 +42,9 @@ export function World3DPanel({ path, nextPath, lidar, truth, labels, predictions
   /** Shown instead when WebGL is unavailable. */
   fallback: ReactNode;
 }) {
-  const enabled = canRender3d();
+  const [rendererFailed, setRendererFailed] = useState(false);
+  const onUnavailable = useCallback(() => setRendererFailed(true), []);
+  const enabled = !rendererFailed && canRender3d();
   const client = useQueryClient();
   const scan = useQuery({ ...frameLidarQuery(path), enabled: enabled && lidar });
   useEffect(() => {
@@ -70,7 +72,7 @@ export function World3DPanel({ path, nextPath, lidar, truth, labels, predictions
   if (missing) notes.push(<span key="m">3D 정보가 없는 예측 {missing}개는 표시하지 않았어요.</span>);
   const label = `3D 장면 · ${points ? `점 ${(points.length / 3).toLocaleString()}개 · ` : ''}GT ${boxes.length - boxes.filter(b => b.kind === 'pred').length}개 · 예측 ${boxes.filter(b => b.kind === 'pred').length}개`;
   return <Suspense fallback={<div className="native-bev world3d"><div className="w3-status" role="status">3D 화면 준비 중…</div></div>}>
-    <FrameWorld3D points={points} boxes={boxes} names={names} onPick={onPick} onClear={onClear} label={label}>
+    <FrameWorld3D points={points} boxes={boxes} names={names} onPick={onPick} onClear={onClear} label={label} onUnavailable={onUnavailable}>
       {notes.length > 0 && <div className="w3-notes" role="status">{notes}</div>}
     </FrameWorld3D>
   </Suspense>;

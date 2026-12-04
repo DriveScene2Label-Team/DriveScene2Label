@@ -148,3 +148,21 @@ test('LiDAR가 없는 KITTI형 데이터는 GT 3D 필드로 박스만 그린다'
   await expect(world(page).getByText('LiDAR가 없는 데이터라 박스만 표시해요.')).toBeVisible();
   expect(calls.lidar).toBe(0);
 });
+
+test('3D 렌더러를 초기화할 수 없으면 기존 평면도에서 검토한다', async ({ page }) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = new Proxy(getContext, {
+      apply(target, canvas, args) {
+        // The capability probe succeeds, but the actual renderer cannot obtain its context.
+        if (args[0] === 'webgl2' && args[1]) return null;
+        return Reflect.apply(target, canvas, args);
+      },
+    });
+  });
+  await mockApi(page);
+  await page.goto(`/datasets/${CAMERA.id}/frames?frame=1&view=bev`);
+  const plan = page.getByRole('group', { name: '전방 카메라 좌표 기준 3D 박스 평면도' });
+  await expect(plan).toBeVisible();
+  await expect(plan.getByLabel('평면도 예측 car', { exact: true })).toBeVisible();
+});

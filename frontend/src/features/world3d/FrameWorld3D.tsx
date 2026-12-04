@@ -31,6 +31,7 @@ interface Props {
   onPick?: (index: number, additive: boolean) => void;
   onClear?: () => void;
   label: string;
+  onUnavailable: () => void;
   children?: ReactNode;
 }
 
@@ -247,13 +248,12 @@ function createWorld(host: HTMLDivElement, handlers: { current: Pick<Props, 'onP
 }
 
 /** Interactive 3D view of one native frame: LiDAR points, GT and predicted cuboids in the camera-view frame. */
-export default function FrameWorld3D({ points, boxes, names, onPick, onClear, label, children }: Props) {
+export default function FrameWorld3D({ points, boxes, names, onPick, onClear, label, onUnavailable, children }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const world = useRef<World | null>(null);
   const handlers = useRef<Pick<Props, 'onPick' | 'onClear'>>({ onPick, onClear });
   handlers.current = { onPick, onClear };
   const [view, setView] = useState<WorldView>('chase');
-  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!host.current) return;
@@ -262,10 +262,9 @@ export default function FrameWorld3D({ points, boxes, names, onPick, onClear, la
       world.current = created.world;
       return () => { world.current = null; created.dispose(); };
     } catch {
-      setFailed(true);
-      return undefined;
+      onUnavailable();
     }
-  }, []);
+  }, [onUnavailable]);
   // Ground from the scan is computed once per scan (it sorts up to 300k heights), not on every selection change.
   const scanGround = useMemo(() => (points?.length ? groundLevel(points, []) : null), [points]);
   const ground = scanGround ?? groundLevel(null, boxes.map(b => b.corners));
@@ -277,7 +276,6 @@ export default function FrameWorld3D({ points, boxes, names, onPick, onClear, la
   return <div className="native-bev world3d" role="group" aria-label={label}
     data-points={points ? points.length / 3 : 0} data-gt={boxes.length - predicted.length} data-pred={predicted.length}>
     <div ref={host} className="w3-host" />
-    {failed && <div className="w3-status" role="status">이 브라우저에서 3D 화면을 만들지 못했어요.</div>}
     <div className="w3-top">
       {children}
       <div className="w3-views" role="group" aria-label="3D 시점">
