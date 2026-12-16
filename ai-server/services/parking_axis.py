@@ -42,17 +42,21 @@ class Car:
         return atan2(self.pose[1, 0], self.pose[0, 0])
 
 
-def _candidates(frame, to_ego):
+def _candidates(frame, to_ego, *, dense=False):
     cars = []
     for i, obj in enumerate(frame.objects):
-        if obj.sam_label != "car" or obj.velocity is None:
+        if obj.sam_label != "car" or (obj.velocity is None and not dense):
             continue
-        speed = np.linalg.norm(obj.velocity)
-        if not np.isfinite(speed) or speed >= MAX_PARKING_SPEED:
+        if obj.velocity is not None and (
+            not np.isfinite(obj.velocity).all() or np.linalg.norm(obj.velocity) >= MAX_PARKING_SPEED
+        ):
             continue
         length, width, height = map(float, obj.bbox_dims)
         if not (
-            2.7 <= length <= 6.2 and 1.3 <= width <= 2.6 and length > 1.35 * width and 1 <= height <= 2.7
+            2.7 <= length <= 6.2
+            and 1.3 <= width <= (3.0 if dense else 2.6)
+            and length > 1.35 * width
+            and 1 <= height <= 2.7
         ):
             continue
         pose = to_ego @ obj.bbox_to_lidar
@@ -285,18 +289,357 @@ def _vehicles(frame, to_ego):
                 yield Car(i, to_ego @ obj.bbox_to_lidar, length, width)
 
 
-def refine_frame(frame, ego_to_lidar, *, protected=()):
+# Work at a finer resolution than the single-scan pass. A wide radius can
+# merge two parked cars into one when the space between them is very small.
+_CELL = 0.14
+_HALF_GRID = 400
+
+
+def _stable_components(scans):
+    """Find footprints seen in at least two ego-motion compensated scans."""
+    size = 2 * _HALF_GRID
+    counts = np.zeros((size, size), np.uint8)
+    seen = np.zeros_like(counts, dtype=bool)
+    for points, transform in scans:
+        xyz = np.asarray(points)
+        if xyz.ndim != 2 or xyz.shape[1] < 3:
+            continue
+        xyz = xyz[:, :3] @ transform[:3, :3].T + transform[:3, 3]
+        xy = xyz[(xyz[:, 2] > 0.38) & (xyz[:, 2] < 1.55), :2]
+        xy = xy[np.all(np.abs(xy) < (_HALF_GRID - 2) * _CELL, axis=1)]
+        ij = np.floor(xy / _CELL).astype(int) + _HALF_GRID
+        occ = np.zeros_like(seen)
+        occ[ij[:, 0], ij[:, 1]] = True
+        seen |= occ
+        wide = occ | np.roll(occ, 1, axis=0) | np.roll(occ, -1, axis=0)
+        counts += wide | np.roll(wide, 1, axis=1) | np.roll(wide, -1, axis=1)
+    # Eight-connected components over occupied cells. Neighbouring returns
+    # within one cell count as repeated observations, never multiple votes
+    # from the same scan.
+    cells = set(np.flatnonzero(seen & (counts >= 2)).tolist())
+    offsets = (-size - 1, -size, -size + 1, -1, 1, size - 1, size, size + 1)
+    while cells:
+        component = [cells.pop()]
+        for cell in component:
+            for offset in offsets:
+                key = cell + offset
+                if key in cells:
+                    cells.remove(key)
+                    component.append(key)
+        if 18 <= len(component) <= 620:
+            grid = np.column_stack(divmod(np.array(component), size))
+            yield (grid - _HALF_GRID + 0.5) * _CELL
+
+
+@dataclass
+class Footprint:
+    xy: np.ndarray
+    center: np.ndarray
+    angle: float
+    major: float
+    minor: float
+
+    @property
+    def elongated(self):
+        return self.major >= 2.35 and self.major > 1.35 * self.minor
+
+
+def _footprint(xy):
+    """Minimum-area rectangle after trimming isolated returns."""
+    if np.any(np.ptp(xy, axis=0) > 6.5):
+        return None
+    angles = np.deg2rad(np.arange(0, 90))
+    c, s = np.cos(angles), np.sin(angles)
+    x, y = xy.T
+    u = x[:, None] * c + y[:, None] * s
+    v = -x[:, None] * s + y[:, None] * c
+    lo, hi = np.percentile([u, v], [1, 99], axis=1)
+    span = hi - lo
+    k = np.argmin(span[0] * span[1])
+    major, minor = sorted(span[:, k], reverse=True)
+    if not (1.25 <= major <= 5.6 and 0.45 <= minor <= 2.45):
+        return None
+    angle = angles[k] + (pi / 2 if span[0, k] < span[1, k] else 0)
+    return Footprint(xy, xy.mean(0), angle, major, minor)
+
+
+def _dense_axis(index, footprints):
+    """Fit a row through independent clusters, including nearby unlabelled cars."""
+    centers = np.array([g.center for g in footprints])
+    offsets = centers - centers[index]
+    distance = np.linalg.norm(offsets, axis=1)
+    best = None
+    for j in np.flatnonzero((distance >= 1.85) & (distance <= 3.65)):
+        tangent = offsets[j] / distance[j]
+        normal = np.array([-tangent[1], tangent[0]])
+        ids = np.flatnonzero((abs(offsets @ normal) < 1.0) & (distance < 10.0))
+        if len(ids) < 3:
+            continue
+        gaps = np.diff(np.sort(offsets[ids] @ tangent))
+        if gaps.min() < 1.6 or gaps.max() > 3.85 or np.median(gaps) > 3.4:
+            continue
+        pts = centers[ids]
+        _, _, axes = np.linalg.svd(pts - pts.mean(0), full_matrices=False)
+        scatter = np.max(abs((pts - pts.mean(0)) @ axes[1]))
+        if scatter > 0.78:
+            continue
+        across = atan2(axes[1, 1], axes[1, 0])
+        # The row normal resolves the 90 degree ambiguity for short edges.
+        # Full sides carry more information, especially for diagonal parking.
+        votes = []
+        anchors = 0
+        for k in ids:
+            g = footprints[k]
+            d = axis_delta(g.angle, across)
+            if g.elongated:
+                if abs(d) > np.deg2rad(42):
+                    break
+                votes.extend([d] * 3)
+                anchors += 1
+            else:
+                votes.append(min((d, axis_delta(g.angle + pi / 2, across)), key=abs))
+        else:
+            if not anchors:
+                continue
+            delta = float(np.median(votes))
+            if np.median(abs(np.array(votes) - delta)) > np.deg2rad(15):
+                continue
+            rank = (-len(ids), -anchors, scatter)
+            if best is None or rank < best[0]:
+                best = (rank, across + delta, len(ids))
+    if best:
+        return best[1:]
+    # At the end of a row, two well-observed, parallel long edges can
+    # suffice. Do not infer a pair from two ambiguous short returns.
+    g = footprints[index]
+
+    def clear_side(piece):
+        return piece.major >= 2.8 and piece.minor >= 1.15 and piece.major > 1.55 * piece.minor
+
+    if not clear_side(g):
+        return None
+    for j in np.argsort(distance):
+        if not 1.95 <= distance[j] <= 3.6 or not clear_side(footprints[j]):
+            continue
+        d = axis_delta(footprints[j].angle, g.angle)
+        axis = g.angle + d / 2
+        along = abs(offsets[j] @ [cos(axis), sin(axis)])
+        across = abs(offsets[j] @ [-sin(axis), cos(axis)])
+        if abs(d) < np.deg2rad(10) and along < 1.3 and across > 1.85:
+            return axis, 2
+    return None
+
+
+def _row_fit(car, piece, angle, sensor, mask_support, fixed):
+    """Compare input, quarter-turn, and continuous row direction in metres."""
+    dims = np.array([car.length, car.width])
+
+    def evaluate(a):
+        axes = np.array([[cos(a), -sin(a)], [sin(a), cos(a)]])
+        local = piece.xy @ axes
+        lo, hi = np.percentile(local, [1, 99], axis=0)
+        span = hi - lo
+        mid = (lo + hi) / 2
+        # Complete an obscured long side away from the sensor. A short edge
+        # gives a lateral midpoint, not the left or right edge of the car.
+        if span[0] < 0.8 * car.length:
+            mid[0] = lo[0] + car.length / 2 if mid[0] > sensor @ axes[:, 0] else hi[0] - car.length / 2
+        center = axes @ mid
+        overflow = np.maximum(0.0, np.abs(local - mid) - dims / 2).max(axis=1)
+        shift = np.linalg.norm(center - car.xy)
+        score = (
+            np.maximum(span - dims, 0).sum()
+            + np.percentile(overflow, 90)
+            + car.width * 0.5 * abs(sin(a - angle))
+            + 0.08 * shift
+        )
+        return float(score), center, shift, overflow
+
+    angles = [car.angle, car.angle + pi / 2, angle]
+    scores = [evaluate(a) for a in angles]
+    k = min(range(len(scores)), key=lambda j: scores[j][0])
+    score, center, shift, overflow = scores[k]
+    turn = axis_delta(angles[k], car.angle)
+    if (
+        abs(turn) < np.deg2rad(15)
+        or scores[0][0] - score < 0.18
+        or abs(sin(angles[k] - angle)) > 0.28
+        or shift > min(1.95, car.length * 0.5)
+        or np.mean(overflow > 0.25) > 0.1
+    ):
+        return None
+    # A large move along the row risks borrowing the next stall even
+    # when the mask overlaps a convincing neighbouring footprint.
+    if abs((center - car.xy) @ [-sin(angle), cos(angle)]) > 0.75 * car.width and mask_support < 0.85:
+        return None
+    pose = car.pose.copy()
+    pose[:2, :3] = np.array([[cos(turn), -sin(turn)], [sin(turn), cos(turn)]]) @ pose[:2, :3]
+    candidate = Car(car.index, pose, car.length, car.width)
+    # If a fixed neighbour blocks this fit, allow up to two grid cells
+    # plus half the unobserved width. Only move further towards the
+    # original center, always rechecking point coverage and collisions.
+    normal = np.array([-sin(angles[k]), cos(angles[k])])
+    offsets = [0.0, _CELL, -_CELL, 2 * _CELL, -2 * _CELL]
+    limit = min(0.3 * car.width, max(0.0, (car.width - np.ptp(piece.xy @ normal)) / 2) + 2 * _CELL)
+    towards = (car.xy - center) @ normal
+    for step in np.arange(3 * _CELL, limit + 1e-6, _CELL):
+        if step <= abs(towards):
+            offsets.append(np.sign(towards) * step)
+    for offset in offsets:
+        pose[:2, 3] = center + offset * normal
+        shift = np.linalg.norm(candidate.xy - car.xy)
+        if shift > min(1.95, car.length * 0.5):
+            continue
+        if any(
+            _overlap(candidate, o) and _intersection(candidate, o) + 0.05 >= _intersection(car, o)
+            for o in fixed
+        ):
+            continue
+        local = (piece.xy - candidate.xy) @ np.array(
+            [[cos(angles[k]), -sin(angles[k])], [sin(angles[k]), cos(angles[k])]]
+        )
+        overflow = np.maximum(0.0, np.abs(local) - dims / 2).max(axis=1)
+        if np.mean(overflow > 0.25) <= 0.1:
+            break
+    else:
+        return None
+    return candidate, {
+        "lateral_adjustment_m": round(float(abs(offset)), 3),
+        "index": car.index,
+        "reason": "dense_row",
+        "points": len(piece.xy),
+        "ambiguous_center": False,
+        "turn_deg": round(degrees(turn), 3),
+        "shift_m": round(float(shift), 4),
+        "residual_m": round(float(overflow.mean()), 4),
+        "scores_m": {
+            name: round(val[0], 4) for name, val in zip(("original", "quarter_turn", "row"), scores)
+        },
+        "selected": ("original", "quarter_turn", "row")[k],
+    }
+
+
+def _dense_proposals(frame, to_ego, protected, neighbors):
+    """Use independent scan geometry, not a missing velocity treated as zero."""
+    cars = _candidates(frame, to_ego, dense=True)
+    if not cars or not neighbors:
+        return {}
+    eligible = {c.index for c in cars if c.index not in protected}
+    fixed = [o for o in _vehicles(frame, to_ego) if o.index not in eligible]
+    scans = [(frame.lidar, to_ego), *neighbors]
+    centers = np.array([c.xy for c in cars])
+    pieces = []
+    for xy in _stable_components(scans):
+        if np.min(np.linalg.norm(centers - xy.mean(0), axis=1)) > 10:
+            continue
+        g = _footprint(xy)
+        if g is not None:
+            pieces.append(g)
+    if len(pieces) < 2:
+        return {}
+    # Resolve ownership from the LiDAR points actually inside each mask.
+    # Dense adjacent vehicles may both be close to the same predicted center.
+    options = []
+    for car in cars:
+        pts = getattr(frame.objects[car.index], "lidar_cluster", None)
+        pts = np.asarray(pts)
+        if pts.ndim != 2 or pts.shape[1] < 3 or len(pts) < 12:
+            continue
+        xyz = pts[:, :3] @ to_ego[:3, :3].T + to_ego[:3, 3]
+        xy = xyz[(xyz[:, 2] > 0.38) & (xyz[:, 2] < 1.55), :2]
+        if len(xy) < 12:
+            continue
+        if len(xy) > 256:
+            xy = xy[np.linspace(0, len(xy) - 1, 256, dtype=int)]
+        for i, g in enumerate(pieces):
+            distance = np.linalg.norm(car.xy - g.center)
+            if distance > min(2.45, car.length * 0.65):
+                continue
+            near = np.sum((xy[:, None, :] - g.xy) ** 2, axis=2).min(axis=1) < 0.23**2
+            if near.mean() >= 0.45:
+                options.append((-float(near.mean()), distance, car.index, i, car))
+    proposals = {}
+    taken = set()
+    assigned = set()
+    for negative_fraction, _, idx, i, car in sorted(options):
+        if i in taken or idx in protected or idx in assigned:
+            continue
+        taken.add(i)
+        assigned.add(idx)
+        row = _dense_axis(i, pieces)
+        if not row or ((row[1] == 2 or car.width > 2.6) and -negative_fraction < 0.85):
+            continue
+        fit = _row_fit(car, pieces[i], row[0], to_ego[:2, 3], -negative_fraction, fixed)
+        if fit:
+            fit[1].update(
+                row_members=row[1],
+                mask_support=round(-negative_fraction, 3),
+                velocity_missing=frame.objects[idx].velocity is None,
+            )
+            proposals[idx] = fit
+    return proposals
+
+
+def _intersection(a, b):
+    """Area of a clipped by b, used only for pre-existing conflicts."""
+    polygon = (
+        np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]) * [a.length / 2, a.width / 2] @ a.pose[:2, :2].T
+        + a.xy
+    )
+    for axis, half in zip(b.pose[:2, :2].T, [b.length / 2, b.width / 2]):
+        for sign in (-1, 1):
+            offsets = (polygon - b.xy) @ (axis * sign) - half
+            clipped = []
+            for j, d in enumerate(offsets):
+                prev = offsets[j - 1]
+                if (prev > 0) != (d > 0):
+                    clipped.append(polygon[j - 1] + (polygon[j] - polygon[j - 1]) * prev / (prev - d))
+                if d <= 0:
+                    clipped.append(polygon[j])
+            if len(clipped) < 3:
+                return 0.0
+            polygon = np.array(clipped)
+    x, y = polygon.T
+    return 0.5 * abs(x @ np.roll(y, 1) - y @ np.roll(x, 1))
+
+
+def _neighbor_scans(scene, t):
+    f = scene.frames[t]
+    if getattr(f, "world_to_ego", None) is None or getattr(f, "lidar_timestamp", None) is None:
+        return []
+    scans = []
+    timestamps = set()
+    for k in range(max(0, t - 2), min(len(scene.frames), t + 3)):
+        other = scene.frames[k]
+        if (
+            k == t
+            or getattr(other, "world_to_ego", None) is None
+            or getattr(other, "lidar_timestamp", None) is None
+        ):
+            continue
+        if not 0.15 <= abs(f.lidar_timestamp - other.lidar_timestamp) <= 1.25:
+            continue
+        if other.lidar_timestamp in timestamps:
+            continue
+        try:
+            transform = f.world_to_ego @ np.linalg.inv(scene.ego_to_lidar @ other.world_to_ego)
+        except (np.linalg.LinAlgError, ValueError):
+            continue
+        if transform.shape == (4, 4) and np.isfinite(transform).all():
+            scans.append((other.lidar, transform))
+            timestamps.add(other.lidar_timestamp)
+    return scans
+
+
+def refine_frame(frame, ego_to_lidar, *, protected=(), neighbors=()):
     """Return a new frame and an audit trail keyed by pre-filter object index."""
     if frame.objects is None or not len(frame.objects):
         return frame, []
     to_ego = np.linalg.inv(ego_to_lidar)
+    proposals = _dense_proposals(frame, to_ego, protected, neighbors) if neighbors else {}
     cars = _candidates(frame, to_ego)
-    if not cars:
-        return frame, []
-    groups = _clusters(frame, to_ego, cars)
-    if not groups:
-        return frame, []
-    matches = _associate(cars, groups)
+    groups = _clusters(frame, to_ego, cars) if cars else []
+    matches = _associate(cars, groups) if groups else {}
     ids = sorted(matches)
     clusters = [matches[i] for i in ids]
     matched = [cars[i] for i in ids]
@@ -304,9 +647,8 @@ def refine_frame(frame, ego_to_lidar, *, protected=()):
     support = np.array([g.mean(axis=0) for g in groups])
     rows = _rows(anchors, matched, support)
     unused = np.array([g.mean(axis=0) for g in groups if all(g is not c for c in clusters)]).reshape(-1, 2)
-    proposals = {}
     for i, (car, xy) in enumerate(zip(matched, clusters)):
-        if car.index in protected:
+        if car.index in protected or car.index in proposals:
             continue
         row = rows.get(i) or _pair(i, anchors, matched)
         fit = _fit(car, xy, row, clusters, to_ego[:2, 3])
@@ -345,11 +687,20 @@ def refine_frame(frame, ego_to_lidar, *, protected=()):
     # Reject conflicts together. Iterate because reverting one proposal can
     # reveal another collision with the original box.
     obstacles = list(_vehicles(frame, to_ego)) if proposals else []
+    original = {c.index: c for c in obstacles}
+
+    def conflicts_with(p, o):
+        if o.index == p.index or not _overlap(p, o):
+            return False
+        # Preserve the collision guard. In a crowded row an old detection
+        # can already intersect another box. Require a smaller intersection.
+        if proposals[p.index][1]["reason"] != "dense_row":
+            return True
+        return _intersection(p, o) + 0.05 >= _intersection(original[p.index], original[o.index])
+
     while proposals:
         final = [proposals[c.index][0] if c.index in proposals else c for c in obstacles]
-        conflicts = [
-            i for i, (p, _) in proposals.items() if any(o.index != i and _overlap(p, o) for o in final)
-        ]
+        conflicts = [i for i, (p, _) in proposals.items() if any(conflicts_with(p, o) for o in final)]
         if not conflicts:
             break
         for i in conflicts:
@@ -383,7 +734,9 @@ def refine_scene(scene, tracks):
                     protected[frame_id].add(object_id)
     updated, changes = [], []
     for t, frame in enumerate(scene.frames):
-        revised, audit = refine_frame(frame, scene.ego_to_lidar, protected=protected[t])
+        revised, audit = refine_frame(
+            frame, scene.ego_to_lidar, protected=protected[t], neighbors=_neighbor_scans(scene, t)
+        )
         updated.append(revised)
         changes.extend(
             dict(note, sample_token=frame.sample_token, track_id=tids.get((t, note["index"])))

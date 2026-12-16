@@ -232,3 +232,89 @@ def test_rigid_hook_runs_after_inflation_before_cache_and_filter(monkeypatch, tm
     _, _, ids = process("example", {}, defaultdict(dict), {}, prepared=prepare, refine=refine)
     assert events == ["inflate", "refine", "cache", "filter"]
     assert ids["track_ids"]["example"] == [1, 2]
+
+
+def dense_scene(turn=0, velocity=None, count=4):
+    mount = pose(22, 1, 0.6, -1.6)
+    frames = []
+    for t in (0, 1):
+        world = pose(-7 * t, -2 * t, 0.5 * t)
+        basis = mount @ world @ pose(turn)
+        objects, scans = [], []
+        for i in range(count):
+            x = 8 + 2.65 * i
+            obj = Object(basis @ pose(0, x, 6), velocity=velocity)
+            xy = [[x + u, 6 + v, 0.8, 1.0] for u in (-0.84, 0.84) for v in np.linspace(-1.9, 1.9, 70)]
+            xy.extend([x + u, 6 + v, 0.8, 1.0] for u in np.linspace(-0.84, 0.84, 38) for v in (-1.9, 1.9))
+            obj.lidar_cluster = (np.asarray(xy) @ basis.T)[:, :3]
+            objects.append(obj)
+            scans.append(obj.lidar_cluster)
+        f = Frame(objects, np.concatenate(scans), str(t))
+        f.lidar_timestamp = 0.5 * t
+        f.world_to_ego = world
+        frames.append(f)
+    return Scene(frames, mount)
+
+
+@pytest.mark.parametrize("turn,count", [(0, 4), (33, 4), (-27, 2)])
+def test_dense_unknown_speed_uses_registered_scans_and_compares_angles(turn, count):
+    scene = dense_scene(turn, count=count)
+    revised, changes = refine_scene(scene, [[(0, i)] for i in range(count)])
+    selected = [c for c in changes if c["sample_token"] == "0"]
+    assert len(selected) == count
+    for c in selected:
+        assert c["velocity_missing"] and c["reason"] == "dense_row"
+        assert c["row_members"] == count
+        assert set(c["scores_m"]) == {"original", "quarter_turn", "row"}
+        assert c["scores_m"][c["selected"]] < c["scores_m"]["original"]
+        obj = revised.frames[0].objects[c["index"]]
+        assert obj.velocity is None and obj.bbox_dims == scene.frames[0].objects[c["index"]].bbox_dims
+        assert abs(axis_delta(angle(obj.bbox_to_lidar), np.deg2rad(22 + turn + 90))) < 0.06
+
+
+@pytest.mark.parametrize(
+    "case", ["no_repeat", "no_mask", "no_pose", "stale", "moving", "duplicate", "isolated", "invalid_pose"]
+)
+def test_dense_unknown_speed_requires_independent_evidence(case):
+    scene = dense_scene(
+        velocity=(0.7, 0.0) if case == "moving" else None, count=1 if case == "isolated" else 4
+    )
+    a, b = scene.frames
+    if case == "no_repeat":
+        b.lidar = b.lidar + np.array([20.0, 0.0, 0.0])
+    if case == "no_mask":
+        for f in scene.frames:
+            for obj in f.objects:
+                obj.lidar_cluster = None
+    if case == "no_pose":
+        b.world_to_ego = None
+    if case == "invalid_pose":
+        b.world_to_ego = np.zeros((4, 4))
+    if case == "stale":
+        b.lidar_timestamp = 3
+    if case == "duplicate":
+        b.lidar_timestamp = a.lidar_timestamp
+    assert not refine_scene(scene, [])[1]
+
+
+def test_dense_weak_mask_cannot_shift_to_next_stall():
+    scene = dense_scene()
+    car = scene.frames[0].objects[0]
+    car.bbox_to_lidar = scene.ego_to_lidar @ pose(0, 9.6, 6)
+    car.lidar_cluster = np.concatenate([car.lidar_cluster, scene.frames[0].objects[1].lidar_cluster[:60]])
+    _, changes = refine_scene(scene, [])
+    assert changes and not any(c["index"] == 0 and c["sample_token"] == "0" for c in changes)
+
+
+def test_dense_collision_must_shrink_and_new_collision_is_forbidden():
+    scene = dense_scene()
+    f = scene.frames[0]
+    f.objects.extend(
+        [
+            Object(scene.ego_to_lidar @ pose(0, 9.8, 6), sam_label="truck"),
+            Object(scene.ego_to_lidar @ pose(0, 15.95, 8.4), sam_label="truck"),
+        ]
+    )
+    _, changes = refine_scene(scene, [])
+    changed = {c["index"] for c in changes if c["sample_token"] == "0"}
+    assert 0 in changed and 3 not in changed and not changed.intersection({4, 5})

@@ -59,7 +59,7 @@ def native_scene(service, root, image, request):
     key = hashlib.sha256(sequence.encode()).hexdigest()
     namespace = "native-a2d2-v1" if physical else "native-photo-v1"
     if parking_enabled(physical):
-        namespace = "native-a2d2-parking-v1"
+        namespace = "native-a2d2-parking-v2"
     cache = service.output_root/namespace/str(request.dataset_key)/key
     cache.mkdir(parents=True,exist_ok=True)
     payload_file = cache/"scene.json"

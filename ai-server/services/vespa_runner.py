@@ -31,7 +31,7 @@ def parking_refiner(real_lidar, output_root, timer):
     def refine(scene, tracks):
         with timer.stage("parking_axis"):
             corrected, changes = refine_scene(scene, tracks)
-            report = {"version": 1, "axis_period_degrees": 180, "changes": changes}
+            report = {"version": 2, "axis_period_degrees": 180, "changes": changes}
             (Path(output_root) / "parking-axis.json").write_text(json.dumps(report, allow_nan=False))
             timer.emit("parking_axis", "summary", adjusted_before_filter=len(changes))
             return corrected
