@@ -6,6 +6,23 @@ import CameraFramesPage from './CameraFramesPage';
 
 afterEach(()=>vi.unstubAllGlobals());
 
+it('shows the adjusted tracks of the displayed real LiDAR sample, including track zero', async () => {
+  vi.stubGlobal('fetch', async (url:string) => {
+    if (url.endsWith('/library')) return Response.json([{id:13,name:'drive',version:'a2d2-front',sensorKind:'lidar',frameCount:1}]);
+    if (url.includes('?offset=')) return Response.json([{id:8,imagePath:'8.png',width:640,height:480,hasMask:false,hasBoxes:false}]);
+    if (url.endsWith('/label')) return Response.json({frameId:8,status:'COMPLETED',errorCode:null,
+      result:{width:640,height:480,elapsedSeconds:1,geometryVersion:2,isKeyframe:true,parkingTrackIds:[0,9],
+        scene3d:{keyframes:6,boxes:12,elapsedSeconds:10},labels:[]}});
+    throw Error(url);
+  });
+  render(<MemoryRouter initialEntries={['/datasets/13/frames?frame=1&view=camera']}>
+    <QueryClientProvider client={new QueryClient()}><Routes>
+      <Route path="/datasets/:id/frames" element={<CameraFramesPage/>}/>
+    </Routes></QueryClientProvider>
+  </MemoryRouter>);
+  expect(await screen.findByText(/주차 방향 자동 보정 · 2개 \(트랙 0, 9\)/)).toBeTruthy();
+});
+
 it.each([['camera','kitti-object-camera'],['lidar','a2d2-front']])('opens the first %s frame with working label controls',async(sensorKind, version)=>{
   const posts:string[]=[];
   const dataset={id:12,name:'test.zip',version,sensorKind,frameCount:2};

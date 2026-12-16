@@ -13,6 +13,7 @@ import time
 from schemas.auto_label import AutoLabelRequest
 from services.gpu_lock import file_lock
 from services.gpu_gate import GPU_GATE
+from services.parking_axis import parking_enabled
 from services.vespa_service import VespaError
 
 log = logging.getLogger("uvicorn.error").getChild("catalog_scene")
@@ -56,7 +57,10 @@ def native_scene(service, root, image, request):
     physical = request.lidar_path is not None
     sequence = (image.parents[2] if physical else image).relative_to(root).as_posix()
     key = hashlib.sha256(sequence.encode()).hexdigest()
-    cache = service.output_root/("native-a2d2-v1" if physical else "native-photo-v1")/str(request.dataset_key)/key
+    namespace = "native-a2d2-v1" if physical else "native-photo-v1"
+    if parking_enabled(physical):
+        namespace = "native-a2d2-parking-v1"
+    cache = service.output_root/namespace/str(request.dataset_key)/key
     cache.mkdir(parents=True,exist_ok=True)
     payload_file = cache/"scene.json"
     started = time.monotonic()
@@ -89,6 +93,11 @@ def native_scene(service, root, image, request):
                 sensors = {x["token"]:x["channel"] for x in table("sensor")}
                 cal = {x["token"]:x for x in table("calibrated_sensor")}
                 samples = {}
+                report = service.output_root / str(result.run_id) / "parking-axis.json"
+                parking = None
+                if physical and report.is_file():
+                    parking = {(r["sample_token"], r["track_id"])
+                               for r in json.loads(report.read_text())["changes"] if r["track_id"] is not None}
                 for row in table("sample_data"):
                     extrinsic = cal[row["calibrated_sensor_token"]]
                     if not row["is_key_frame"] or sensors[extrinsic["sensor_token"]]!="LIDAR_TOP":
@@ -98,6 +107,10 @@ def native_scene(service, root, image, request):
                     samples[meta["sources"][str(row["timestamp"])]] = {
                         "worldFromScan":world_scan.tolist(),"sampleToken":row["sample_token"],
                         "boxes":[b.model_dump(mode="json") for b in result.results[row["sample_token"]]]}
+                    if parking is not None:
+                        current = samples[meta["sources"][str(row["timestamp"])]]
+                        current["parkingTrackIds"] = [b["track_id"] for b in current["boxes"]
+                            if (row["sample_token"], b.get("track_id")) in parking]
                 wall = time.monotonic()-started
                 payload = {"sourceCamera":meta["sourceCamera"],"samples":samples, "scene3d":{
                     "runId":str(result.run_id),"resultChecksum":result.result_checksum,"keyframes":len(samples),
@@ -129,6 +142,8 @@ def native_scene(service, root, image, request):
                   boxes3d=sample["boxes"] if sample else [],geometryVersion=2,depthSource="LiDAR" if physical else "UniDepth V2",
                   coordinateFrame="scene" if physical else "camera-local",velocityMeasured=False,
                   elapsedSeconds=round(time.monotonic()-started,3),scene3d=payload["scene3d"],isKeyframe=bool(sample))
+    if sample and "parkingTrackIds" in sample:
+        response["parkingTrackIds"] = sample["parkingTrackIds"]
     if physical and request.boxes_path and sample:
         boxes = (root/request.boxes_path).resolve()
         if not boxes.is_relative_to(root) or boxes.suffix!=".json" or boxes.stat().st_size>8*1024**2:
