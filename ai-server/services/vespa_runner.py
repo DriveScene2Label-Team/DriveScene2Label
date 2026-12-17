@@ -23,6 +23,22 @@ def bound_ground_window(remove_ground, timer):
     return run
 
 
+def parking_refiner(real_lidar, output_root, timer):
+    from parking_axis import parking_enabled, refine_scene
+    if not parking_enabled(real_lidar):
+        return None
+
+    def refine(scene, tracks):
+        with timer.stage("parking_axis"):
+            corrected, changes = refine_scene(scene, tracks)
+            report = {"version": 2, "axis_period_degrees": 180, "changes": changes}
+            (Path(output_root) / "parking-axis.json").write_text(json.dumps(report, allow_nan=False))
+            timer.emit("parking_axis", "summary", adjusted_before_filter=len(changes))
+            return corrected
+
+    return refine
+
+
 def main():
     p = argparse.ArgumentParser()
     for name in ("repo", "config", "scene", "output-root", "data-root", "dataset-version"):
@@ -136,6 +152,7 @@ def main():
                 prepared=lambda corrected, tracklets: save(Path(a.output_root), corrected, tracklets, cached_config, scope))
         else:
             annotations, split, tracks = rigid.process_scene_rigid(a.scene, infos, config, {},
+                refine=parking_refiner(ingest_info["use_lidar"], a.output_root, timer),
                 prepared=lambda scene, tracklets: save(Path(a.output_root), scene, tracklets, config, scope))
     else:
         annotations, split = main_pseudo_vlm.process_scene(a.scene, infos, config, SimpleNamespace(visualize=False))

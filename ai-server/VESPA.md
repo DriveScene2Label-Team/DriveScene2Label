@@ -1,5 +1,7 @@
 # VESPA wrapper (MVP)
 
+실측 LiDAR로 새 로컬 rigid 작업을 실행하면 주차 차량의 장축을 자동으로 검토한다. [주차 방향 보정의 설정과 검증 범위](PARKING_AXIS.md)를 참고한다. `VESPA_PARKING_AXIS=off`로 끌 수 있다.
+
 ## 2026-11-11 로컬 rigid 후처리 연결
 
 로컬 executor는 기본적으로 팀의 `vespa-remote/main_pseudo_vlm_scene_ver2.py`를 사용한다. 최초 작업은 기존 검출·추적 단계를 실행한 뒤 필터 전 scene/tracklet/config를 작업별 `rigid-cache`에 보관하고, 최종 박스에 `track_id`를 연결한다. upstream checkout 자체는 수정하지 않는다. `VESPA_RIGID_ENABLED=false`는 기존 경로를 선택한다.

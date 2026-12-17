@@ -12,6 +12,7 @@ export interface FrameLabel {
 interface Prediction {
   width: number; height: number; labels: FrameLabel[]; elapsedSeconds: number;
   isKeyframe?: boolean;
+  parkingTrackIds?: number[];
   geometryVersion?: number;
   scene3d?: {keyframes:number; boxes:number; elapsedSeconds:number; fps:number; maxGapSeconds:number; runId:string};
   evaluation?: {metric:string; recall?:number|null; precision?:number|null; meanIoU?:number|null; meanCenterErrorM?:number|null; gt?:number};
@@ -85,6 +86,11 @@ export function PredictionControls({job, name, lidar, sceneFrames}: {
     {state?.status === 'FAILED' && <p className="notice notice--err" role="alert">라벨 생성 실패 · {state.errorCode}</p>}
     {job.error != null && <p className="notice notice--err" role="alert">{describeError(job.error)}</p>}
     {result?.isKeyframe === false && <p>이 프레임은 씬 추론에서 선택된 키프레임에 포함되지 않았어요.</p>}
+    {lidar && result?.parkingTrackIds && <p role="status">
+      {result.parkingTrackIds.length
+        ? '주차 방향 자동 보정 · '+result.parkingTrackIds.length+'개 (트랙 '+result.parkingTrackIds.join(', ')+'). 차량의 앞뒤는 확인해 주세요.'
+        : '이 프레임에서는 주차 방향을 보정한 박스가 없습니다.'}
+    </p>}
     {result?.evaluation && <div className="form" aria-label="정답 비교">
       <p className="row-label">정답 비교 · 자동 라벨 원본 기준 (검수 삭제 미반영)</p>
       {result.evaluation.gt != null && <p>평가 대상 GT {result.evaluation.gt}개</p>}

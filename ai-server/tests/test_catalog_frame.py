@@ -68,3 +68,57 @@ def test_camera_corners_follow_the_documented_order_in_the_camera_view_frame():
     assert np.allclose(top[:, :2], bottom[:, :2])
     # Yawed 90 degrees: the 4 m length runs along camera y, the 2 m width along camera x.
     assert np.isclose(np.ptp(corners[:, 0]), 2.0) and np.isclose(np.ptp(corners[:, 1]), 4.0)
+
+
+def test_native_parking_report_matches_frame_survivors_and_cache_mode(tmp_path, monkeypatch):
+    from schemas.auto_label import PredictedBox
+    from services.catalog_scene import native_scene
+
+    image = tmp_path / "seq/camera/cam_front_center/first.png"
+    request = CatalogFrameRequest(dataset_key=uuid4(), frame_id=4, lidar_path="scan.npz",
+                                  image_path=image.relative_to(tmp_path).as_posix())
+    pose = {"translation": [0, 0, 0], "rotation": [1, 0, 0, 0]}
+    tables = {
+        "sensor": [{"token": "s", "channel": "LIDAR_TOP"}],
+        "calibrated_sensor": [dict(pose, token="c", sensor_token="s")],
+        "ego_pose": [dict(pose, token="p")],
+        "sample_data": [dict(timestamp=1, sample_token="a", ego_pose_token="p",
+                             calibrated_sensor_token="c", is_key_frame=True)],
+    }
+    calls = []
+
+    def convert(command, **kwargs):
+        work = Path(command[-1])
+        folder = work / "converted/v1.0-trainval"
+        folder.mkdir(parents=True)
+        for name, rows in tables.items():
+            (folder / f"{name}.json").write_text(json.dumps(rows))
+        camera = {"Resolution": [640, 480], "Distortion": [[0]*5],
+                  "CamMatrixOriginal": [[300, 0, 320], [0, 300, 240], [0, 0, 1]]}
+        (work / "source.json").write_text(json.dumps(dict(sources={"1": request.image_path},
+            sourceCamera=camera, sweeps=2, maxGapSeconds=0.5, pose_source="fixture")))
+
+    def generate(_):
+        run = uuid4()
+        calls.append(run)
+        boxes = [PredictedBox(sample_token="a", translation=[10, t, 0], rotation=pose["rotation"],
+                              size=[2, 4, 1], velocity=[0, 0], detection_name="car", detection_score=1,
+                              track_id=t) for t in (0, 1)]
+        if len(calls) == 1:
+            output = tmp_path / str(run)
+            output.mkdir()
+            changes = [dict(sample_token=t, track_id=i) for t, i in (("a", 0), ("a", 3), ("b", 1))]
+            (output / "parking-axis.json").write_text(json.dumps({"changes": changes}))
+        return SimpleNamespace(results={"a": boxes}, run_id=run, result_checksum="test", meta={"use_lidar": True})
+
+    service = SimpleNamespace(output_root=tmp_path, python="python", generate=generate)
+    monkeypatch.setattr("services.catalog_scene.subprocess.run", convert)
+    monkeypatch.setenv("VESPA_RIGID_ENABLED", "true")
+    monkeypatch.setenv("VESPA_PARKING_AXIS", "auto")
+    for _ in range(2):
+        result = native_scene(service, tmp_path, image, request)
+        assert result["parkingTrackIds"] == [0] and len(result["labels"]) == 2
+    assert len(calls) == 1
+    monkeypatch.setenv("VESPA_PARKING_AXIS", "off")
+    assert "parkingTrackIds" not in native_scene(service, tmp_path, image, request)
+    assert len(calls) == 2
