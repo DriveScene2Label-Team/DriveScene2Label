@@ -8,7 +8,36 @@ from types import SimpleNamespace
 from stage_timing import StageTimer, VESPA_STAGES
 
 
-def bound_ground_window(remove_ground, timer):
+def photo_ground_config(scene, config, timer):
+    """Recenter the search band only when the projected road misses the visible scan."""
+    import numpy as np
+
+    points = scene.frames[0].lidar[:, :3]
+    radius = config["ground_filter_xyradius_threshold"]
+    near = points[np.isfinite(points).all(axis=1) & (np.linalg.norm(points[:, :2], axis=1) <= radius)]
+    if len(near) < 3:
+        raise ValueError("Insufficient nearby points for single-photo plane fitting")
+    ground_z = -np.linalg.inv(scene.ego_to_lidar)[2, 3]
+    low, high = config["ground_filter_zmin_threshold"], config["ground_filter_zmax_threshold"]
+    z = near[:, 2]
+    count = np.count_nonzero((z >= ground_z + low) & (z <= ground_z + high))
+    if count >= 3:
+        return config
+
+    # A pitched camera may only see road well ahead of the camera origin.
+    # Use the lower decile instead of a single noisy minimum. Keep sensor poses intact.
+    visible_z = float(np.percentile(z, 10))
+    candidates = near[(z >= visible_z + low) & (z <= visible_z + high)]
+    if visible_z >= 0 or len(candidates) < 3 or np.linalg.matrix_rank(
+            candidates[:, :2] - candidates[0, :2]) < 2:
+        raise ValueError("Insufficient visible ground for single-photo plane fitting")
+    timer.emit("photo_ground", "adjusted", candidates_before=int(count),
+               candidates_after=len(candidates), ground_z=float(ground_z), visible_z=visible_z)
+    shift = visible_z - ground_z
+    return dict(config, ground_filter_zmin_threshold=low + shift, ground_filter_zmax_threshold=high + shift)
+
+
+def bound_ground_window(remove_ground, timer, single_photo=False):
     def run(scene, config, out_dir):
         # Upstream shifts the entire odd-sized window inward at either end.
         # It therefore needs 2*M+1 real scans even at the first frame.
@@ -19,6 +48,8 @@ def bound_ground_window(remove_ground, timer):
             timer.emit("lidar_accumulation", "adjusted", frames=frame_count,
                        requested_radius=requested, effective_radius=radius)
             config = dict(config, acc_M=radius)
+        if single_photo and frame_count == 1:
+            config = photo_ground_config(scene, config, timer)
         return remove_ground(scene, config, out_dir)
     return run
 
@@ -76,7 +107,11 @@ def main():
         selection = SelectedFrames(tokens, timer)
         main_pseudo_vlm.remove_ground = selection.remove_ground(main_pseudo_vlm.remove_ground)
         main_pseudo_vlm.estimate_velocity_by_appearance_tracking = selection.velocity(main_pseudo_vlm.estimate_velocity_by_appearance_tracking)
-    main_pseudo_vlm.remove_ground = bound_ground_window(main_pseudo_vlm.remove_ground, timer)
+    from sensor_setup import apply_ingest_manifest, read_ingest_manifest
+    manifest = read_ingest_manifest(a.data_root, a.scene)
+    single_photo = bool(manifest and manifest.get("input_kind") == "camera_only"
+                        and manifest.get("pose_source") == "single-frame-local")
+    main_pseudo_vlm.remove_ground = bound_ground_window(main_pseudo_vlm.remove_ground, timer, single_photo)
     timer.instrument(main_pseudo_vlm, VESPA_STAGES)
     import src.image.grounding_sam as grounding_sam
     import src.image.appearance_embedding as appearance_embedding
@@ -123,9 +158,8 @@ def main():
     config["data"]["root_path"] = a.data_root
     config["data"]["dataset_version"] = a.dataset_version
     main_pseudo_union.EXP_PSEUDO_OUT_PATH = Path(a.output_root).resolve() / "outs"
-    from sensor_setup import apply_ingest_manifest, read_ingest_manifest
     # Data converted by ai-server/ingest (camera-only pseudo LiDAR) needs acc_M=2 and is reported as use_lidar=False.
-    ingest_info = apply_ingest_manifest(config, read_ingest_manifest(a.data_root, a.scene))
+    ingest_info = apply_ingest_manifest(config, manifest)
     if not a.source_run:  # a rigid re-run reuses the source run's cached scene and config
         with timer.stage("sensor_setup"):
             configure_sensors(config, a, ingest_info)
